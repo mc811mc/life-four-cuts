@@ -6,10 +6,12 @@ countdown timer — then download the finished strip, just like at an offline bo
 
 ## Features
 
-- **4, 6, or 8 cuts** per strip
-- **Countdown timer** per shot (3 seconds by default, adjustable in the UI)
-- **Theme trigger** — switch frame themes; **Christmas** is the default,
-  with Korean-flavoured alternatives (Seoul neon, hanok, pastel, classic)
+- **Classic vertical strip** — 4 cuts stacked in a single column, just like
+  the printed 인생네컷 strip
+- **3-second countdown** per shot, fixed like the offline booth
+- **Theme trigger** — switch frame themes; **Christmas** is the default
+  (warm golden lights and a red ribbon, Shinsegae-style), with
+  Korean-flavoured alternatives (Seoul neon, hanok, pastel, classic)
 - Korean pose prompts between shots (준비~ 김치! 📸)
 - Filters (natural, soft/beauty, vivid, black & white)
 - Retake the whole strip or a single cut
