@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0a1330" />
+  <title>인생네컷 · Life Four Cuts — 온라인 포토부스</title>
+  <meta name="description" content="휴대폰으로 찍는 나만의 인생네컷. 테마를 고르고, 카운트다운에 맞춰 포즈를 잡고, 완성된 사진을 다운로드하세요." />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body data-theme="christmas">
+  <header class="app-header">
+    <h1>인생네컷 <span class="logo-en">LIFE FOUR CUTS</span></h1>
+    <p class="tagline">나만의 온라인 포토부스</p>
+    <!-- Velvet ribbon, shown by the Christmas theme only -->
+    <div class="ribbon" aria-hidden="true">
+      <svg viewBox="-160 -80 320 210" focusable="false">
+        <defs>
+          <linearGradient id="velvetLoop" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#c5293d" /><stop offset="0.5" stop-color="#9c1529" /><stop offset="1" stop-color="#6d0b1a" />
+          </linearGradient>
+          <linearGradient id="velvetTail" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#6d0b1a" /><stop offset="0.5" stop-color="#9c1529" /><stop offset="1" stop-color="#c5293d" />
+          </linearGradient>
+          <g id="bowSide">
+            <path fill="url(#velvetTail)" d="M0 6C30 30 50 60 64 118L82 94L108 104C90 56 60 24 14 0Z" />
+            <path fill="url(#velvetLoop)" d="M0 0C40-62 120-78 142-44C158-14 150 34 128 42C90 50 40 26 0 0Z" />
+            <path fill="#4a0611" stroke="none" d="M48-8C76-34 112-40 122-22C128-4 122 14 110 18C86 18 64 6 48-8Z" />
+          </g>
+        </defs>
+        <g stroke="#e2bd74" stroke-width="2.5" stroke-linejoin="round">
+          <use href="#bowSide" transform="scale(-1 1)" />
+          <use href="#bowSide" />
+          <rect x="-21" y="-25" width="42" height="50" rx="13" fill="url(#velvetLoop)" />
+        </g>
+      </svg>
+    </div>
+  </header>
+
+  <main>
+    <!-- Theme trigger -->
+    <section class="panel" aria-label="테마 선택">
+      <h2>테마 <span class="en">Theme</span></h2>
+      <div id="themePicker" class="chip-row" role="radiogroup" aria-label="Theme"></div>
+    </section>
+
+    <!-- Booth options -->
+    <section class="panel" aria-label="촬영 옵션">
+      <div class="option-row">
+        <span class="option-label">필터 <span class="en">Filter</span></span>
+        <div id="filterPicker" class="chip-row" role="radiogroup" aria-label="Filter"></div>
+      </div>
+      <div class="option-row">
+        <label class="option-label" for="captionInput">문구 <span class="en">Caption</span></label>
+        <input id="captionInput" type="text" maxlength="24" placeholder="예: 메리 크리스마스" autocomplete="off" />
+      </div>
+    </section>
+
+    <!-- Camera stage -->
+    <section class="stage-wrap" aria-label="카메라">
+      <div id="stage" class="stage">
+        <video id="camera" autoplay playsinline muted></video>
+        <div id="softGlow" class="soft-glow" hidden></div>
+        <div id="stagePlaceholder" class="stage-placeholder">
+          <p class="placeholder-emoji" aria-hidden="true">🎄</p>
+          <p>카메라를 켜고 포즈를 준비하세요!</p>
+          <p class="en">Turn on the camera and get ready to pose.</p>
+        </div>
+        <div id="countdown" class="countdown" hidden aria-live="assertive"></div>
+        <div id="flash" class="flash" hidden></div>
+        <div id="posePrompt" class="pose-prompt" aria-hidden="true" hidden></div>
+        <!-- Never hidden: live regions that appear with their text are often not announced -->
+        <div id="poseLive" class="visually-hidden" aria-live="assertive"></div>
+      </div>
+      <div id="progressDots" class="progress-dots" aria-label="촬영 진행 상황"></div>
+      <p id="statusMessage" class="status" role="status"></p>
+    </section>
+
+    <!-- Actions -->
+    <section class="actions">
+      <button id="startButton" class="btn btn-primary" type="button">촬영 시작 📸</button>
+      <button id="retakeButton" class="btn" type="button" hidden>다시 찍기</button>
+      <input id="uploadInput" class="visually-hidden" type="file" accept="image/*" multiple />
+      <label id="uploadLabel" class="btn btn-ghost" for="uploadInput">사진 올리기</label>
+      <button id="cancelReplaceButton" class="btn" type="button" hidden>바꾸기 취소</button>
+    </section>
+
+    <!-- Result -->
+    <section id="resultSection" class="panel result" aria-label="완성된 4컷 사진" hidden>
+      <h2>완성! <span class="en">Your strip</span></h2>
+      <canvas id="stripCanvas"></canvas>
+      <div class="actions">
+        <button id="downloadStripButton" class="btn btn-primary" type="button">4컷 다운로드 ⬇️</button>
+        <button id="downloadPhotosButton" class="btn" type="button">사진 따로 받기</button>
+        <button id="shareButton" class="btn" type="button" hidden>공유하기</button>
+      </div>
+      <p id="resultHint" class="hint">사진을 눌러 한 컷만 다시 찍을 수도 있어요.</p>
+      <div id="thumbRow" class="thumb-row"></div>
+    </section>
+  </main>
+
+  <footer>
+    <p>사진은 기기 안에서만 처리돼요. 서버로 전송되지 않습니다. 🔒</p>
+    <p class="en">Your photos never leave this device.</p>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
