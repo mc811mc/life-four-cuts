@@ -32,16 +32,18 @@
   </header>
 
   <main>
-    <!-- Booth: the camera sits in the calm centre of the painting, in a gilt frame -->
-    <section class="hero" aria-label="Photo booth" data-i18n-label="booth">
+    <!-- Booth: the camera sits in the calm centre of the painting, in a gilt frame.
+         Hidden once the photos are taken; the result replaces it. -->
+    <section id="booth" class="hero" aria-label="Photo booth" data-i18n-label="booth">
       <div id="boothFrame" class="booth-frame">
         <div class="booth">
           <div class="arch">
             <div class="arch-body">
               <div id="stage" class="stage">
                 <video id="camera" autoplay playsinline muted></video>
-                <div id="stagePlaceholder" class="stage-placeholder" aria-hidden="true">
-                  <span>Photoria</span>
+                <!-- Closed stage: the Shoot button sits where the name used to be -->
+                <div id="stagePlaceholder" class="stage-placeholder">
+                  <button id="startButton" class="btn btn-primary stage-start" type="button" data-i18n="start">Shoot</button>
                 </div>
                 <div id="countdown" class="countdown" hidden aria-live="assertive"></div>
                 <div id="flash" class="flash" hidden></div>
@@ -55,7 +57,6 @@
           </div>
           <!-- The pose phrase, plain text under the camera. Screen readers get it from #poseLive. -->
           <p id="poseGuide" class="pose-line" aria-hidden="true">
-            <span id="poseNumber" class="pose-number">01/04</span>
             <span id="posePhrase" class="pose-phrase"></span>
           </p>
         </div>
@@ -63,14 +64,12 @@
 
       <p id="statusMessage" class="status" role="status"></p>
 
-      <div class="actions">
-        <button id="startButton" class="btn btn-primary" type="button" data-i18n="start">Shoot</button>
-        <button id="retakeButton" class="btn" type="button" data-i18n="retakeAll" hidden>Retake all</button>
-      </div>
+      <!-- Shooting only: pinned to the bottom of the screen so it stays reachable -->
+      <button id="cancelButton" class="btn btn-primary is-cancel" type="button" data-i18n="cancel" hidden>Cancel</button>
     </section>
 
-    <!-- Result -->
-    <section id="resultSection" class="result panel" aria-label="Your strip" data-i18n-label="resultTitle" hidden>
+    <!-- Result: options first, then retake, then save at the very bottom -->
+    <section id="resultSection" class="result panel" aria-label="Your strip" data-i18n-label="resultLabel" hidden>
       <div class="result-grid">
         <div class="result-strip">
           <div id="stripPrint" class="strip-print">
@@ -79,13 +78,25 @@
           </div>
         </div>
         <div class="result-side">
-          <h2 class="result-title" data-i18n="resultTitle">Your strip</h2>
-
           <div class="option-row">
+            <h3 class="option-label" data-i18n="filter">Filter</h3>
+            <div id="resultFilterPicker" class="chip-row" role="radiogroup" aria-label="Filter" data-i18n-label="filter"></div>
+          </div>
+          <div class="option-row">
+            <h3 class="option-label" data-i18n="background">Background</h3>
+            <div id="resultBackgroundPicker" class="swatch-row" role="radiogroup" aria-label="Background" data-i18n-label="background"></div>
+          </div>
+          <div class="option-row">
+            <h3 class="option-label" data-i18n="frame">Frame</h3>
+            <div id="framePicker" class="frame-row" role="radiogroup" aria-label="Frame" data-i18n-label="frame"></div>
+          </div>
+          <div class="option-row">
+            <button id="retakeButton" class="btn" type="button" data-i18n="retakePhotos">Retake photos</button>
+          </div>
+          <div class="option-row save-row">
             <h3 class="option-label" data-i18n="save">Save</h3>
             <div class="actions">
               <button id="shareButton" class="btn btn-primary" type="button">Share</button>
-              <button id="textButton" class="btn" type="button" data-i18n="textToPhone">Text to phone</button>
               <button id="downloadStripButton" class="btn" type="button" data-i18n="downloadStrip">Download strip</button>
               <button id="downloadPhotosButton" class="btn" type="button" data-i18n="downloadPhotos">Download photos</button>
             </div>
@@ -97,34 +108,7 @@
             <!-- Visual copy of #statusMessage, which is out of view from here -->
             <p id="resultStatus" class="status result-status" aria-hidden="true"></p>
           </div>
-
-          <div class="option-row">
-            <h3 class="option-label" data-i18n="frame">Frame</h3>
-            <div id="framePicker" class="frame-row" role="radiogroup" aria-label="Frame" data-i18n-label="frame"></div>
-          </div>
-          <div class="option-row">
-            <h3 class="option-label" data-i18n="filter">Filter</h3>
-            <div id="resultFilterPicker" class="chip-row" role="radiogroup" aria-label="Filter" data-i18n-label="filter"></div>
-          </div>
-          <div class="option-row">
-            <h3 class="option-label" data-i18n="background">Background</h3>
-            <div id="resultBackgroundPicker" class="swatch-row" role="radiogroup" aria-label="Background" data-i18n-label="background"></div>
-          </div>
-          <div class="option-row">
-            <label class="option-label" for="captionInput" data-i18n="caption">Caption</label>
-            <input id="captionInput" type="text" maxlength="32" placeholder="Optional" autocomplete="off" />
-          </div>
-          <label class="toggle">
-            <input id="phraseToggle" type="checkbox" />
-            <span data-i18n="phrases">Pose phrases</span>
-          </label>
         </div>
-      </div>
-
-      <div class="photos">
-        <h3 class="option-label" data-i18n="photos">Photos</h3>
-        <p class="hint" data-i18n="photosHint">Tap a photo to retake it.</p>
-        <div id="thumbRow" class="thumb-row"></div>
       </div>
     </section>
   </main>
