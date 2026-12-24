@@ -5,84 +5,88 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="theme-color" content="#f8f5ed" />
   <title>Life Four Cuts — Online Photo Booth</title>
-  <meta name="description" content="A photo booth for your phone. Pick a theme, follow the pose guide, and save or share your photo strip. Photos stay on your device." />
+  <meta name="description" content="A photo booth for your phone. Step in, follow the pose guide, then pick a frame and save or share your photo strip. Photos stay on your device." />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body data-theme="christmas" data-background="theme">
+  <!-- Stays on screen, so the theme can also be changed from the result -->
   <header class="app-header">
     <h1>Life Four Cuts</h1>
-    <p class="tagline">A quiet little photo booth, wherever you are.</p>
+    <div class="theme-menu">
+      <label for="themeSelect">Theme</label>
+      <select id="themeSelect" autocomplete="off"></select>
+    </div>
   </header>
 
   <main>
-    <!-- Setup -->
-    <section class="panel" aria-label="Strip setup">
-      <div class="option-row">
-        <h2 class="option-label">Cuts</h2>
-        <div id="cutsPicker" class="chip-row" role="radiogroup" aria-label="Number of cuts"></div>
+    <!-- Booth: the first thing on the page -->
+    <section class="hero" aria-label="Photo booth">
+      <div id="boothFrame" class="booth-frame">
+        <div class="booth-top">
+          <!-- Dashes of zero length with round caps are the light bulbs -->
+          <svg class="bulbs" viewBox="0 0 600 100" preserveAspectRatio="none" aria-hidden="true">
+            <path d="M12 100 A288 86 0 0 1 588 100" />
+            <path class="bulbs-alternate" d="M12 100 A288 86 0 0 1 588 100" />
+          </svg>
+          <p class="booth-sign">Photo Booth</p>
+        </div>
+        <div class="booth-inner">
+          <!-- The pose reference hangs to the left of the camera -->
+          <div id="booth" class="booth">
+            <figure id="poseGuide" class="pose-guide" aria-hidden="true" hidden>
+              <div class="pose-card">
+                <img id="poseImage" alt="" />
+                <figcaption id="poseCaption"></figcaption>
+              </div>
+            </figure>
+            <div id="stage" class="stage">
+              <video id="camera" autoplay playsinline muted></video>
+              <div id="softGlow" class="soft-glow" hidden></div>
+              <div id="stagePlaceholder" class="stage-placeholder">
+                <p class="placeholder-title">Step inside</p>
+                <p>Press start and strike a pose.</p>
+              </div>
+              <div id="countdown" class="countdown" hidden aria-live="assertive"></div>
+              <div id="flash" class="flash" hidden></div>
+              <div id="posePrompt" class="pose-prompt" aria-hidden="true" hidden></div>
+              <!-- Never hidden: live regions that appear with their text are often not announced -->
+              <div id="poseLive" class="visually-hidden" aria-live="assertive"></div>
+            </div>
+          </div>
+          <span class="curtain curtain-left" aria-hidden="true"></span>
+          <span class="curtain curtain-right" aria-hidden="true"></span>
+        </div>
+        <div class="booth-base">
+          <div id="progressDots" class="progress-dots" aria-label="Shooting progress"></div>
+        </div>
       </div>
-      <!-- Hidden once there is a strip: the result section has the same pickers -->
-      <div id="setupStyle">
-        <div class="option-row">
-          <h2 class="option-label">Theme</h2>
-          <div id="themePicker" class="chip-row" role="radiogroup" aria-label="Theme"></div>
-        </div>
-        <div class="option-row">
-          <h2 class="option-label">Background</h2>
-          <div id="backgroundPicker" class="swatch-row" role="radiogroup" aria-label="Background color"></div>
-        </div>
-        <div class="option-row">
-          <h2 class="option-label">Filter</h2>
-          <div id="filterPicker" class="chip-row" role="radiogroup" aria-label="Filter"></div>
-        </div>
+
+      <p id="statusMessage" class="status" role="status"></p>
+
+      <div class="actions">
+        <button id="startButton" class="btn btn-primary" type="button">Start shooting</button>
+        <button id="retakeButton" class="btn" type="button" hidden>Retake all</button>
+        <input id="uploadInput" class="visually-hidden" type="file" accept="image/*" multiple />
+        <label id="uploadLabel" class="btn" for="uploadInput">Upload photos</label>
+        <button id="cancelReplaceButton" class="btn" type="button" hidden>Cancel replacement</button>
       </div>
     </section>
 
-    <!-- Pose references -->
-    <section class="panel" aria-label="Pose references">
-      <div class="panel-head">
+    <!-- Setup -->
+    <section class="panel setup" aria-label="Strip setup">
+      <div class="setup-bar">
+        <h2 class="option-label">Cuts</h2>
+        <div id="cutsPicker" class="chip-row" role="radiogroup" aria-label="Number of cuts"></div>
+      </div>
+      <div class="setup-bar">
         <h2 class="option-label">Poses</h2>
         <button id="shuffleButton" class="btn btn-small" type="button">Shuffle poses</button>
       </div>
       <ol id="poseList" class="pose-list"></ol>
       <label class="toggle">
         <input id="guideToggle" type="checkbox" checked />
-        <span>Show the pose guide while shooting</span>
+        <span>Show the pose guide beside the camera</span>
       </label>
-    </section>
-
-    <!-- Camera: the pose reference sits to the left of the preview -->
-    <section class="stage-wrap" aria-label="Camera">
-      <div id="booth" class="booth">
-        <figure id="poseGuide" class="pose-guide" aria-hidden="true" hidden>
-          <img id="poseImage" alt="" />
-          <figcaption id="poseCaption"></figcaption>
-        </figure>
-        <div id="stage" class="stage">
-          <video id="camera" autoplay playsinline muted></video>
-          <div id="softGlow" class="soft-glow" hidden></div>
-          <div id="stagePlaceholder" class="stage-placeholder">
-            <p class="placeholder-title">Ready when you are</p>
-            <p>Three seconds between each cut.</p>
-          </div>
-          <div id="countdown" class="countdown" hidden aria-live="assertive"></div>
-          <div id="flash" class="flash" hidden></div>
-          <div id="posePrompt" class="pose-prompt" aria-hidden="true" hidden></div>
-          <!-- Never hidden: live regions that appear with their text are often not announced -->
-          <div id="poseLive" class="visually-hidden" aria-live="assertive"></div>
-        </div>
-      </div>
-      <div id="progressDots" class="progress-dots" aria-label="Shooting progress"></div>
-      <p id="statusMessage" class="status" role="status"></p>
-    </section>
-
-    <!-- Actions -->
-    <section class="actions" aria-label="Take or upload photos">
-      <button id="startButton" class="btn btn-primary" type="button">Start shooting</button>
-      <button id="retakeButton" class="btn" type="button" hidden>Retake all</button>
-      <input id="uploadInput" class="visually-hidden" type="file" accept="image/*" multiple />
-      <label id="uploadLabel" class="btn" for="uploadInput">Upload photos</label>
-      <button id="cancelReplaceButton" class="btn" type="button" hidden>Cancel replacement</button>
     </section>
 
     <!-- Result -->
@@ -108,20 +112,14 @@
           <!-- Visual copy of #statusMessage, which is out of view from here -->
           <p id="resultStatus" class="status result-status" aria-hidden="true"></p>
 
-          <label class="toggle">
-            <input id="referenceToggle" type="checkbox" />
-            <span>Include pose references
-              <small id="referenceHint"></small>
-            </span>
-          </label>
-
           <div class="option-row">
-            <h3 class="option-label">Filter</h3>
-            <div id="resultFilterPicker" class="chip-row" role="radiogroup" aria-label="Strip filter"></div>
+            <h3 class="option-label">Frame</h3>
+            <div id="framePicker" class="frame-row" role="radiogroup" aria-label="Strip frame"></div>
+            <p class="hint">For more frames, change the theme at the top of the page.</p>
           </div>
           <div class="option-row">
-            <h3 class="option-label">Theme</h3>
-            <div id="resultThemePicker" class="chip-row" role="radiogroup" aria-label="Strip theme"></div>
+            <h3 class="option-label">Filter</h3>
+            <div id="resultFilterPicker" class="chip-row" role="radiogroup" aria-label="Photo filter"></div>
           </div>
           <div class="option-row">
             <h3 class="option-label">Background</h3>
@@ -131,6 +129,12 @@
             <label class="option-label" for="captionInput">Caption</label>
             <input id="captionInput" type="text" maxlength="32" placeholder="Optional" autocomplete="off" />
           </div>
+          <label class="toggle">
+            <input id="referenceToggle" type="checkbox" />
+            <span>Include pose references
+              <small id="referenceHint"></small>
+            </span>
+          </label>
         </div>
       </div>
 

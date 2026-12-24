@@ -110,30 +110,151 @@ function drawText(ctx, text, x, y, size, color, maxWidth, weight, family) {
   ctx.fillText(text, x, y);
 }
 
-let grainTile = null; // small canvas of film grain, made once
-function drawGrain(ctx, L) {
-  if (!grainTile) {
-    const tile = makeCanvas(256, 256);
-    const tileCtx = context2d(tile);
-    const random = seededRandom(400);
-    for (let y = 0; y < 256; y += 2) {
-      for (let x = 0; x < 256; x += 2) {
-        const n = random();
-        if (n > 0.5) continue;
-        tileCtx.fillStyle = n > 0.25 ? "rgba(255, 250, 235, 0.09)" : "rgba(40, 28, 16, 0.08)";
-        tileCtx.fillRect(x, y, 2, 2);
-      }
-    }
-    grainTile = tile;
+// Six-armed snowflake in fine lines
+function drawFlake(ctx, x, y, r, color) {
+  ctx.strokeStyle = color;
+  ctx.lineWidth = Math.max(1.75, r * 0.09);
+  ctx.lineCap = "round";
+  ctx.beginPath();
+  for (let i = 0; i < 6; i++) {
+    const angle = (Math.PI * i) / 3 - Math.PI / 2;
+    const at = (a, d) => [x + Math.cos(a) * d, y + Math.sin(a) * d];
+    ctx.moveTo(x, y);
+    ctx.lineTo(...at(angle, r));
+    ctx.moveTo(...at(angle - 0.36, r * 0.86));
+    ctx.lineTo(...at(angle, r * 0.56));
+    ctx.lineTo(...at(angle + 0.36, r * 0.86));
   }
-  ctx.fillStyle = ctx.createPattern(grainTile, "repeat");
+  ctx.stroke();
+}
+
+// Knitted motifs: one square per "#"
+const MOTIFS = {
+  tree: ["....#....", "...###...", "..#####..", "...###...", "..#####..", ".#######.", "..#####..", ".#######.", "#########", "....#...."],
+  flake: ["....#....", ".#..#..#.", "..#.#.#..", "...###...", "#########", "...###...", "..#.#.#..", ".#..#..#.", "....#...."],
+  heart: [".##.##.", "#######", "#######", ".#####.", "..###..", "...#..."],
+  diamond: ["..#..", ".###.", "#####", ".###.", "..#.."],
+};
+function drawMotif(ctx, rows, cx, cy, size, color) {
+  const left = cx - (rows[0].length * size) / 2;
+  const top = cy - (rows.length * size) / 2;
+  ctx.fillStyle = color;
+  rows.forEach((row, j) => {
+    [...row].forEach((mark, i) => {
+      if (mark === "#") ctx.fillRect(left + i * size, top + j * size, size - 1, size - 1);
+    });
+  });
+}
+
+// Random spots all over the paper, away from the footer text. Painted under
+// the photos, so only those in the margins, gaps and footer show.
+function scatter(L, seed, spacing, place) {
+  const random = seededRandom(seed);
+  for (let n = Math.round((L.width * L.height) / (spacing * spacing)); n > 0; n--) {
+    const x = random() * L.width;
+    const y = random() * L.height;
+    const onText = y > L.footerY + 24 && y < L.height - 36 && Math.abs(x - L.width / 2) < 310;
+    if (!onText) place(x, y, random);
+  }
+}
+
+// Repeating textures, each drawn once on a small canvas. They only lighten and
+// darken, so they work on any paper color.
+const TEXTURES = {
+  grain: {
+    width: 256, height: 256,
+    draw(ctx) {
+      const random = seededRandom(400);
+      for (let y = 0; y < 256; y += 2) {
+        for (let x = 0; x < 256; x += 2) {
+          const n = random();
+          if (n > 0.5) continue;
+          ctx.fillStyle = n > 0.25 ? "rgba(255, 250, 235, 0.09)" : "rgba(40, 28, 16, 0.08)";
+          ctx.fillRect(x, y, 2, 2);
+        }
+      }
+    },
+  },
+  knit: {
+    width: 20, height: 16,
+    draw(ctx) {
+      ctx.lineCap = "round";
+      // The rows above and below complete the stitches cut off by the tile
+      for (const y of [-16, 0, 16]) {
+        for (const [shift, width, color] of [[2.5, 6, "rgba(0, 0, 0, 0.16)"], [0, 5, "rgba(255, 255, 255, 0.13)"]]) {
+          ctx.strokeStyle = color;
+          ctx.lineWidth = width;
+          ctx.beginPath();
+          ctx.moveTo(3, y + 1 + shift);
+          ctx.lineTo(8, y + 11 + shift);
+          ctx.moveTo(17, y + 1 + shift);
+          ctx.lineTo(12, y + 11 + shift);
+          ctx.stroke();
+        }
+      }
+    },
+  },
+  halftone: {
+    width: 14, height: 14,
+    draw(ctx) {
+      for (const [x, y] of [[3.5, 3.5], [10.5, 10.5]]) fillCircle(ctx, x, y, 2, "rgba(0, 0, 0, 0.13)");
+    },
+  },
+};
+const textureTiles = new Map();
+function drawTexture(ctx, L, name) {
+  let tile = textureTiles.get(name);
+  if (!tile) {
+    const { width, height, draw } = TEXTURES[name];
+    tile = makeCanvas(width, height);
+    draw(context2d(tile));
+    textureTiles.set(name, tile);
+  }
+  ctx.fillStyle = ctx.createPattern(tile, "repeat");
   ctx.fillRect(0, 0, L.width, L.height);
 }
 
 // ---- Themes ----
-// frame is the theme's own strip color. A background picked by the user
-// replaces it, so every theme has inks for light and for dark frames.
-// decorate() paints above the photos. L comes from stripLayout().
+// Each theme has three frames. A frame inherits everything from its theme and
+// overrides what differs; the first one is the default.
+//   frame       paper color, replaced when the user picks a background. That is
+//               why every theme has inks for light and for dark paper.
+//   rule        thin line around the whole strip
+//   underlay()  paints on the paper, below the photos
+//   decorate()  paints above the photos
+//   footerDate  optional { size, weight, family, separator } for the footer
+// L comes from stripLayout().
+
+function drawYear(ctx, L, ink, date) {
+  drawText(ctx, String(newYearFor(date)), L.width / 2, L.footerY + FOOTER_ROWS.mark, 28, ink.line, 200, 400, SERIF);
+}
+
+// Burned-in date, on the photos only. scale is relative to the photo height.
+function drawDateStamps(ctx, L, date, scale) {
+  const stamp = `'${formatDate(date, " ").slice(2)}`;
+  for (const cell of L.cells) {
+    const size = Math.round(cell.h * scale);
+    ctx.save();
+    ctx.font = `700 ${size}px ${MONO}`;
+    ctx.textAlign = "right";
+    ctx.textBaseline = "alphabetic";
+    ctx.fillStyle = "#ff9040";
+    ctx.shadowColor = "rgba(226, 74, 12, 0.85)";
+    ctx.shadowBlur = 9;
+    ctx.fillText(stamp, cell.x + cell.w - size, cell.y + cell.h - size);
+    ctx.restore();
+  }
+}
+
+// Two short bars, like the stripes on a film box
+function drawFilmBars(ctx, L, left, right) {
+  const cx = L.width / 2;
+  const y = L.footerY + FOOTER_ROWS.mark;
+  ctx.fillStyle = left;
+  ctx.fillRect(cx - 24, y - 2, 22, 4);
+  ctx.fillStyle = right;
+  ctx.fillRect(cx + 2, y - 2, 22, 4);
+}
 
 const THEMES = {
   christmas: {
@@ -143,38 +264,121 @@ const THEMES = {
       dark: { ink: "#f6f0e0", sub: "#e0d3ae", line: "#c2a35f" },
       light: { ink: "#1c3a2e", sub: "#33463b", line: "#94743a" },
     },
-    decorate(ctx, L, ink) {
-      // A little snow in the side margins, and one star
-      const random = seededRandom(24);
-      ctx.save();
-      for (let y = 90; y < L.footerY; y += 118) {
-        for (const side of [0, 1]) {
-          const x = L.margin * (0.56 + random() * 0.26);
-          ctx.globalAlpha = 0.35 + random() * 0.45;
-          fillCircle(ctx, side ? L.width - x : x, y + random() * 80, 1.6 + random() * 1.8, ink.ink);
-        }
-      }
-      ctx.restore();
-      drawStar(ctx, L.width / 2, L.footerY + FOOTER_ROWS.mark, 15, ink.line);
-    },
+    frames: [
+      {
+        label: "Classic Pine",
+        decorate(ctx, L, ink) {
+          // A little snow in the side margins, and one star
+          const random = seededRandom(24);
+          ctx.save();
+          for (let y = 90; y < L.footerY; y += 118) {
+            for (const side of [0, 1]) {
+              const x = L.margin * (0.56 + random() * 0.26);
+              ctx.globalAlpha = 0.35 + random() * 0.45;
+              fillCircle(ctx, side ? L.width - x : x, y + random() * 80, 1.6 + random() * 1.8, ink.ink);
+            }
+          }
+          ctx.restore();
+          drawStar(ctx, L.width / 2, L.footerY + FOOTER_ROWS.mark, 15, ink.line);
+        },
+      },
+      {
+        label: "Knit Sweater", frame: "#98292e", rule: false,
+        underlay(ctx, L, ink) {
+          drawTexture(ctx, L, "knit");
+          const cx = L.width / 2;
+          for (let y = L.margin + 30; y < L.footerY; y += 78) {
+            for (const x of [L.margin / 2, L.width - L.margin / 2]) drawMotif(ctx, MOTIFS.diamond, x, y, 6, ink.ink);
+          }
+          for (const side of [-1, 1]) {
+            drawMotif(ctx, MOTIFS.tree, cx + side * 440, L.footerY + 120, 9, ink.ink);
+            drawMotif(ctx, MOTIFS.flake, cx + side * 345, L.footerY + 124, 7, ink.sub);
+          }
+          drawMotif(ctx, MOTIFS.heart, cx, L.footerY + FOOTER_ROWS.mark, 6, ink.ink);
+        },
+      },
+      {
+        label: "Snowfall", frame: "#2c4f57", rule: false,
+        underlay(ctx, L, ink) {
+          ctx.save();
+          scatter(L, 1225, 44, (x, y, random) => {
+            ctx.globalAlpha = 0.4 + random() * 0.5;
+            fillCircle(ctx, x, y, 2 + random() * 5, ink.ink);
+          });
+          ctx.restore();
+          const cx = L.width / 2;
+          for (const side of [-1, 1]) {
+            drawFlake(ctx, cx + side * 400, L.footerY + 104, 40, ink.ink);
+            drawFlake(ctx, cx + side * 334, L.footerY + 170, 20, ink.ink);
+          }
+          drawFlake(ctx, cx, L.footerY + FOOTER_ROWS.mark, 17, ink.ink);
+        },
+      },
+    ],
   },
 
   newyear: {
     label: "New Year's", metaColor: "#0e111c", font: SERIF, filter: "natural",
     frame: "#10131f", dark: true, rule: true,
     inks: {
-      dark: { ink: "#f4ead2", sub: "#dccba3", line: "#c9a968" },
-      light: { ink: "#171a2b", sub: "#363a50", line: "#80642e" },
+      dark: { ink: "#f4ead2", sub: "#dccba3", line: "#c9a968", party: ["#e0bd74", "#e59a8b", "#8fb8d8"] },
+      light: { ink: "#171a2b", sub: "#363a50", line: "#80642e", party: ["#9a7630", "#b0503f", "#37698f"] },
     },
-    decorate(ctx, L, ink, date) {
-      const cx = L.width / 2;
-      const y = L.footerY + 118;
-      for (const side of [-1, 1]) {
-        drawSpark(ctx, cx + side * 344, y - 12, 42, ink.line);
-        drawSpark(ctx, cx + side * 412, y + 36, 20, ink.line);
-      }
-      drawText(ctx, String(newYearFor(date)), cx, L.footerY + FOOTER_ROWS.mark, 28, ink.line, 200, 400, SERIF);
-    },
+    frames: [
+      {
+        label: "Midnight Gold",
+        decorate(ctx, L, ink, date) {
+          // A second, inner rule, and stars beside the year
+          const inset = L.margin * 0.56;
+          strokeBox(ctx, inset, inset, L.width - inset * 2, L.height - inset * 2, ink.line, 1.5);
+          for (const side of [-1, 1]) {
+            drawStar(ctx, L.width / 2 + side * 72, L.footerY + FOOTER_ROWS.mark, 11, ink.line);
+          }
+          drawYear(ctx, L, ink, date);
+        },
+      },
+      {
+        label: "Fireworks", frame: "#1d1838", rule: false,
+        underlay(ctx, L, ink) {
+          // Bursts half hidden behind the photos, on alternating sides
+          L.cells.forEach((cell, i) => {
+            const x = i % 2 ? L.width - L.margin * 0.62 : L.margin * 0.62;
+            drawSpark(ctx, x, cell.y + cell.h * 0.3, 74, ink.party[i % 3]);
+            drawSpark(ctx, L.width - x, cell.y + cell.h * 0.78, 48, ink.party[(i + 1) % 3]);
+          });
+        },
+        decorate(ctx, L, ink, date) {
+          const cx = L.width / 2;
+          const y = L.footerY + 112;
+          for (const side of [-1, 1]) {
+            drawSpark(ctx, cx + side * 390, y, 72, ink.party[0]);
+            drawSpark(ctx, cx + side * 312, y + 62, 32, ink.party[1]);
+            drawSpark(ctx, cx + side * 300, y - 54, 24, ink.party[2]);
+          }
+          drawYear(ctx, L, ink, date);
+        },
+      },
+      {
+        label: "Confetti", frame: "#f6eedc", dark: false, rule: false,
+        underlay(ctx, L, ink) {
+          scatter(L, 2027, 46, (x, y, random) => {
+            const color = ink.party[Math.floor(random() * 3)];
+            if (random() < 0.35) {
+              fillCircle(ctx, x, y, 3 + random() * 3, color);
+              return;
+            }
+            const length = 11 + random() * 9;
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.rotate(random() * Math.PI);
+            ctx.fillStyle = color;
+            ctx.fillRect(-length / 2, -2.5, length, 5);
+            ctx.restore();
+          });
+        },
+        decorate: drawYear,
+      },
+    ],
   },
 
   bw: {
@@ -184,49 +388,103 @@ const THEMES = {
       dark: { ink: "#ffffff", sub: "#f0f0f0", line: "#ffffff" },
       light: { ink: "#111111", sub: "#333333", line: "#111111" },
     },
+    frames: [
+      { label: "Gallery White" },
+      {
+        label: "Charcoal", frame: "#2b2b2b", dark: true, rule: false,
+        underlay(ctx, L) { drawTexture(ctx, L, "grain"); },
+        decorate(ctx, L, ink) {
+          // Corner marks instead of a full rule
+          const inset = L.margin * 0.4;
+          const arm = 84;
+          ctx.strokeStyle = ink.line;
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          for (const [x, dx] of [[inset, arm], [L.width - inset, -arm]]) {
+            for (const [y, dy] of [[inset, arm], [L.height - inset, -arm]]) {
+              ctx.moveTo(x + dx, y);
+              ctx.lineTo(x, y);
+              ctx.lineTo(x, y + dy);
+            }
+          }
+          ctx.stroke();
+          ctx.fillStyle = ink.line;
+          ctx.fillRect(L.width / 2 - 28, L.footerY + FOOTER_ROWS.mark, 56, 2);
+        },
+      },
+      {
+        label: "Newsprint", frame: "#e8e7e3", rule: false, font: SERIF,
+        underlay(ctx, L) { drawTexture(ctx, L, "halftone"); },
+        decorate(ctx, L, ink) {
+          // Thick and thin column rules above and below the footer text
+          const width = L.width - L.margin * 2;
+          ctx.fillStyle = ink.line;
+          for (const [y, height] of [[38, 6], [50, 1.5], [200, 1.5], [207, 6]]) {
+            ctx.fillRect(L.margin, L.footerY + y, width, height);
+          }
+        },
+      },
+    ],
   },
 
   fujifilm: {
     label: "Fujifilm Camera Aesthetic", metaColor: "#f7f0e1", font: SANS, filter: "film",
     frame: "#f3ead7", dark: false, rule: false,
     inks: {
-      dark: { ink: "#f5efe0", sub: "#e6dcc6", line: "#b5aa90" },
-      light: { ink: "#2b2a26", sub: "#474238", line: "#8f8468" },
+      dark: { ink: "#f5efe0", sub: "#e6dcc6", line: "#b5aa90", stamp: "#ffc08a" },
+      light: { ink: "#2b2a26", sub: "#474238", line: "#8f8468", stamp: "#b3430f" },
     },
-    decorate(ctx, L, ink, date) {
-      drawGrain(ctx, L);
-      const stamp = `'${formatDate(date, " ").slice(2)}`;
-      const edge = L.width - L.margin / 2;
-      L.cells.forEach((cell, i) => {
-        // Burned-in date, on the photos only
-        const size = Math.round(cell.h * 0.055);
-        ctx.save();
-        ctx.font = `700 ${size}px ${MONO}`;
-        ctx.textAlign = "right";
-        ctx.textBaseline = "alphabetic";
-        ctx.fillStyle = "#ff9040";
-        ctx.shadowColor = "rgba(226, 74, 12, 0.85)";
-        ctx.shadowBlur = 9;
-        ctx.fillText(stamp, cell.x + cell.w - size, cell.y + cell.h - size);
-        ctx.restore();
-        // Film-edge frame number
-        ctx.fillStyle = ink.line;
-        ctx.fillRect(edge - 7, cell.y + cell.h - 52, 14, 2);
-        drawText(ctx, String(i + 1), edge, cell.y + cell.h - 26, 20, ink.line, 40, 500, SANS);
-      });
-      const cx = L.width / 2;
-      const y = L.footerY + FOOTER_ROWS.mark;
-      ctx.fillStyle = "#3f7d57";
-      ctx.fillRect(cx - 24, y - 2, 22, 4);
-      ctx.fillStyle = "#c0473b";
-      ctx.fillRect(cx + 2, y - 2, 22, 4);
-    },
+    frames: [
+      {
+        label: "Cream Film",
+        decorate(ctx, L, ink, date) {
+          drawTexture(ctx, L, "grain");
+          drawDateStamps(ctx, L, date, 0.055);
+          const edge = L.width - L.margin / 2;
+          L.cells.forEach((cell, i) => {
+            // Film-edge frame number
+            ctx.fillStyle = ink.line;
+            ctx.fillRect(edge - 7, cell.y + cell.h - 52, 14, 2);
+            drawText(ctx, String(i + 1), edge, cell.y + cell.h - 26, 20, ink.line, 40, 500, SANS);
+          });
+          drawFilmBars(ctx, L, "#3f7d57", "#c0473b");
+        },
+      },
+      {
+        label: "Green Lab", frame: "#2f5a45", dark: true,
+        underlay(ctx, L, ink) {
+          // Film perforations down both sides
+          ctx.save();
+          ctx.globalAlpha = 0.85;
+          ctx.fillStyle = ink.ink;
+          for (let y = L.margin; y + 30 < L.footerY; y += 63) {
+            for (const x of [L.margin / 2, L.width - L.margin / 2]) ctx.fillRect(x - 11, y, 22, 30);
+          }
+          ctx.restore();
+        },
+        decorate(ctx, L, ink, date) {
+          drawTexture(ctx, L, "grain");
+          drawDateStamps(ctx, L, date, 0.055);
+          drawFilmBars(ctx, L, ink.ink, "#d9695a");
+        },
+      },
+      {
+        label: "Date Stamp Bold", frame: "#fbf8f1",
+        footerDate: { size: 46, weight: 700, family: MONO, separator: " " },
+        decorate(ctx, L, ink, date) {
+          drawTexture(ctx, L, "grain");
+          drawDateStamps(ctx, L, date, 0.1);
+          ctx.fillStyle = ink.stamp;
+          ctx.fillRect(L.margin, L.footerY + 34, L.width - L.margin * 2, 4);
+        },
+      },
+    ],
   },
 };
 
 // Swatch and page colors live in styles.css; keep both lists in step.
 const BACKGROUNDS = {
-  theme: { label: "Theme" }, // the theme's own frame
+  theme: { label: "Theme" }, // the frame's own paper color
   lavender: { label: "Lavender", color: "#cfc6e8", dark: false },
   sky: { label: "Sky Blue", color: "#bcd7ea", dark: false },
   blush: { label: "Blush Pink", color: "#f0cfd0", dark: false },
@@ -404,39 +662,80 @@ function stripLayout(cuts, withReferences = false) {
   };
 }
 
-// references: pose images in cut order, or null for the plain strip.
-function drawStrip(canvas, { shots, references, themeId, backgroundId, filterId, caption, date }) {
-  const theme = THEMES[themeId];
+// The theme with the overrides of one of its frames
+const frameStyle = (themeId, frameIndex) => ({ ...THEMES[themeId], ...THEMES[themeId].frames[frameIndex] });
+
+// Everything on a strip except the pictures, which paintCells() adds.
+function paintFrame(ctx, L, { themeId, frameIndex, backgroundId, caption, date }, paintCells) {
+  const style = frameStyle(themeId, frameIndex);
   const background = BACKGROUNDS[backgroundId];
-  const frame = background.color || theme.frame;
-  const ink = theme.inks[(background.color ? background.dark : theme.dark) ? "dark" : "light"];
+  const ink = style.inks[(background.color ? background.dark : style.dark) ? "dark" : "light"];
+
+  ctx.fillStyle = background.color || style.frame;
+  ctx.fillRect(0, 0, L.width, L.height);
+  if (style.underlay) {
+    ctx.save();
+    style.underlay(ctx, L, ink, date);
+    ctx.restore();
+  }
+
+  paintCells(ink);
+  for (const cell of [...L.referenceCells, ...L.cells]) strokeBox(ctx, cell.x, cell.y, cell.w, cell.h, ink.line, 1.5);
+  if (style.rule) {
+    const inset = L.margin * 0.38;
+    strokeBox(ctx, inset, inset, L.width - inset * 2, L.height - inset * 2, ink.line, 1.5);
+  }
+
+  if (style.decorate) {
+    ctx.save();
+    style.decorate(ctx, L, ink, date);
+    ctx.restore();
+  }
+
+  const cx = L.width / 2;
+  if (caption) drawText(ctx, caption, cx, L.footerY + FOOTER_ROWS.caption, 38, ink.ink, 560, 400, style.font);
+  const dateY = L.footerY + (caption ? FOOTER_ROWS.date : FOOTER_ROWS.dateAlone);
+  const special = style.footerDate;
+  if (special) {
+    drawText(ctx, formatDate(date, special.separator), cx, dateY, special.size, ink.stamp, 560, special.weight, special.family);
+  } else {
+    drawText(ctx, formatDate(date, "."), cx, dateY, 26, ink.sub, 400, 400, style.font);
+  }
+}
+
+// references: pose images in cut order, or null for the plain strip.
+// look: the theme, frame, background, caption and date for paintFrame().
+function drawStrip(canvas, { shots, references, filterId, ...look }) {
   const L = stripLayout(shots.length, Boolean(references));
   canvas.width = L.width; // also clears and resets the context
   canvas.height = L.height;
   const ctx = context2d(canvas);
   ctx.imageSmoothingQuality = "high";
+  paintFrame(ctx, L, look, () => {
+    L.referenceCells.forEach((cell, i) => ctx.drawImage(references[i], cell.x, cell.y, cell.w, cell.h));
+    L.cells.forEach((cell, i) => ctx.drawImage(filteredCell(shots[i], filterId), cell.x, cell.y, cell.w, cell.h));
+  });
+}
 
-  ctx.fillStyle = frame;
-  ctx.fillRect(0, 0, L.width, L.height);
-
-  L.referenceCells.forEach((cell, i) => ctx.drawImage(references[i], cell.x, cell.y, cell.w, cell.h));
-  L.cells.forEach((cell, i) => ctx.drawImage(filteredCell(shots[i], filterId), cell.x, cell.y, cell.w, cell.h));
-  for (const cell of [...L.referenceCells, ...L.cells]) strokeBox(ctx, cell.x, cell.y, cell.w, cell.h, ink.line, 1.5);
-  if (theme.rule) {
-    const inset = L.margin * 0.38;
-    strokeBox(ctx, inset, inset, L.width - inset * 2, L.height - inset * 2, ink.line, 1.5);
-  }
-
-  if (theme.decorate) {
-    ctx.save();
-    theme.decorate(ctx, L, ink, date);
-    ctx.restore();
-  }
-
-  const cx = L.width / 2;
-  if (caption) drawText(ctx, caption, cx, L.footerY + FOOTER_ROWS.caption, 38, ink.ink, 560, 400, theme.font);
-  const dateRow = caption ? FOOTER_ROWS.date : FOOTER_ROWS.dateAlone;
-  drawText(ctx, formatDate(date, "."), cx, L.footerY + dateRow, 26, ink.sub, 400, 400, theme.font);
+// A two-cut miniature with blank pictures, for the frame picker
+function drawFramePreview(canvas, look) {
+  const L = stripLayout(2);
+  const scale = 0.2;
+  canvas.width = L.width * scale;
+  canvas.height = L.height * scale;
+  const ctx = context2d(canvas);
+  ctx.scale(scale, scale);
+  paintFrame(ctx, L, { ...look, caption: "" }, () => {
+    for (const { x, y, w, h } of L.cells) {
+      ctx.fillStyle = "#cfcac0";
+      ctx.fillRect(x, y, w, h);
+      // A simple head and shoulders
+      fillCircle(ctx, x + w / 2, y + h * 0.42, h * 0.17, "#f1eee7");
+      ctx.beginPath();
+      ctx.arc(x + w / 2, y + h, h * 0.34, Math.PI, 0);
+      ctx.fill();
+    }
+  });
 }
 
 function formatDate(date, separator) {
@@ -452,14 +751,12 @@ function formatDate(date, separator) {
 const $ = (id) => document.getElementById(id);
 
 const el = {
+  themeSelect: $("themeSelect"),
   cutsPicker: $("cutsPicker"),
-  setupStyle: $("setupStyle"),
-  themePicker: $("themePicker"),
-  backgroundPicker: $("backgroundPicker"),
-  filterPicker: $("filterPicker"),
   shuffleButton: $("shuffleButton"),
   poseList: $("poseList"),
   guideToggle: $("guideToggle"),
+  boothFrame: $("boothFrame"),
   booth: $("booth"),
   poseGuide: $("poseGuide"),
   poseImage: $("poseImage"),
@@ -490,8 +787,8 @@ const el = {
   resultStatus: $("resultStatus"),
   referenceToggle: $("referenceToggle"),
   referenceHint: $("referenceHint"),
+  framePicker: $("framePicker"),
   resultFilterPicker: $("resultFilterPicker"),
-  resultThemePicker: $("resultThemePicker"),
   resultBackgroundPicker: $("resultBackgroundPicker"),
   captionInput: $("captionInput"),
   resultHint: $("resultHint"),
@@ -501,6 +798,7 @@ const el = {
 const state = {
   cuts: CONFIG.defaultCuts, // for the next strip; the current one has shots.length
   theme: CONFIG.defaultTheme,
+  frames: {}, // theme -> index of the frame picked for it, see frameIndex()
   background: CONFIG.defaultBackground,
   filter: CONFIG.defaultFilter,
   filterChosen: false, // picked by hand, so themes stop suggesting one
@@ -522,6 +820,7 @@ const state = {
   photos: null, // encoded individual cuts, see photoFiles()
 };
 
+const frameIndex = () => state.frames[state.theme] || 0;
 const replacesByUpload = () => state.fromUpload || state.cameraBlocked;
 
 const isIOS =
@@ -543,7 +842,7 @@ function setStatus(message, tone = "info") {
 
 // ---- Pickers ----
 
-const pickers = []; // every picker, so that the setup and result copies stay in step
+const pickers = []; // every picker, for syncPickers()
 
 // options: { value, label, swatch }. current() reads the selected value.
 function createPicker(container, options, current, onSelect) {
@@ -587,11 +886,55 @@ function createPicker(container, options, current, onSelect) {
 
 const syncPickers = () => pickers.forEach((picker) => picker.sync());
 
+// Shows the frames of the current theme, on the chosen background
+let framePreviews = []; // one canvas per chip
+function renderFramePicker() {
+  // Colors the "Theme" background swatch
+  document.body.style.cssText = `--frame: ${frameStyle(state.theme, frameIndex()).frame}`;
+  THEMES[state.theme].frames.forEach(({ label }, i) => {
+    const { canvas, name } = framePreviews[i];
+    name.textContent = label;
+    if (!state.shots.length) return; // not on screen yet
+    try {
+      drawFramePreview(canvas, {
+        themeId: state.theme,
+        frameIndex: i,
+        backgroundId: state.background,
+        date: state.shotDate,
+      });
+    } catch (error) {
+      console.error(error); // the named chip still works without its picture
+    }
+  });
+}
+
+function createFramePicker() {
+  const slots = THEMES[CONFIG.defaultTheme].frames; // every theme has the same number
+  createPicker(el.framePicker, slots.map((_, i) => ({ value: i, label: "" })), frameIndex, applyFrame);
+  framePreviews = Array.from(el.framePicker.children, (chip) => {
+    const canvas = document.createElement("canvas");
+    canvas.setAttribute("aria-hidden", "true");
+    const name = document.createElement("span");
+    chip.className = "frame-chip";
+    chip.append(canvas, name);
+    return { canvas, name };
+  });
+}
+
+function applyFrame(index) {
+  state.frames[state.theme] = index;
+  renderFramePicker();
+  syncPickers();
+  renderStrip();
+}
+
 function applyTheme(themeId) {
   const theme = THEMES[themeId];
   state.theme = themeId;
+  el.themeSelect.value = themeId;
   document.body.dataset.theme = themeId;
   document.querySelector('meta[name="theme-color"]').content = theme.metaColor;
+  renderFramePicker();
   // Each theme suggests a filter until the user picks one.
   if (!state.filterChosen && theme.filter !== state.filter) {
     applyFilter(theme.filter);
@@ -604,6 +947,7 @@ function applyTheme(themeId) {
 function applyBackground(backgroundId) {
   state.background = backgroundId;
   document.body.dataset.background = backgroundId;
+  renderFramePicker();
   syncPickers();
   renderStrip();
 }
@@ -659,6 +1003,7 @@ function shufflePoses() {
   state.poses = pickPoses(state.cuts);
   loadPoses(); // retries failed pictures
   renderPoseList();
+  updateGuide();
 }
 
 async function loadPose(pose) {
@@ -700,16 +1045,18 @@ function renderPoseList() {
   );
 }
 
-// Shows the reference for the current cut beside the camera. Without it, a
-// text prompt appears on the preview instead.
+// Shows the reference for the current cut beside the camera, or the first pose
+// of the next strip between shoots. If it can't be shown while shooting, a text
+// prompt appears on the preview instead.
 function updateGuide() {
   const { run } = state;
-  const visible = Boolean(run) && state.guide && poseReady(run.pose);
+  const pose = run ? run.pose : state.poses[0];
+  const visible = state.guide && poseReady(pose);
   el.poseGuide.hidden = !visible;
   el.booth.classList.toggle("has-guide", visible);
   if (visible) {
-    el.poseImage.src = POSES[run.pose].src;
-    el.poseCaption.textContent = POSES[run.pose].name;
+    el.poseImage.src = POSES[pose].src;
+    el.poseCaption.textContent = POSES[pose].name;
   }
   if (!run || run.index === null) {
     el.posePrompt.hidden = true;
@@ -767,7 +1114,6 @@ function syncControls() {
 
   cutsPicker.setDisabled(busy);
   el.shuffleButton.disabled = busy;
-  el.setupStyle.hidden = hasResult;
 
   el.startButton.textContent = shooting ? "Cancel" : "Start shooting";
   el.startButton.classList.toggle("is-cancel", shooting);
@@ -818,7 +1164,7 @@ function exitReplaceMode() {
 
 // ---- Result ----
 
-const RENDER_ERROR = "The strip couldn’t be drawn. Close other apps or tabs, then pick a theme or filter again.";
+const RENDER_ERROR = "The strip couldn’t be drawn. Close other apps or tabs, then pick a frame or filter again.";
 
 let renderTimer = 0;
 
@@ -836,6 +1182,7 @@ function paintStrip() {
       shots: state.shots,
       references: withReferences ? state.shotPoses.map((i) => POSES[i].image) : null,
       themeId: state.theme,
+      frameIndex: frameIndex(),
       backgroundId: state.background,
       filterId: state.filter,
       caption: el.captionInput.value.trim(),
@@ -922,6 +1269,7 @@ function showResult(shots, date, poses) {
   el.resultSection.hidden = false;
   el.shareFallback.hidden = true;
   syncReferenceToggle();
+  renderFramePicker();
   renderResult();
   syncControls();
   el.resultSection.tabIndex = -1;
@@ -968,7 +1316,7 @@ class BoothError extends Error {
 
 const UPLOAD_HINT = "You can also make a strip by uploading photos below.";
 const HIDDEN_MESSAGE = "Shooting stopped because you left the page. Start again when you’re ready.";
-const DONE_MESSAGE = "All done. Try another theme, background or filter.";
+const DONE_MESSAGE = "All done. Now pick a frame, filter and background.";
 
 function cameraError(error) {
   switch (error && error.name) {
@@ -1143,7 +1491,7 @@ async function shoot(indices, baseShots) {
   if (retaking) renderDots(total, total - 1, indices[0], true);
   else renderDots(total, 0);
   setStatus("Starting the camera. If your browser asks, choose Allow.");
-  scrollToElement(el.booth, "start");
+  scrollToElement(el.boothFrame, "start");
 
   try {
     await openCamera(run);
@@ -1388,7 +1736,7 @@ async function encodePhotos(entry) {
 }
 
 // Cached PNGs of the individual cuts. They depend only on the cuts and the
-// filter, so theme, background and caption changes keep them.
+// filter, so theme, frame, background and caption changes keep them.
 function photoFiles() {
   const { shots, filter, photos } = state;
   if (photos && photos.shots === shots && photos.filter === filter) return photos;
@@ -1475,15 +1823,16 @@ const cutsPicker = createPicker(
 );
 
 function init() {
-  for (const container of [el.themePicker, el.resultThemePicker]) {
-    createPicker(container, optionsFrom(THEMES), () => state.theme, applyTheme);
+  for (const { value, label } of optionsFrom(THEMES)) {
+    const option = document.createElement("option");
+    option.value = value;
+    option.textContent = label;
+    el.themeSelect.append(option);
   }
-  for (const container of [el.backgroundPicker, el.resultBackgroundPicker]) {
-    createPicker(container, optionsFrom(BACKGROUNDS, true), () => state.background, applyBackground);
-  }
-  for (const container of [el.filterPicker, el.resultFilterPicker]) {
-    createPicker(container, optionsFrom(FILTERS), () => state.filter, chooseFilter);
-  }
+  el.themeSelect.addEventListener("change", () => applyTheme(el.themeSelect.value));
+  createFramePicker();
+  createPicker(el.resultFilterPicker, optionsFrom(FILTERS), () => state.filter, chooseFilter);
+  createPicker(el.resultBackgroundPicker, optionsFrom(BACKGROUNDS, true), () => state.background, applyBackground);
 
   el.shuffleButton.addEventListener("click", shufflePoses);
   el.guideToggle.checked = state.guide; // browsers may restore an old value on reload
