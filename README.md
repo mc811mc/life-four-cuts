@@ -1,36 +1,130 @@
-# Life Four Cuts
+# Photoria
 
-A personal online photo booth, inspired by Korean four-cut photo booths. Open
-the page on your phone, pick a theme, follow the pose guide, then save or share
-the finished strip.
+An online photo booth for a Christmas evening in Paris, after a winter painting: a
+snowy street at dusk, lit cafés, garland with lights, the Eiffel Tower faint in the
+sky and a Christmas tree on the right. Open the page on your phone, press **Shoot**
+(촬영), follow the pose phrase under the camera, then pick a filter and a background,
+and save or share the finished strip. In Korean (default) and English.
+
+## How the page works
+
+1. **Header**: the name in gold serif over the top of the painting, with the
+   language toggle (EN | 한국어) on a dark-glass pill beside it.
+2. **Booth**: a dark walnut cafe frame with a cranberry awning, brass corners and
+   fairy lights, around the live camera. The closed stage is hidden behind red velvet
+   curtains, with the **Shoot** (촬영) button in the middle of them. Pressing it asks
+   for the camera first. Once the camera is allowed, the curtains slide open to the
+   sides over about 2 seconds, and then the 3-second timer starts. If the camera is
+   refused or fails, the curtains stay closed and the booth says why.
+   Under the frame, a walnut banner has one brass light per cut, and the pose phrase
+   sits under it on a small glass pill. While shooting, **Cancel** is pinned to the
+   bottom of the screen (beside the camera on short screens) and closes the curtains again.
+3. **Your strip**: appears once the four photos are taken. It replaces the booth, so
+   the page cannot scroll back up to it. Below the strip, in order: the filter, the
+   background, **Retake photos**, and the three save buttons (**Share**, **Download
+   strip**, **Download photos**). Retake and the save buttons form one centred column,
+   all the same width, with the save buttons at the very bottom. Retake brings the
+   booth back with closed curtains; it does not start the shoot until you press
+   **Shoot** again.
+
+While the booth is on screen the page fits the screen and does not move or drag.
+The result page scrolls as usual.
 
 ## Features
 
-- **4, 6 or 8 cuts** (4 is the default), stacked in a single column with a thin
-  frame, a small date and an optional caption. No logo on the strip.
-- **3-second countdown** per shot, fixed like an offline booth
-- **Pose references**: one random illustrated pose per cut, without repeats,
-  shown to the left of the camera while shooting. Shuffle them, or hide the
-  guide.
-- **Two-column strip**: turn on "Include pose references" on the result to put
-  the reference poses on the left and your photos on the right
-- **Themes**: Christmas (default), New Year's, B/W, and Fujifilm Camera
-  Aesthetic
-- **Backgrounds**: the theme's own frame, or Lavender, Sky Blue, Blush Pink,
-  Magenta, Mint, Cream, Gray, Black or White
-- **Filters**: Natural, Soft, Vivid, Warm Film and B/W. The B/W and Fujifilm
-  themes suggest a matching filter until you pick one yourself.
-- **Edit after shooting**: theme, background, filter, caption and pose
-  references all update the finished strip live
-- **Share** the strip or a single photo through the device share sheet. Where
-  that isn't supported, save the strip or copy a link to the booth; single
-  photos are downloaded instead.
-- **Download** the strip or the individual photos as PNG files
-- Retake the whole strip or a single cut
-- Upload fallback if camera access is unavailable (choose as many photos as
-  there are cuts)
-- Photos never leave the device unless you share them. Everything runs locally
-  in the browser.
+- **4 cuts**, always. They are stacked in a single column with the date, a
+  "Merry Christmas" line and a small PHOTORIA wordmark in the footer, between a
+  double rule of small lights (the marquee frame).
+- **3-second countdown** per shot, fixed like an offline booth. Press **Shoot**
+  (촬영) to start; Cancel stops a shoot in progress. The brass lights show how far
+  the shoot has got, and no status text is shown while shooting.
+- **Pose phrases**: 16 short poses, quoted under the camera only, in Korean and
+  English: 꽃받침 / Cup your cheeks, 브이 / Peace sign, 윙크 / Wink, 손 하트 / Heart
+  hands, 볼 하트 / Cheek heart, 메롱 / Tongue out, 뽀뽀 입술 / Kissy face, 쌍따봉 /
+  Two thumbs up, 웃긴 표정 / Silly face, 놀란 표정 / Surprised, 크게 웃기 / Big laugh,
+  토끼 귀 / Bunny ears, 고양이 발 / Cat paws, 손가락 하트 / Finger heart, 양쪽 브이 /
+  Double peace, 까꿍 / Peek-a-boo. Every shoot gets a new random set of four, with
+  no repeats.
+- **Korean and English**: Korean on every fresh load, whatever the browser language.
+  Switch with "EN | 한국어" in the header, at any time and without losing your photos.
+  The choice is not saved: a new visit or a reload starts in Korean again.
+- **Christmas only**: one look, the painted Paris street behind the booth.
+- **Backgrounds**, exactly five: Evergreen (에버그린), Cranberry (크랜베리), Cream
+  (크림), Champagne Gold (샴페인 골드) and Midnight Navy (미드나이트 네이비, the
+  default). Type and lights adapt to light and dark paper.
+- **Filters**, chosen after shooting, exactly three: **Normal** (일반), **Fujifilm**
+  (후지 필름) and **B/W**. See the Fujifilm recipe below.
+  - The strip and the saved photos use the full pass; the live camera preview uses
+    CSS filters as an approximation. Each filtered cut is computed once and cached.
+- **Save**: share the strip through the device share sheet, **Download strip**
+  (사진 저장) as a PNG, or **Download photos** (한 컷씩 저장) as four separate PNG
+  files. Where sharing isn't supported, the strip is downloaded, or a link to the
+  booth is copied (no photos).
+- **Retake photos**: brings the booth back with closed curtains. The current strip
+  stays until a new one is finished; if you cancel, the booth stays on screen.
+- The camera is the only way to make a strip. If it is blocked, missing or busy,
+  the booth says what to do about it.
+- Everything runs locally in the browser. Photos are not sent anywhere unless you
+  share them.
+- **Snow**: gentle snow falls over the whole page, drawn on a canvas inside the
+  painted backdrop, under all the text and controls, so it never covers them. It is
+  off when the device asks for reduced motion, and it pauses while the tab is hidden.
+- The sparkles and fairy lights twinkle, and the curtains slide open over about 2
+  seconds. Everything stops with reduced motion, and the curtains open at once.
+
+## Fujifilm
+
+The Fujifilm filter follows a recipe, "Ilfordcolor 400 (Red shift)", translated to
+pixels and CSS:
+
+| Setting                       | Look on the strip                                              |
+| ----------------------------- | -------------------------------------------------------------- |
+| Film simulation: Classic Negative | muted film tones, slightly flatter contrast                |
+| Dynamic range DR200           | lifted blacks, soft rolled-off highlights                      |
+| Color Chrome, strong (blue, too) | deep, saturated colour, strongest in blues and reds         |
+| White balance: red +2, blue −4 | a warm red shift, strongest in the shadows                    |
+| Clarity −2, sharpness 0       | a slight softness, no added edges                              |
+| Grain: weak, small            | fine grain that shows most in the midtones                     |
+
+The live camera preview uses the CSS approximation; the strip and the saved photos
+run the full pass, and each filtered cut is cached.
+
+## Design
+
+A painterly Christmas evening in Paris: blue-grey snow and dusk, warm amber light
+in the windows and the lamps, cream type and cranberry red.
+
+- **The painting**: one backdrop image (`assets/backdrop.js`) fills the screen,
+  fixed behind everything. On phones it covers the screen with the calm centre
+  (about 30% to 72% of the height) under the camera; on wide screens the whole
+  painting is shown at full height over a blurred copy of itself. Apart from the
+  snow, the page adds no scenery.
+- **The booth**: a dark walnut cafe frame of wood planks, with brass corner brackets,
+  a cranberry scalloped awning across the top and warm fairy lights along the inner
+  edge of the wood. The banner under it is a walnut plank with brass trim. The
+  closed stage is a painted blue-grey night, with red velvet curtains over it.
+- **Layout**: the header is transparent over the top of the painting. The pose
+  phrase is plain text on a glass pill beneath the banner. The status line under the
+  booth is empty when idle. The result panel is dark blue-grey glass with gold edges.
+- **Palette**: deep blue-grey night, walnut brown and brass, cranberry red for the
+  awning, the curtains and the primary button, and cream text.
+- **Type**: a single serif for the name, the phrases and the titles (Georgia,
+  then the Myeongjo faces for Korean). Labels are tiny uppercase system sans.
+  Every text over the picture has a shadow or a glass backing.
+- **Motion**: the snow falls on a canvas, sparkles and fairy lights twinkle on
+  opacity only, the curtains slide in about 2 s, the result dims the painting a
+  little, and everything stops with `prefers-reduced-motion`.
+
+**Backdrop credit**: the painterly Paris Christmas backdrop is AI-generated for
+Photoria, in the nostalgic winter-Paris painting style of Michel Delacroix. It is
+embedded as a JPEG data URI in `assets/backdrop.js`, which the page loads before
+`app.js`.
+
+## Strip marquee
+
+The strip has one ornament: the marquee frame, a fine double rule around the paper
+with small lights set on it. Every photo has a gold double line. The paper is one of
+the five backgrounds.
 
 ## Run it
 
@@ -46,13 +140,18 @@ For a shareable URL, enable **GitHub Pages** (Settings → Pages → deploy from
 branch) and the booth will be live at
 `https://mc811mc.github.io/life-four-cuts/`.
 
-## Strip sizes
+## Strip size
 
-| Cuts | Single column | With pose references |
-| ---- | ------------- | -------------------- |
-| 4    | 1080 × 3222   | 1568 × 2514          |
-| 6    | 1080 × 4692   | 1568 × 3634          |
-| 8    | 1080 × 6162   | 1568 × 4754          |
+| Four cuts   |
+| ----------- |
+| 1080 × 3222 |
+
+## Changing texts
+
+Interface texts are in the `STRINGS` table at the top of `app.js`, as
+`[English, Korean]` pairs, followed by the pose phrases in `POSES`. `index.html`
+refers to the `STRINGS` keys with `data-i18n` (text) and `data-i18n-label`
+(`aria-label`). The line under the photos is set in `CONFIG`.
 
 ## Tests
 
@@ -69,5 +168,5 @@ still needs a quick check on a phone.
 ## Tech
 
 Vanilla HTML/CSS/JS. Camera via `getUserMedia`, capture and strip compositing
-via `<canvas>`, downloads via Blob URLs. The pose illustrations in `assets/`
-are the only extra files loaded, from the same origin. No dependencies.
+via `<canvas>`, downloads via Blob URLs. All decorations are drawn in code, and
+all type uses fonts already on the device. No dependencies.

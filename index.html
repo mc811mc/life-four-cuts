@@ -1,150 +1,128 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ko">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta name="theme-color" content="#f8f5ed" />
-  <title>Life Four Cuts — Online Photo Booth</title>
-  <meta name="description" content="A photo booth for your phone. Pick a theme, follow the pose guide, and save or share your photo strip. Photos stay on your device." />
+  <meta name="theme-color" content="#16202f" />
+  <title>Photoria</title>
+  <meta name="description" content="Online photo booth with 4 cuts." />
   <link rel="stylesheet" href="styles.css" />
 </head>
-<body data-theme="christmas" data-background="theme">
+<!-- The English text below is a default; app.js replaces everything marked with
+     data-i18n (text) or data-i18n-label (aria-label) from its STRINGS table.
+     The page is painted by one AI-generated painterly Paris Christmas backdrop
+     (assets/backdrop.js), set on the fixed layer by app.js. -->
+<body>
+  <!-- Fixed behind everything. The painting is the room; the fill only shows on wide
+       screens, where the painting is contained and its sides are blurred. -->
+  <div class="backdrop" aria-hidden="true">
+    <div id="backdropFill" class="backdrop-fill"></div>
+    <div id="backdropArt" class="backdrop-art"></div>
+    <div class="sparkles"></div>
+    <!-- Gentle falling snow, drawn by app.js; it sits under all the UI -->
+    <canvas id="snow" class="snow" aria-hidden="true"></canvas>
+  </div>
+
+  <!-- Transparent over the top of the painting: the name and the language toggle only -->
   <header class="app-header">
-    <h1>Life Four Cuts</h1>
-    <p class="tagline">A quiet little photo booth, wherever you are.</p>
+    <h1>Photoria</h1>
+    <div class="language" role="group" aria-label="Language" data-i18n-label="language">
+      <button id="langEn" type="button" lang="en" aria-pressed="false">EN</button>
+      <span aria-hidden="true">|</span>
+      <button id="langKo" type="button" lang="ko" aria-pressed="true">한국어</button>
+    </div>
   </header>
 
   <main>
-    <!-- Setup -->
-    <section class="panel" aria-label="Strip setup">
-      <div class="option-row">
-        <h2 class="option-label">Cuts</h2>
-        <div id="cutsPicker" class="chip-row" role="radiogroup" aria-label="Number of cuts"></div>
-      </div>
-      <!-- Hidden once there is a strip: the result section has the same pickers -->
-      <div id="setupStyle">
-        <div class="option-row">
-          <h2 class="option-label">Theme</h2>
-          <div id="themePicker" class="chip-row" role="radiogroup" aria-label="Theme"></div>
-        </div>
-        <div class="option-row">
-          <h2 class="option-label">Background</h2>
-          <div id="backgroundPicker" class="swatch-row" role="radiogroup" aria-label="Background color"></div>
-        </div>
-        <div class="option-row">
-          <h2 class="option-label">Filter</h2>
-          <div id="filterPicker" class="chip-row" role="radiogroup" aria-label="Filter"></div>
-        </div>
-      </div>
-    </section>
-
-    <!-- Pose references -->
-    <section class="panel" aria-label="Pose references">
-      <div class="panel-head">
-        <h2 class="option-label">Poses</h2>
-        <button id="shuffleButton" class="btn btn-small" type="button">Shuffle poses</button>
-      </div>
-      <ol id="poseList" class="pose-list"></ol>
-      <label class="toggle">
-        <input id="guideToggle" type="checkbox" checked />
-        <span>Show the pose guide while shooting</span>
-      </label>
-    </section>
-
-    <!-- Camera: the pose reference sits to the left of the preview -->
-    <section class="stage-wrap" aria-label="Camera">
-      <div id="booth" class="booth">
-        <figure id="poseGuide" class="pose-guide" aria-hidden="true" hidden>
-          <img id="poseImage" alt="" />
-          <figcaption id="poseCaption"></figcaption>
-        </figure>
-        <div id="stage" class="stage">
-          <video id="camera" autoplay playsinline muted></video>
-          <div id="softGlow" class="soft-glow" hidden></div>
-          <div id="stagePlaceholder" class="stage-placeholder">
-            <p class="placeholder-title">Ready when you are</p>
-            <p>Three seconds between each cut.</p>
+    <!-- Booth: a dark walnut cafe frame with a cranberry awning and brass trim, around
+         the camera. The closed stage is hidden behind red velvet curtains with the
+         Shoot button on them. Hidden once the photos are taken; the result replaces it. -->
+    <section id="booth" class="hero" aria-label="Photo booth" data-i18n-label="booth">
+      <div class="booth-frame">
+        <div class="booth">
+          <div class="walnut">
+            <div class="awning" aria-hidden="true"></div>
+            <div class="walnut-body">
+              <div id="stage" class="stage">
+                <video id="camera" autoplay playsinline muted></video>
+                <!-- Closed stage: red velvet curtains, with the Shoot button in the middle -->
+                <div id="stagePlaceholder" class="stage-placeholder">
+                  <div class="curtain curtain-left" aria-hidden="true"></div>
+                  <div class="curtain curtain-right" aria-hidden="true"></div>
+                  <button id="startButton" class="btn btn-primary stage-start" type="button" data-i18n="start">Shoot</button>
+                </div>
+                <div id="countdown" class="countdown" hidden aria-live="assertive"></div>
+                <div id="flash" class="flash" hidden></div>
+                <!-- Never hidden: live regions that appear with their text are often not announced -->
+                <div id="poseLive" class="visually-hidden" aria-live="assertive"></div>
+              </div>
+              <!-- Warm fairy lights along the inner edge of the wood -->
+              <div class="lights" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+            </div>
+            <span class="brass brass-tl" aria-hidden="true"></span>
+            <span class="brass brass-tr" aria-hidden="true"></span>
+            <span class="brass brass-bl" aria-hidden="true"></span>
+            <span class="brass brass-br" aria-hidden="true"></span>
           </div>
-          <div id="countdown" class="countdown" hidden aria-live="assertive"></div>
-          <div id="flash" class="flash" hidden></div>
-          <div id="posePrompt" class="pose-prompt" aria-hidden="true" hidden></div>
-          <!-- Never hidden: live regions that appear with their text are often not announced -->
-          <div id="poseLive" class="visually-hidden" aria-live="assertive"></div>
+          <!-- Banner under the frame: one brass light per cut -->
+          <div class="banner">
+            <div id="progressDots" class="progress-dots"></div>
+          </div>
+          <!-- The pose phrase, plain text under the camera. Screen readers get it from #poseLive. -->
+          <p id="poseGuide" class="pose-line" aria-hidden="true">
+            <span id="posePhrase" class="pose-phrase"></span>
+          </p>
         </div>
       </div>
-      <div id="progressDots" class="progress-dots" aria-label="Shooting progress"></div>
+
       <p id="statusMessage" class="status" role="status"></p>
+
+      <!-- Shooting only: kept on screen so it stays reachable -->
+      <button id="cancelButton" class="btn btn-primary is-cancel" type="button" data-i18n="cancel" hidden>Cancel</button>
     </section>
 
-    <!-- Actions -->
-    <section class="actions" aria-label="Take or upload photos">
-      <button id="startButton" class="btn btn-primary" type="button">Start shooting</button>
-      <button id="retakeButton" class="btn" type="button" hidden>Retake all</button>
-      <input id="uploadInput" class="visually-hidden" type="file" accept="image/*" multiple />
-      <label id="uploadLabel" class="btn" for="uploadInput">Upload photos</label>
-      <button id="cancelReplaceButton" class="btn" type="button" hidden>Cancel replacement</button>
-    </section>
-
-    <!-- Result -->
-    <section id="resultSection" class="panel result" aria-label="Your finished strip" hidden>
-      <h2 class="result-title">Your strip</h2>
+    <!-- Result: options first, then retake, then save at the very bottom -->
+    <section id="resultSection" class="result panel" aria-label="Your strip" data-i18n-label="resultLabel" hidden>
       <div class="result-grid">
         <div class="result-strip">
-          <canvas id="stripCanvas"></canvas>
+          <div id="stripPrint" class="strip-print">
+            <canvas id="stripCanvas"></canvas>
+            <p class="developing" aria-hidden="true" data-i18n="developing">Developing…</p>
+          </div>
         </div>
         <div class="result-side">
-          <div class="actions">
-            <button id="shareButton" class="btn btn-primary" type="button">Share</button>
-            <button id="downloadStripButton" class="btn" type="button">Download strip</button>
-            <button id="downloadPhotosButton" class="btn" type="button">Download photos</button>
+          <div class="option-row">
+            <h3 class="option-label" data-i18n="filter">Filter</h3>
+            <div id="resultFilterPicker" class="chip-row" role="radiogroup" aria-label="Filter" data-i18n-label="filter"></div>
           </div>
-          <div id="shareFallback" class="share-fallback" hidden>
-            <p>This browser can’t share images directly. Save the strip to send it yourself, or copy a link to the booth. The link does not include your photos.</p>
+          <div class="option-row">
+            <h3 class="option-label" data-i18n="background">Background</h3>
+            <div id="resultBackgroundPicker" class="swatch-row" role="radiogroup" aria-label="Background" data-i18n-label="background"></div>
+          </div>
+          <div class="option-row">
+            <button id="retakeButton" class="btn stack-btn" type="button" data-i18n="retakePhotos">Retake photos</button>
+          </div>
+          <div class="option-row save-row">
+            <h3 class="option-label" data-i18n="save">Save</h3>
             <div class="actions">
-              <button id="fallbackDownloadButton" class="btn btn-small" type="button">Save image</button>
-              <button id="copyLinkButton" class="btn btn-small" type="button">Copy booth link</button>
+              <button id="shareButton" class="btn btn-primary stack-btn" type="button">Share</button>
+              <button id="downloadStripButton" class="btn stack-btn" type="button" data-i18n="downloadStrip">Download strip</button>
+              <button id="downloadPhotosButton" class="btn stack-btn" type="button" data-i18n="downloadPhotos">Download photos</button>
             </div>
-          </div>
-          <!-- Visual copy of #statusMessage, which is out of view from here -->
-          <p id="resultStatus" class="status result-status" aria-hidden="true"></p>
-
-          <label class="toggle">
-            <input id="referenceToggle" type="checkbox" />
-            <span>Include pose references
-              <small id="referenceHint"></small>
-            </span>
-          </label>
-
-          <div class="option-row">
-            <h3 class="option-label">Filter</h3>
-            <div id="resultFilterPicker" class="chip-row" role="radiogroup" aria-label="Strip filter"></div>
-          </div>
-          <div class="option-row">
-            <h3 class="option-label">Theme</h3>
-            <div id="resultThemePicker" class="chip-row" role="radiogroup" aria-label="Strip theme"></div>
-          </div>
-          <div class="option-row">
-            <h3 class="option-label">Background</h3>
-            <div id="resultBackgroundPicker" class="swatch-row" role="radiogroup" aria-label="Strip background color"></div>
-          </div>
-          <div class="option-row">
-            <label class="option-label" for="captionInput">Caption</label>
-            <input id="captionInput" type="text" maxlength="32" placeholder="Optional" autocomplete="off" />
+            <div id="shareFallback" class="share-fallback" hidden>
+              <p data-i18n="shareFallback">This browser can’t share images. Save the image, or copy the booth link (without photos).</p>
+              <button id="fallbackDownloadButton" class="text-btn" type="button" data-i18n="saveImage">Save image</button>
+              <button id="copyLinkButton" class="text-btn" type="button" data-i18n="copyLink">Copy booth link</button>
+            </div>
+            <!-- Visual copy of #statusMessage, which is out of view from here -->
+            <p id="resultStatus" class="status result-status" aria-hidden="true"></p>
           </div>
         </div>
       </div>
-
-      <h3 class="option-label photos-title">Photos</h3>
-      <p id="resultHint" class="hint">Tap a photo to retake just that cut.</p>
-      <div id="thumbRow" class="thumb-row"></div>
     </section>
   </main>
 
-  <footer>
-    <p>Your photos never leave this device unless you share them.</p>
-  </footer>
-
-  <script src="assets/poses.js"></script>
+  <script src="assets/backdrop.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

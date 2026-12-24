@@ -1,381 +1,597 @@
-/* Life Four Cuts — mobile-first photo booth styles.
-   Scaffold by Muse; full styling by Claude Code, reviewed by Codex. */
+/* Photoria — a Christmas evening in Paris, after a winter painting.
 
-/* ---- Themes ----
-   --frame is the theme's own strip color, shown in the "Theme" swatch.
-   --theme-accent fills the primary button unless a background color is picked. */
+   One painterly backdrop (assets/backdrop.js) is the whole room: a snowy street at
+   dusk, lit cafés, garland with lights across the top, the Eiffel Tower faint in the
+   sky and a Christmas tree on the right. Its calm blue-grey centre, from about 30%
+   to 72% of the height, holds the camera in a dark walnut cafe frame with a cranberry
+   awning and brass trim. The page is UI laid over the painting: a transparent header
+   with the name and the language toggle, dark blue-grey glass panels with gold
+   hairlines, and the phrase as plain text under the camera on a glass pill. The
+   strip's marquee frame is painted on canvas in app.js. Only opacity, transform and
+   filter animate, and motion stops when the device asks for reduced motion. */
+
+/* ---- Palette ----
+   --bg, --sky, --wall, --stone       the night behind the painting, and the stone
+   --walnut-*                         the booth frame and banner: dark walnut wood
+   --brass-*                          the brass trim, corner brackets and progress lights
+   --cranberry                        the awning valance
+   --gold, --gold-soft, --gold-dim    hairlines, rules and small type (warm amber, cream)
+   --gold-hair                        the finest rules and panel edges
+   --bulb, --halo, --spark            tiny light points, their soft glow, and sparkles
+   --velvet…                          the red velvet curtains over the closed stage
+   --ink, --muted                     type (cream)
+   --panel                            dark blue-grey glass behind the controls
+   --action-a, --action-b, --action-ink   the primary button (cranberry red)
+   --sign, --sign-ink, --sign-accent  the phrase pill */
 :root {
-  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  --bg: #111b2b;
+  --sky: #070c15;
+  --wall: #1b2740;
+  --stone: #25344f;
+  --gold: #d9b06a;
+  --gold-soft: #f6e6bd;
+  --gold-dim: rgba(217, 176, 106, 0.55);
+  --gold-hair: rgba(217, 176, 106, 0.3);
+  --bulb: #ffe2a0;
+  --halo: rgba(255, 186, 96, 0.26);
+  --spark: rgba(255, 236, 196, 0.9);
+  --velvet: #7a1a2c;
+  --velvet-light: #a22c42;
+  --velvet-dark: #3a0812;
+  --walnut-light: #7a4a2a;
+  --walnut: #56331b;
+  --walnut-dark: #2e1a0b;
+  --brass-light: #f4d792;
+  --brass: #d6a65a;
+  --brass-deep: #8a5d24;
+  --cranberry: #8a1f35;
+  --ink: #f7f0e0;
+  --muted: #d8d3c4;
+  --panel: rgba(12, 19, 31, 0.78);
+  --sign: rgba(10, 16, 27, 0.8);
+  --sign-ink: #f7f0e0;
+  --sign-accent: #e9c77f;
+  --action-a: #8e2236;
+  --action-b: #54101f;
+  --action-ink: #fbf3e2;
 
-  /* Christmas: ivory paper, deep pine, restrained gold */
-  --bg: #f8f5ed;
-  --surface: #fdfcf8;
-  --ink: #1d3329;
-  --muted: #5e695f;
-  --line: #ddd2b8;
-  --edge: #a98d55;
-  --stage: #1c3a2e;
-  --stage-ink: #f6f0e0;
-  --frame: #1c3a2e;
-  --theme-accent: #1c3a2e;
-  --theme-accent-ink: #f8f2e2;
+  color-scheme: dark;
+  --serif: Georgia, "Times New Roman", "AppleMyungjo", "Nanum Myeongjo", "Noto Serif KR", Batang, "Apple SD Gothic Neo",
+    "Noto Sans KR", "Malgun Gothic", serif;
+  --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Apple SD Gothic Neo", "Noto Sans KR",
+    "Malgun Gothic", sans-serif;
+  --header: calc(60px + env(safe-area-inset-top));
+  --header-offset: var(--header); /* how much of the screen the sticky header covers */
 }
-
-/* New Year's: midnight navy, champagne */
-body[data-theme="newyear"] {
-  --bg: #0e111c;
-  --surface: #141827;
-  --ink: #f3ead4;
-  --muted: #b0aa9b;
-  --line: #34384a;
-  --edge: #c9a968;
-  --stage: #0a0c15;
-  --stage-ink: #f3ead4;
-  --frame: #10131f;
-  --theme-accent: #d9bf86;
-  --theme-accent-ink: #15182a;
-}
-
-/* B/W: nothing but black on white */
-body[data-theme="bw"] {
-  --bg: #ffffff;
-  --surface: #ffffff;
-  --ink: #111111;
-  --muted: #616161;
-  --line: #dcdcdc;
-  --edge: #111111;
-  --stage: #111111;
-  --stage-ink: #ffffff;
-  --frame: #ffffff;
-  --theme-accent: #111111;
-  --theme-accent-ink: #ffffff;
-}
-
-/* Fujifilm: warm cream, soft black, film-box green */
-body[data-theme="fujifilm"] {
-  --bg: #f7f0e1;
-  --surface: #fcf8ee;
-  --ink: #2b2a26;
-  --muted: #6b6353;
-  --line: #dfd3ba;
-  --edge: #8f8468;
-  --stage: #2b2a26;
-  --stage-ink: #f5efe0;
-  --frame: #f3ead7;
-  --theme-accent: #35624b;
-  --theme-accent-ink: #fbf6e9;
-}
-
-/* ---- Background colors ----
-   Used by <body> for the page accent and by each swatch for its own color.
-   Keep in step with BACKGROUNDS in app.js. */
-[data-background="theme"] { --accent: var(--theme-accent); --accent-ink: var(--theme-accent-ink); }
-[data-background="lavender"] { --accent: #cfc6e8; --accent-ink: #1c1a24; }
-[data-background="sky"] { --accent: #bcd7ea; --accent-ink: #16202a; }
-[data-background="blush"] { --accent: #f0cfd0; --accent-ink: #2a1a1b; }
-[data-background="magenta"] { --accent: #b0366f; --accent-ink: #ffffff; }
-[data-background="mint"] { --accent: #c4e0d0; --accent-ink: #16241c; }
-[data-background="cream"] { --accent: #f4ead5; --accent-ink: #29241a; }
-[data-background="gray"] { --accent: #bdbdba; --accent-ink: #191919; }
-[data-background="black"] { --accent: #141414; --accent-ink: #ffffff; }
-[data-background="white"] { --accent: #ffffff; --accent-ink: #111111; }
 
 /* ---- Base ---- */
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+html:lang(ko) { word-break: keep-all; }
+
+/* While the booth is on screen the first page fits the screen and cannot scroll,
+   bounce or be dragged. The result page scrolls as usual. app.js sets on-booth. */
+html.on-booth, html.on-booth body {
+  height: 100vh; height: 100dvh; overflow: hidden; overscroll-behavior: none;
+}
+html.on-booth body { min-height: 0; }
 
 body {
   margin: 0;
   min-height: 100vh;
   font-family: var(--sans);
-  font-size: 1rem;
+  font-size: 0.9375rem;
   line-height: 1.5;
   background: var(--bg);
   color: var(--ink);
   overflow-wrap: anywhere;
   -webkit-tap-highlight-color: transparent;
-  transition: background-color 0.3s;
 }
-/* A slim band of the chosen color along the top edge */
-body::before {
-  content: ""; display: block; height: calc(4px + env(safe-area-inset-top));
-  background: var(--accent);
-}
+
+button, select, input { font: inherit; color: inherit; }
+button { appearance: none; -webkit-appearance: none; cursor: pointer; touch-action: manipulation; }
+button:disabled { opacity: 0.5; cursor: default; }
 
 .visually-hidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  margin: -1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
+  position: absolute; width: 1px; height: 1px; margin: -1px;
+  overflow: hidden; clip-path: inset(50%); white-space: nowrap;
 }
 
-:focus-visible,
-.visually-hidden:focus-visible + .btn {
-  outline: 2px solid var(--ink);
-  outline-offset: 3px;
-}
 /* Focused by script after a shoot; the section scrolling into view is cue enough */
 .result:focus { outline: none; }
 
-main {
-  max-width: 760px;
-  margin: 0 auto;
-  padding: 0 max(20px, env(safe-area-inset-right)) 40px max(20px, env(safe-area-inset-left));
-  display: flex;
-  flex-direction: column;
-  gap: 32px;
+main:has(.result:not([hidden])) { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
+
+/* ---- Backdrop: the painting, fixed behind every screen ----
+   The art is set from assets/backdrop.js by app.js. Portrait screens cover it,
+   centred a little above the middle, so the garland, the tower and the calm centre
+   all read. Wide screens show the whole painting at full height, over a blurred
+   copy of itself. */
+.backdrop {
+  position: fixed; inset: 0; z-index: -2; overflow: hidden; pointer-events: none;
+  background: var(--sky);
+}
+.backdrop-art, .backdrop-fill {
+  position: absolute; inset: 0;
+  background-repeat: no-repeat; background-size: cover; background-position: center 35%;
+}
+.backdrop-fill { display: none; }
+
+/* Gentle darkening only where the header and the bottom edge carry text */
+.backdrop::before {
+  content: ""; position: absolute; inset: 0; z-index: 1;
+  background: linear-gradient(180deg, rgba(7, 12, 21, 0.6), rgba(7, 12, 21, 0.08) 16%, transparent 28%, transparent 82%, rgba(7, 12, 21, 0.5));
+}
+/* On the result the painting steps back a little, so the strip reads first */
+.backdrop::after {
+  content: ""; position: absolute; inset: 0; z-index: 2; background: rgba(0, 0, 0, 0);
+  transition: background-color 0.6s ease;
+}
+body:has(.result:not([hidden])) .backdrop::after { background: rgba(4, 8, 14, 0.36); }
+
+/* A few sparkles over the snow, drifting on opacity only */
+.sparkles {
+  position: absolute; inset: 0; opacity: 0.8;
+  background:
+    radial-gradient(circle at 9% 14%, var(--spark) 0 1.2px, transparent 4px),
+    radial-gradient(circle at 88% 11%, var(--spark) 0 1.4px, transparent 5px),
+    radial-gradient(circle at 16% 58%, var(--spark) 0 1px, transparent 3.5px),
+    radial-gradient(circle at 82% 46%, var(--spark) 0 1.2px, transparent 4px),
+    radial-gradient(circle at 93% 79%, var(--spark) 0 1px, transparent 3.5px),
+    radial-gradient(circle at 6% 86%, var(--spark) 0 1.1px, transparent 4px);
+  animation: twinkle 4.6s ease-in-out infinite alternate;
+  will-change: opacity;
+}
+@keyframes twinkle {
+  from { opacity: 1; }
+  to { opacity: 0.35; }
 }
 
-/* ---- Header ---- */
-.app-header { text-align: center; padding: 48px 20px 40px; }
+/* Gentle snow: one canvas over the painting, drawn by app.js. It sits under the UI
+   and takes no pointer events. */
+.snow { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+
+/* ---- Header: transparent over the top of the painting; the name in cream and gold,
+   the language toggle on one dark glass pill ---- */
+.app-header {
+  position: sticky; top: 0; z-index: 10;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  height: var(--header);
+  padding: env(safe-area-inset-top) max(14px, env(safe-area-inset-right)) 0 max(14px, env(safe-area-inset-left));
+}
 .app-header h1 {
-  margin: 0; font-family: var(--serif); font-size: clamp(2.1rem, 9vw, 3rem);
-  font-weight: 400; line-height: 1.15; letter-spacing: -0.01em;
+  margin: 0; font-family: var(--serif); font-size: 1rem; font-weight: 400; line-height: 1.2;
+  letter-spacing: 0.12em; color: var(--gold-soft); text-align: center; white-space: nowrap; word-break: keep-all;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85), 0 0 18px rgba(0, 0, 0, 0.7);
 }
-.tagline { margin: 12px 0 0; color: var(--muted); font-size: 0.95rem; }
+html:lang(ko) .app-header h1 { letter-spacing: 0.04em; }
+.language {
+  flex: none; display: flex; align-items: center; min-height: 40px; padding: 0 6px;
+  border: 1px solid var(--gold-dim); border-radius: 999px;
+  background: rgba(10, 16, 27, 0.66);
+  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+  color: var(--muted); font-size: 0.75rem; letter-spacing: 0.1em;
+}
+.language > span { opacity: 0.5; }
+.language button {
+  min-height: 38px; min-width: 32px; padding: 0 6px; border: 0; background: none; color: var(--muted); white-space: nowrap;
+  letter-spacing: 0.1em;
+}
+.language button[aria-pressed="true"] {
+  color: var(--gold-soft); text-decoration: underline; text-decoration-color: var(--gold);
+  text-decoration-thickness: 1px; text-underline-offset: 7px;
+}
 
-/* ---- Panels and options ---- */
-.panel {
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 4px;
-  padding: 24px 20px;
+/* ---- Booth: a dark walnut cafe ----
+   The camera sits in the calm centre of the painting, from 30% of the screen down.
+   The header takes the first --header of that. No transform, filter or containment
+   on .hero: the cancel button inside it is fixed to the screen. */
+.hero {
+  position: relative; display: flex; flex-direction: column; align-items: center;
+  padding: max(40px, calc(30dvh - var(--header))) 12px 24px; overflow-x: clip;
 }
-.panel-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
-.option-row { display: flex; flex-direction: column; gap: 10px; }
-.option-row + .option-row, #setupStyle, .result-side > .option-row { margin-top: 24px; }
-.option-label { margin: 0; font-family: var(--serif); font-size: 1.05rem; font-weight: 400; }
 
-.chip-row { display: flex; flex-wrap: wrap; gap: 8px; }
-.chip {
-  appearance: none;
-  min-height: 44px;
-  min-width: 52px;
-  padding: 8px 16px;
-  border: 1px solid var(--line);
-  border-radius: 2px;
-  background: transparent;
-  color: var(--ink);
-  font: inherit;
-  font-size: 0.9rem;
-  cursor: pointer;
-  touch-action: manipulation;
+.booth-frame {
+  position: relative; scroll-margin-top: calc(var(--header-offset) + 14px);
+  touch-action: none; -webkit-user-select: none; user-select: none; -webkit-user-drag: none;
 }
-.chip[aria-checked="true"] { background: var(--ink); border-color: var(--ink); color: var(--surface); }
-.chip:disabled { opacity: 0.45; cursor: default; }
-
-.swatch-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px 4px; }
-.swatch {
-  appearance: none; display: flex; flex-direction: column; align-items: center; gap: 7px;
-  min-height: 44px; padding: 4px 0; border: 0; background: none; cursor: pointer;
-  font: inherit; font-size: 0.72rem; line-height: 1.2; color: var(--muted);
-  touch-action: manipulation;
-}
-.swatch::before {
-  content: ""; width: 32px; height: 32px; border-radius: 50%;
-  background: var(--accent); border: 1px solid var(--line);
-}
-.swatch[data-background="theme"]::before { background: var(--frame); }
-.swatch[aria-checked="true"] { color: var(--ink); font-weight: 600; }
-.swatch[aria-checked="true"]::before { box-shadow: 0 0 0 3px var(--surface), 0 0 0 4px var(--ink); }
-
-.toggle {
-  display: flex; align-items: flex-start; gap: 12px; min-height: 44px; padding: 10px 0;
-  font-size: 0.95rem; cursor: pointer;
-}
-.toggle input { flex: none; width: 20px; height: 20px; margin: 2px 0 0; accent-color: var(--ink); }
-.toggle small { display: block; color: var(--muted); font-size: 0.82rem; }
-.toggle input:disabled, .toggle input:disabled + span { opacity: 0.55; }
-
-#captionInput {
-  width: 100%; min-height: 46px; padding: 10px 14px;
-  font: inherit; color: var(--ink);
-  border: 1px solid var(--line); border-radius: 2px; background: transparent;
-}
-#captionInput::placeholder { color: var(--muted); opacity: 1; }
-
-.pose-list {
-  display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px 8px;
-  margin: 0 0 10px; padding: 0; list-style: none;
-}
-.pose-list img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 2px; }
-.pose-list span { display: block; margin-top: 6px; color: var(--muted); font-size: 0.72rem; line-height: 1.3; }
-
-/* ---- Stage ---- */
-/* Width limits keep the cancel button on screen on short phones */
+/* The height limit keeps the camera, the banner, the phrase and the pinned cancel
+   button on screen together while shooting. The walnut frame is 5% wider than the
+   4:3 stage on each side, so the frame is 0.775 of the booth width tall. The awning
+   hangs above it and fits in the space the hero keeps clear. */
 .booth {
-  display: grid; align-items: center; gap: 10px;
-  width: min(100%, calc((100vh - 190px) * 1.3333)); min-width: 240px; margin: 0 auto;
-  scroll-margin-top: calc(12px + env(safe-area-inset-top));
-}
-.booth.has-guide {
-  grid-template-columns: 38fr 62fr;
-  width: min(100%, calc((100vh - 190px) * 2.15));
-}
-.pose-guide { margin: 0; min-width: 0; }
-.pose-guide img {
-  display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover;
-  border-radius: 3px; box-shadow: 0 0 0 1px var(--line);
-}
-.pose-guide figcaption {
-  margin-top: 8px; font-family: var(--serif); font-size: 0.95rem; line-height: 1.25; text-align: center;
+  display: flex; flex-direction: column; align-items: stretch;
+  width: min(100vw - 44px, 760px, (70dvh - 230px - env(safe-area-inset-bottom)) / 0.775);
 }
 
-.stage {
-  position: relative; min-width: 0; aspect-ratio: 4 / 3; border-radius: 3px; overflow: hidden;
-  background: var(--stage);
-  box-shadow: 0 0 0 1px var(--edge); /* not a border: keeps the preview exactly 4:3 */
+/* The frame: dark walnut planks with a warm grain, a brass bracket at each corner and
+   a cranberry awning across the top. The stage sits inside its 5% of wood. */
+.walnut { position: relative; min-width: 0; container-type: inline-size; }
+.walnut-body {
+  position: relative; padding: 5%;
+  background:
+    linear-gradient(90deg, rgba(0, 0, 0, 0.42), transparent 7%, transparent 93%, rgba(0, 0, 0, 0.42)),
+    repeating-linear-gradient(88deg, rgba(255, 200, 140, 0.07) 0 2px, transparent 2px 7px, rgba(0, 0, 0, 0.16) 7px 8px, transparent 8px 19px),
+    linear-gradient(180deg, var(--walnut-light) 0%, var(--walnut) 44%, var(--walnut-dark) 100%);
+  box-shadow:
+    0 0 0 1px #1a0e05,
+    0 0 0 2px var(--brass-deep),
+    0 0 70px -4px var(--halo),
+    0 30px 60px rgba(0, 0, 0, 0.55);
 }
+
+/* Stretched noise follows the grain across the rails. */
+.walnut-body::before, .banner::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='360' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.018 .48' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Cpath filter='url(%23n)' d='M0 0h360v160H0z'/%3E%3C/svg%3E");
+  mix-blend-mode: soft-light;
+}
+
+/* Nine shaded fabric panels with gold piping around the scallops. */
+.awning {
+  position: absolute; left: -3%; right: -3%; top: -6cqw; height: 6cqw; z-index: 2;
+  border-radius: 4px 4px 0 0;
+  --fold: linear-gradient(90deg, #460e1d, var(--cranberry) 24%, #ad3946 56%, #651123 96%, #3e0a17);
+  background: linear-gradient(#ffcc8766, transparent 20%, #20000766 86%, #ce995b 90%, #571020 97%),
+    var(--fold) 0 0 / calc(100% / 9) 100%;
+  filter: drop-shadow(0 3px 3px #1e0709aa);
+}
+.awning::after {
+  content: ""; position: absolute; left: 0; right: 0; top: 98%; height: 3.5cqw;
+  background: radial-gradient(ellipse 50% 100% at 50% 0, transparent 78%, #d49857 86%, #511322 98%),
+    var(--fold);
+  background-size: calc(100% / 9) 100%;
+  mask: radial-gradient(ellipse 50% 100% at 50% 0, black 96%, transparent) 0 0 / calc(100% / 9) 100%;
+}
+
+/* Brass corner brackets on the outer corners of the frame */
+.brass {
+  position: absolute; z-index: 3; width: 9cqw; height: 9cqw; pointer-events: none;
+  border-color: var(--brass); border-style: solid; border-width: 0;
+  filter: drop-shadow(0 1px 1px #180901);
+}
+.brass-tl { top: 2cqw; left: 2cqw; border-top-width: 2px; border-left-width: 2px; border-top-left-radius: 4px; }
+.brass-tr { top: 2cqw; right: 2cqw; border-top-width: 2px; border-right-width: 2px; border-top-right-radius: 4px; }
+.brass-bl { bottom: 2cqw; left: 2cqw; border-bottom-width: 2px; border-left-width: 2px; border-bottom-left-radius: 4px; }
+.brass-br { bottom: 2cqw; right: 2cqw; border-bottom-width: 2px; border-right-width: 2px; border-bottom-right-radius: 4px; }
+
+/* Warm fairy lights along the inner edge of the wood: four rows of bulbs, one per side */
+.lights { position: absolute; inset: 3.4cqw; pointer-events: none; }
+.lights i {
+  position: absolute; display: block;
+  background: radial-gradient(circle, #fff6d6 0 1.2px, rgba(255, 196, 110, 0.9) 2px, rgba(255, 170, 80, 0) 4.5px) repeat;
+  filter: drop-shadow(0 0 3px #ffaf50);
+  animation: twinkle 3.2s ease-in-out infinite alternate;
+}
+.lights i:nth-child(1), .lights i:nth-child(3) { left: 0; right: 0; height: 3px; background-size: 3.3cqw 3px; }
+.lights i:nth-child(1) { top: 0; }
+.lights i:nth-child(3) { bottom: 0; }
+.lights i:nth-child(2), .lights i:nth-child(4) { top: 0; bottom: 0; width: 3px; background-size: 3px 3.3cqw; }
+.lights i:nth-child(2) { right: 0; }
+.lights i:nth-child(4) { left: 0; }
+.lights i:nth-child(2), .lights i:nth-child(4) { animation-delay: -1.6s; }
+
+/* The stage is inset by the wood; the stage is 4:3, the camera's own shape */
+.stage {
+  position: relative; aspect-ratio: 4 / 3; overflow: hidden; touch-action: none;
+  background: #0b0908; container-type: inline-size;
+  box-shadow: 0 0 0 1px #1a0e05, 0 0 0 2px rgba(214, 166, 90, 0.35);
+}
+
+/* The banner under the frame: a walnut plank with brass trim, one light per cut */
+.banner {
+  position: relative; display: flex; align-items: center; justify-content: center; height: 30px;
+  margin: 14px -2% 0;
+  background:
+    linear-gradient(90deg, #180b04aa, transparent 30%, transparent 70%, #180b04aa),
+    repeating-radial-gradient(ellipse 55% 12% at 30% 55%, transparent, #230c0533 45%, #ffc08414 80%, transparent),
+    linear-gradient(180deg, var(--walnut-light) 0%, var(--walnut) 50%, var(--walnut-dark) 100%);
+  border-top: 2px solid var(--brass); border-bottom: 2px solid var(--brass-deep);
+  border-radius: 2px;
+  box-shadow: 0 10px 22px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 220, 160, 0.25);
+}
+/* One brass light per cut; lit once the cut is taken */
+.progress-dots { display: flex; gap: 14px; }
+.dot {
+  width: 9px; height: 9px; border: 1.5px solid var(--brass-deep); border-radius: 50%;
+  background: radial-gradient(circle at 35% 28%, #e9bd73, #875321 55%, #391c0c); box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.6);
+}
+.dot.lit {
+  border-color: var(--brass-light);
+  background: radial-gradient(circle at 35% 35%, #fff4cc, var(--brass) 60%, var(--brass-deep));
+  box-shadow: 0 0 10px 3px rgba(255, 190, 100, 0.45);
+}
+.dot.current { background: var(--brass-light); outline: 1px solid var(--brass); outline-offset: 3px; }
+
+/* The phrase under the camera: plain text on a small glass pill */
+.pose-line {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 12px;
+  margin: 18px auto 0; max-width: 100%; min-height: 44px; padding: 8px 18px;
+  color: var(--sign-ink); text-align: center;
+  background: var(--sign); border: 1px solid var(--gold-dim); border-radius: 999px;
+  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35);
+}
+.pose-phrase {
+  font-family: var(--serif); font-weight: 400; line-height: 1.2; letter-spacing: 0.01em;
+  font-size: clamp(1.05rem, 4.2vw, 1.5rem);
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.6);
+  animation: phrase 0.45s ease-out both;
+}
+@keyframes phrase {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+
 .stage video {
   display: block; width: 100%; height: 100%; object-fit: cover;
   transform: scaleX(-1); /* mirror like a booth preview */
   visibility: hidden;
 }
 .stage.is-live video { visibility: visible; }
-/* Live version of the glow in renderFiltered(): a blurred copy blended over the
-   sharp picture at the opacity set by applyFilter(). */
-.soft-glow {
-  position: absolute; inset: 0; pointer-events: none;
-  -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px);
-}
+
+/* The stage is closed until a shoot starts: red velvet curtains cover the camera and
+   the Shoot button sits in the middle of them. Shoot slides the curtains open to
+   the sides (app.js adds is-open); Cancel closes them again. Behind them is a
+   painted blue-grey night, which shows while the camera starts. */
 .stage-placeholder {
-  position: absolute; inset: 0; display: flex; flex-direction: column;
-  align-items: center; justify-content: center; padding: 16px;
-  color: var(--stage-ink); text-align: center; font-size: 0.9rem;
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  background:
+    radial-gradient(ellipse 46% 40% at 50% 46%, rgba(255, 196, 110, 0.3), transparent 72%),
+    linear-gradient(180deg, #223252 0%, #17223a 48%, #0c1424 100%);
 }
-.stage-placeholder p { margin: 4px 0; }
-.stage-placeholder .placeholder-title { font-family: var(--serif); font-size: 1.5rem; }
+.curtain {
+  position: absolute; top: 0; bottom: 0; left: 0; width: 50%; z-index: 1; pointer-events: none;
+  background:
+    radial-gradient(ellipse at 50% 40%, transparent, #21031099 86%),
+    linear-gradient(90deg, rgba(0, 0, 0, 0.5), transparent 16%, transparent 84%, rgba(0, 0, 0, 0.5)),
+    repeating-linear-gradient(var(--fold-angle, 92deg),
+      var(--velvet-dark) 0, var(--velvet) 3.5%, var(--velvet-light) 7%, var(--velvet) 10.5%, var(--velvet-dark) 14%);
+  transition: transform 2000ms cubic-bezier(0.55, 0.05, 0.25, 1);
+  will-change: transform;
+}
+.curtain-left { box-shadow: inset -6px 0 10px -4px rgba(0, 0, 0, 0.6); }
+.curtain-right { left: auto; right: 0; --fold-angle: 88deg; box-shadow: inset 6px 0 10px -4px rgba(0, 0, 0, 0.6); }
+/* Open, the night behind is gone, so the live picture shows between the curtains */
+.stage-placeholder.is-open { background: none; }
+.stage-placeholder.is-open .curtain-left { transform: translateX(-101%); }
+.stage-placeholder.is-open .curtain-right { transform: translateX(101%); }
+
+.stage-start { position: relative; z-index: 2; }
 
 .countdown {
   position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
-  font-family: var(--serif); font-size: clamp(4.5rem, 20vw, 7rem); color: #fff; pointer-events: none;
-  text-shadow: 0 2px 20px rgba(0, 0, 0, 0.55);
-  animation: count-pop 0.9s ease-out both;
-}
-.pose-prompt {
-  position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%);
-  width: max-content; max-width: calc(100% - 20px); padding: 6px 14px; border-radius: 2px;
-  background: rgba(0, 0, 0, 0.6); color: #fff; font-size: 0.95rem; text-align: center;
+  font-family: var(--serif); font-weight: 400; line-height: 1;
+  font-size: 9rem; font-size: 52cqw; /* nearly as tall as the picture */
+  color: rgba(255, 246, 226, 0.85); pointer-events: none;
+  text-shadow: 0 0 28px rgba(0, 0, 0, 0.5); /* keeps it readable on a white wall */
+  animation: count 0.95s ease-out both;
 }
 .flash {
   position: absolute; inset: 0; background: #fff; pointer-events: none;
   animation: flash 0.5s ease-out both;
 }
-
-@keyframes count-pop {
-  from { transform: scale(1.25); opacity: 0; }
-  25% { transform: scale(1); opacity: 1; }
-  to { transform: scale(0.96); opacity: 0.85; }
+@keyframes count {
+  from { opacity: 0; }
+  20%, 70% { opacity: 1; }
+  to { opacity: 0.5; }
 }
 @keyframes flash {
   from { opacity: 1; }
   to { opacity: 0; }
 }
 
-.progress-dots { display: flex; justify-content: center; gap: 12px; margin-top: 20px; }
-.dot { width: 8px; height: 8px; border-radius: 50%; border: 1px solid var(--ink); }
-.dot.done { background: var(--ink); }
-.dot.current { background: var(--accent); transform: scale(1.5); }
-
-.status { min-height: 1.5em; margin: 14px 0 0; text-align: center; }
-.status[data-tone="error"] { padding: 12px 14px; border: 1px solid var(--edge); border-radius: 2px; background: var(--surface); }
-.result-status { font-size: 0.9rem; color: var(--muted); }
-.result-status[data-tone="error"] { color: var(--ink); }
+/* ---- Status ---- */
+.status { margin: 18px 0 14px; max-width: min(46ch, 100%); min-height: 1.5em; text-align: center; font-size: 0.875rem; letter-spacing: 0.02em; }
+.hero .status:empty { margin: 10px 0; min-height: 0; }
+.hero .status { position: relative; margin: 16px 0 12px; }
+/* Under the booth: plain cream text between two gold rules, with a soft shadow */
+.hero .status:not(:empty) {
+  color: var(--ink); font-size: 0.75rem; letter-spacing: 0.16em;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9), 0 0 14px rgba(0, 0, 0, 0.8);
+}
+html:lang(ko) .hero .status:not(:empty) { font-size: 0.8125rem; letter-spacing: 0.04em; }
+.hero .status:not(:empty)::before,
+.hero .status:not(:empty)::after {
+  content: ""; display: inline-block; width: 22px; height: 1px; margin: 0 12px; vertical-align: middle;
+  background: var(--gold);
+}
+.status[data-tone="error"]:not(:empty) { font-weight: 600; }
+.hero .status[data-tone="error"]:not(:empty) { color: var(--gold-soft); }
+.result-status { margin: 0; max-width: none; color: var(--gold-soft); text-align: left; }
 .result-status:empty { display: none; }
 
-/* ---- Buttons ---- */
-.actions { position: relative; display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+/* ---- Buttons: dark glass with a gold hairline; the primary one is a cranberry gradient ---- */
+.actions { display: flex; flex-direction: column; align-items: center; gap: 10px; }
 .btn {
-  appearance: none; display: inline-flex; align-items: center; justify-content: center;
-  min-height: 50px; padding: 12px 22px; flex: 1 1 auto;
-  border: 1px solid var(--line); border-radius: 2px;
-  background: transparent; color: var(--ink);
-  font: inherit; font-size: 0.95rem; cursor: pointer;
-  touch-action: manipulation;
+  min-height: 44px; padding: 8px 20px; border: 1px solid var(--gold-dim); border-radius: 2px;
+  background: rgba(10, 16, 27, 0.6); color: var(--ink); font-size: 0.75rem; font-weight: 500;
+  letter-spacing: 0.18em; text-transform: uppercase; white-space: nowrap;
+  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
 }
-.btn-small { flex: 0 1 auto; min-height: 44px; padding: 8px 14px; font-size: 0.88rem; }
-/* The edge keeps a white or black accent visible on a page of the same color */
+html:lang(ko) .btn { letter-spacing: 0.04em; font-size: 0.8125rem; }
 .btn-primary {
-  flex: 1 1 100%; min-height: 56px;
-  background: var(--accent); border-color: var(--edge); color: var(--accent-ink);
-  font-size: 1.05rem; font-weight: 600;
+  border-color: var(--gold); color: var(--action-ink);
+  background: linear-gradient(180deg, var(--action-a), var(--action-b));
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.45), 0 6px 22px rgba(255, 176, 90, 0.26);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
 }
-.btn-primary.is-cancel { background: transparent; border-color: var(--ink); color: var(--ink); }
-.btn:active, .chip:active, .thumb:active { opacity: 0.7; }
-.btn:disabled, .btn.is-disabled { opacity: 0.45; cursor: default; }
+.hero .btn { min-height: 50px; padding: 10px 36px; }
+.hero .btn-primary.is-cancel {
+  /* Pinned while shooting so Cancel is always reachable, even on short screens */
+  position: fixed; left: 50%; transform: translateX(-50%);
+  bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 20;
+  min-width: 160px; min-height: 44px;
+}
+.text-btn {
+  min-height: 44px; padding: 0; border: 0; background: none; color: var(--gold-soft);
+  letter-spacing: 0.06em; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 6px;
+}
 
-/* ---- Result ---- */
-.result { scroll-margin-top: calc(12px + env(safe-area-inset-top)); }
-.result-title { margin: 4px 0 24px; font-family: var(--serif); font-size: 1.7rem; font-weight: 400; text-align: center; }
-/* Longer strips get more height so that the photos stay readable */
+/* ---- Panels: dark blue-grey glass with gold hairline edges ---- */
+.panel {
+  position: relative; background: var(--panel); border: 1px solid var(--gold-hair); border-radius: 2px;
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+}
+.panel::before {
+  content: ""; position: absolute; inset: 5px; border: 1px solid rgba(255, 220, 160, 0.08); border-radius: 1px; pointer-events: none;
+}
+
+/* Tiny labels: uppercase, letter-spaced, sans */
+.option-label {
+  margin: 0; color: var(--gold); font-family: var(--sans); font-size: 0.6875rem; font-weight: 600;
+  letter-spacing: 0.22em; line-height: 1.4; text-transform: uppercase;
+}
+html:lang(ko) .option-label { letter-spacing: 0.06em; font-size: 0.75rem; }
+
+/* Filter chips: ivory labels with a gold hairline under the chosen one */
+.option-row .btn { align-self: center; }
+/* Retake and the three save buttons: one centred column, all the same width */
+.stack-btn { width: min(280px, 100%); }
+.chip-row { display: flex; flex-wrap: wrap; gap: 6px 10px; }
+.chip {
+  min-width: 44px; min-height: 44px; padding: 0 10px; border: 0; border-radius: 0;
+  border-bottom: 1px solid transparent; background: none; color: var(--muted);
+  letter-spacing: 0.06em; font-variant-numeric: tabular-nums;
+}
+.chip[aria-checked="true"] { border-bottom-color: var(--gold); color: var(--ink); font-weight: 600; }
+
+.swatch-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px 4px; }
+.swatch {
+  display: flex; flex-direction: column; align-items: center; gap: 8px;
+  min-width: 0; min-height: 44px; padding: 4px 0; border: 0; background: none; color: var(--muted);
+  font-size: 0.6875rem; line-height: 1.25; letter-spacing: 0.02em;
+}
+/* --swatch is set by app.js from BACKGROUNDS */
+.swatch::before {
+  content: ""; width: 28px; height: 28px; border: 1px solid var(--gold-dim); border-radius: 50%; background: var(--swatch);
+}
+.swatch[aria-checked="true"] { color: var(--ink); font-weight: 600; }
+.swatch[aria-checked="true"]::before { outline: 1px solid var(--gold); outline-offset: 4px; }
+
+/* ---- Result: the strip, then the options in order, retake, and save at the bottom ---- */
+.result {
+  width: min(980px, 100% - 24px); margin: var(--header-offset) auto 0; padding: 30px 20px 26px;
+  scroll-margin-top: calc(var(--header-offset) + 12px);
+}
+.result-side { display: flex; flex-direction: column; gap: 26px; margin-top: 30px; }
+.option-row { display: flex; flex-direction: column; gap: 12px; }
+.option-row > .option-label { padding-bottom: 8px; border-bottom: 1px solid var(--gold-hair); }
+.save-row > .option-label { text-align: center; }
+
+/* The strip sits in a gold double frame with a warm glow, like a print in a brass mount */
+.strip-print { position: relative; width: fit-content; margin: 0 auto; isolation: isolate; }
+.strip-print::before {
+  content: ""; position: absolute; inset: -34px -44px -14px; z-index: -1; pointer-events: none;
+  background: radial-gradient(ellipse 60% 52% at 50% 38%, var(--halo), transparent 72%);
+}
+/* The canvas brings its own paper margins, so the wrapper only adds the light */
 #stripCanvas {
-  display: block; width: auto; height: auto; max-width: 100%; max-height: 66vh; margin: 0 auto 28px;
-  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.06), 0 10px 30px rgba(0, 0, 0, 0.14);
-}
-#stripCanvas[data-cuts="6"] { max-height: 84vh; }
-#stripCanvas[data-cuts="8"] { max-height: 104vh; }
-.share-fallback { margin-top: 14px; padding: 14px; border: 1px solid var(--line); border-radius: 2px; font-size: 0.9rem; }
-.share-fallback p { margin: 0 0 12px; }
-.result-side > .toggle { margin-top: 16px; }
-
-.photos-title { margin-top: 32px; }
-.hint { margin: 4px 0 14px; color: var(--muted); font-size: 0.88rem; }
-.thumb-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px 8px; }
-.cut { min-width: 0; }
-.thumb {
-  appearance: none; display: block; position: relative; width: 100%; padding: 0; overflow: hidden;
-  border: 1px solid var(--line); border-radius: 2px; background: none; cursor: pointer;
-  touch-action: manipulation;
-}
-.thumb canvas { display: block; width: 100%; height: auto; }
-.thumb span {
-  position: absolute; left: 4px; bottom: 4px; min-width: 20px; padding: 1px 6px;
-  background: rgba(0, 0, 0, 0.6); color: #fff; font-size: 0.72rem;
-}
-.thumb:disabled { opacity: 0.45; cursor: default; }
-.share-cut {
-  appearance: none; width: 100%; min-height: 44px; padding: 4px; border: 0; background: none;
-  color: var(--ink); font: inherit; font-size: 0.82rem; cursor: pointer;
-  text-decoration: underline; text-decoration-color: var(--edge); text-underline-offset: 4px;
-}
-.share-cut:disabled { opacity: 0.45; cursor: default; }
-
-footer {
-  padding: 8px 20px calc(48px + env(safe-area-inset-bottom));
-  color: var(--muted); font-size: 0.85rem; text-align: center;
+  display: block; width: auto; height: auto; max-width: 100%; max-height: 72vh; margin: 0 auto;
+  box-shadow:
+    0 0 0 1px var(--gold),
+    0 0 0 6px var(--bg),
+    0 0 0 7px var(--gold-dim),
+    0 0 60px 4px var(--halo),
+    0 26px 60px rgba(0, 0, 0, 0.6);
 }
 
-/* Phones: let the split booth use nearly the full screen width */
-@media (max-width: 480px) {
-  .booth.has-guide { width: min(100vw - 16px, (100vh - 190px) * 2.15); margin-left: 50%; transform: translateX(-50%); }
+/* Starts as blank paper; same length as CONFIG.developMs in app.js */
+.developing { display: none; }
+.is-developing { background: var(--sign); }
+.is-developing #stripCanvas { animation: develop 1.5s ease-in both; }
+.is-developing .developing {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; margin: 0;
+  color: var(--ink); font-family: var(--serif); letter-spacing: 0.04em;
+  animation: develop-note 1.5s ease-in both;
 }
-/* Very narrow screens: keep the reference on the left, just smaller */
-@media (max-width: 339px) {
-  .booth.has-guide { grid-template-columns: 34% 66%; }
-  .pose-guide figcaption { font-size: 0.72rem; }
+@keyframes develop {
+  0%, 35% { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes develop-note {
+  0%, 35% { opacity: 1; }
+  70%, to { opacity: 0; }
+}
+
+.share-fallback p { margin: 0 0 4px; }
+.share-fallback .text-btn { margin-right: 18px; }
+
+/* ---- Screen sizes ---- */
+@media (max-width: 359px) {
+  .hero { padding-bottom: 12px; }
+  .app-header { padding-left: 12px; padding-right: 12px; }
+  .app-header h1 { font-size: 0.875rem; letter-spacing: 0.08em; }
+  .language button { padding: 0 4px; }
 }
 @media (min-width: 700px) {
-  .panel { padding: 32px; }
-  .swatch-row { grid-template-columns: repeat(10, 1fr); }
-  .result-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 36px; align-items: start; }
-  .result-strip { position: sticky; top: 16px; }
-  .result-side .swatch-row { grid-template-columns: repeat(5, 1fr); }
-  #stripCanvas[data-cuts] { max-height: calc(100vh - 32px); }
+  :root { --header: calc(72px + env(safe-area-inset-top)); }
+  /* One row: the name on the left, the language toggle on the right */
+  .app-header {
+    padding-left: max(28px, env(safe-area-inset-left)); padding-right: max(28px, env(safe-area-inset-right));
+  }
+  .app-header h1 { font-size: 1.2rem; text-align: left; }
+  .pose-phrase { font-size: clamp(1.25rem, 2.4vw, 1.75rem); }
+  .banner { height: 34px; }
+  .dot { width: 10px; height: 10px; }
+  .result { padding: 44px 40px 36px; }
+  .result-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 48px; align-items: start; }
+  .result-strip { position: sticky; top: calc(var(--header-offset) + 28px); }
+  .result-side { margin-top: 0; }
+  #stripCanvas { max-height: calc(100vh - var(--header-offset) - 56px); }
+  /* Wide screens: the whole painting, full height, over a blurred copy of itself */
+  .backdrop-fill {
+    display: block; inset: -48px; filter: blur(28px) brightness(0.5) saturate(0.9);
+    background-size: cover; background-position: center;
+  }
+  .backdrop-art { background-size: auto 100%; background-position: center top; }
+}
+/* Short screens reserve space for permission messages and Cancel. */
+@media (max-height: 650px) {
+  .hero { padding: clamp(24px, 100dvh - 500px, 70px) 12px 0; }
+  .booth { width: min(100vw - 44px, (100dvh - var(--header) - 276px - env(safe-area-inset-bottom)) / 0.775); }
+  .banner { height: 24px; margin-top: 8px; }
+  .pose-line { min-height: 36px; margin-top: 10px; padding: 4px 14px; }
+  .pose-phrase { font-size: 1rem; }
+  .hero .status { margin: 8px 0; }
+  .hero .status:empty { display: none; }
+  .hero .status:not(:empty)::before, .hero .status:not(:empty)::after { display: none; }
+}
+@media (max-height: 500px) {
+  :root { --header-offset: 0px; --header: calc(48px + env(safe-area-inset-top)); }
+  .app-header { position: static; }
+  .hero {
+    height: calc(100dvh - var(--header) - env(safe-area-inset-bottom));
+    padding: 0 12px; display: grid; justify-content: center; align-content: center;
+    grid-template-columns: 1fr auto 1fr; gap: 3vw; justify-items: center;
+  }
+  .booth-frame { grid-area: 1 / 2; padding-top: 6%; }
+  .booth { width: min(51vw, (100dvh - var(--header) - 90px - env(safe-area-inset-bottom)) / 0.835); }
+  .hero .btn-primary.is-cancel { grid-area: 1 / 3; position: static; transform: none; min-width: 0; padding: 8px 10px; }
+  .hero .status { grid-area: 1 / 1; letter-spacing: normal; }
 }
 
 @media (hover: hover) {
-  .chip:not(:disabled):not([aria-checked="true"]):hover,
-  .btn:not(:disabled):not(.btn-primary):hover { border-color: var(--ink); }
+  .btn:not(:disabled):hover { border-color: var(--gold); background: rgba(12, 18, 30, 0.75); }
+  .btn-primary:not(:disabled):hover { background: var(--gold-soft); color: var(--bg); }
+  .chip:not(:disabled):hover { color: var(--ink); }
+  .swatch:hover, .language button:hover { color: var(--ink); }
 }
+button:not(:disabled):active { opacity: 0.65; }
+
+:focus-visible { outline: 1px solid var(--gold-soft); outline-offset: 4px; }
+.hero .btn-primary:focus-visible { outline-offset: 6px; }
 
 @media (prefers-reduced-motion: reduce) {
-  body { transition: none; }
-  .countdown { animation: none; }
+  .sparkles, .backdrop::after { animation: none; transition: none; }
+  .snow { display: none; }
+  .pose-phrase, .countdown { animation: none; }
   .flash { animation: none; opacity: 0.35; }
+  /* The curtains open at once, and the fairy lights stay lit */
+  .curtain { transition: none; }
+  .lights i { animation: none; }
 }
