@@ -93,13 +93,27 @@ test('booth comes first, with a labeled header dropdown and result-only editing'
     assert.match(result, new RegExp(`id="${id}"[^>]*role="radiogroup"[^>]*aria-label="[^"]+"`));
 });
 
+test('Photoria branding across the booth and documentation', () => {
+  assert.match(html, /<title>Photoria — Online Photo Booth<\/title>/);
+  assert.match(html, /<h1>Photoria<\/h1>/);
+  assert.match(html, /class="booth-sign">Photoria</);
+  const readme = read('README.md');
+  assert.match(readme, /Photoria/);
+  for (const source of [html, js, css, readme]) assert.doesNotMatch(source, /life four cuts/i);
+});
+
 test('dropdown repaints results and remembers each theme’s frame', async () => {
   const { el, state, THEMES } = booth();
   await upload(el, [1, 2, 3, 4]);
   const chips = el.framePicker.children;
   assert.equal(chips.length, 3);
   const selected = () => chips.map(chip => chip['aria-checked']);
-  const names = new Set();
+  const labels = {
+    christmas: ['Candy Cane', 'Neon Noel', 'Glitter Blizzard'],
+    newyear: ['Holo Midnight', 'Mega Fireworks', 'Champagne Pop'],
+    bw: ['Checkerboard', 'Chrome Noir', 'Pop Art'],
+    fujifilm: ['Sunset Burn', 'Turbo Sprockets', 'Mega Date Stamp'],
+  };
   for (const theme of themes) {
     const previous = state.stripBlob;
     selectTheme(el, theme);
@@ -110,8 +124,7 @@ test('dropdown repaints results and remembers each theme’s frame', async () =>
       const [preview, label] = chip.children;
       assert.equal(preview['aria-hidden'], 'true');
       assert.ok(preview.calls.some(([op]) => op === 'fillText'));
-      assert.ok(label.textContent);
-      names.add(label.textContent);
+      assert.equal(label.textContent, labels[theme][i]);
       const before = state.stripBlob;
       chip.click();
       assert.notEqual(state.stripBlob, before);
@@ -121,7 +134,6 @@ test('dropdown repaints results and remembers each theme’s frame', async () =>
     }
     chips[theme === 'bw' ? 1 : 2].click();
   }
-  assert.equal(names.size, 12);
   for (const theme of themes) {
     selectTheme(el, theme);
     assert.deepEqual(selected(), theme === 'bw' ? ['false', 'true', 'false'] : ['false', 'false', 'true']);
@@ -246,6 +258,10 @@ test('every theme draws four stacked images and centered footer rows', async () 
     assert.equal(rows.length, 2);
     assert.equal(rows[0][1], 'Winter');
     assert.match(rows[1][1], /^\d{4}\.\d{2}\.\d{2}$/);
+    const letters = calls.filter(([op, , , y]) => op === 'fillText' && y > rows[1][3]);
+    assert.equal(letters.map(call => call[1]).join(''), 'PHOTORIA');
+    assert.equal(letters[0][2] + letters.at(-1)[2], width);
+    assert.ok(letters.every(call => call[3] < height));
     const [caption, date] = rows.map(row => row[3]);
     assert.ok(footerY < caption && caption < date && date < height);
   }
@@ -298,7 +314,9 @@ test('filter and background redraw, immediate caption export, PNG downloads and 
   assert.equal(shares[0][0].name, downloads[0]);
   await el.downloadPhotosButton.click();
   assert.equal(new Set(downloads).size, 5);
-  for (const name of downloads) assert.match(name, /\.png$/);
+  assert.match(downloads[0], /^photoria-strip-\d{8}\.png$/);
+  const date = downloads[0].slice(-12, -4);
+  assert.deepEqual(downloads.slice(1), [1, 2, 3, 4].map(i => `photoria-photo-${date}-${i}.png`));
 });
 
 function camera(app) {
@@ -578,7 +596,10 @@ test('random pose selection, expansion without repeats and shuffle', async () =>
   let sample = 0;
   const { el, state, POSES } = booth('', console, { random: () => sample });
   await tick();
-  assert.equal(POSES.length, 8);
+  assert.deepEqual(Array.from(POSES, pose => pose.name), [
+    'Cup your cheeks', 'Silly faces', 'Kissy face', 'Tongues out',
+    'Heart frame', 'Peace and wink', 'Peace over one eye', 'Double thumbs up',
+  ]);
   POSES.forEach(({ src, status }, i) => {
     assert.equal(src, poseImages[i]);
     assert.equal(status, 'ready');
@@ -728,6 +749,7 @@ test('per-photo share uses cached file, cancellation is quiet and errors fall ba
   await share.click();
   assert.equal(shares[0].length, 1);
   assert.equal(shares[0][0], files[1]);
+  assert.match(files[1].name, /^photoria-photo-\d{8}-2\.png$/);
   navigator.share = async () => { throw new DOMException('', 'AbortError'); };
   await share.click();
   await el.shareButton.click();

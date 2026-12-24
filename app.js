@@ -1,4 +1,4 @@
-// Life Four Cuts — online photo booth
+// Photoria — online photo booth
 // Scaffold by Muse; core booth logic implemented by Claude Code,
 // reviewed and tested by Codex.
 
@@ -22,22 +22,28 @@ const STRIP = { margin: 66, gap: 24, cellW: 948, cellH: 711, footer: 240 };
 const STRIP_WITH_REFERENCES = { margin: 54, gap: 20, cellW: 720, cellH: 540, footer: 240 };
 
 // Footer text centres, measured down from the end of the last cut.
-const FOOTER_ROWS = { mark: 58, caption: 114, date: 168, dateAlone: 128 };
+const FOOTER_ROWS = { mark: 60, caption: 110, date: 156, dateAlone: 130, wordmark: 197 };
 
 const SANS = '"Helvetica Neue", "Segoe UI", Roboto, Arial, sans-serif';
 const SERIF = '"Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif';
 const MONO = '"Courier New", Courier, monospace';
 
-// Illustrated references, 800 x 600. status: idle, loading, ready or failed.
+// Metallic and multicolor runs for gradients, glitter and trims
+const GOLD = ["#fff3b0", "#f0b429", "#b9770e", "#ffe58a", "#d99a1c"];
+const CHROME = ["#ffffff", "#8d8d8d", "#3a3a3a", "#e9e9e9", "#6f6f6f"];
+const HOLO = ["#7df9ff", "#b78bff", "#ff7ad9", "#ffe66d", "#7dffb2"];
+const SUNSET = ["#ffcf3d", "#ff7a2f", "#f0386b", "#8a2be2"];
+
+// Reference photos, 800 x 600. status: idle, loading, ready or failed.
 const POSES = [
-  "Hands over mouth",
-  "Cover one eye",
-  "Wave and whisper",
-  "Point at each other",
-  "Arm heart",
+  "Cup your cheeks",
+  "Silly faces",
+  "Kissy face",
+  "Tongues out",
+  "Heart frame",
   "Peace and wink",
-  "Thumbs up",
-  "Cheek poke",
+  "Peace over one eye",
+  "Double thumbs up",
 ].map((name, i) => ({ name, src: (window.POSE_IMAGES || [])[i] || "", status: "idle", image: null }));
 
 // ---- Canvas drawing helpers ----
@@ -72,32 +78,177 @@ function fillCircle(ctx, x, y, r, color) {
   ctx.fill();
 }
 
-// Slim four-pointed star
-function drawStar(ctx, x, y, r, color) {
-  ctx.fillStyle = color;
+// Straight gradient through evenly spaced colors
+function blend(ctx, x0, y0, x1, y1, colors) {
+  const gradient = ctx.createLinearGradient(x0, y0, x1, y1);
+  colors.forEach((color, i) => gradient.addColorStop(i / (colors.length - 1), color));
+  return gradient;
+}
+
+// Slim four-pointed sparkle by default; five points and a wide waist make a
+// classic star, twelve or more a comic burst.
+function traceStar(ctx, x, y, r, points = 4, waist = 0.2) {
   ctx.beginPath();
-  for (let i = 0; i < 8; i++) {
-    const radius = i % 2 ? r * 0.2 : r;
-    const angle = (Math.PI * i) / 4 - Math.PI / 2;
+  for (let i = 0; i < points * 2; i++) {
+    const radius = i % 2 ? r * waist : r;
+    const angle = (Math.PI * i) / points - Math.PI / 2;
     ctx.lineTo(x + Math.cos(angle) * radius, y + Math.sin(angle) * radius);
   }
   ctx.closePath();
+}
+function drawStar(ctx, x, y, r, color, points, waist) {
+  ctx.fillStyle = color;
+  traceStar(ctx, x, y, r, points, waist);
   ctx.fill();
 }
 
-// Firework as a ring of fine lines, long and short in turn
-function drawSpark(ctx, x, y, r, color) {
-  ctx.strokeStyle = color;
-  ctx.lineWidth = 1.75;
-  ctx.lineCap = "round";
-  ctx.beginPath();
-  for (let i = 0; i < 16; i++) {
-    const angle = (Math.PI * i) / 8;
-    const outer = i % 2 ? r * 0.66 : r;
-    ctx.moveTo(x + Math.cos(angle) * r * 0.36, y + Math.sin(angle) * r * 0.36);
-    ctx.lineTo(x + Math.cos(angle) * outer, y + Math.sin(angle) * outer);
-  }
+// Star with a thick outline, like a sticker
+function drawSticker(ctx, x, y, r, fill, outline, points = 5, waist = 0.45) {
+  traceStar(ctx, x, y, r, points, waist);
+  ctx.lineJoin = "round";
+  ctx.strokeStyle = outline;
+  ctx.lineWidth = r * 0.2;
   ctx.stroke();
+  ctx.fillStyle = fill;
+  ctx.fill();
+}
+
+// Sparkle with a halo and a white core
+function drawGlint(ctx, x, y, r, color) {
+  ctx.save();
+  ctx.globalAlpha = 0.22;
+  fillCircle(ctx, x, y, r * 0.62, color);
+  fillCircle(ctx, x, y, r * 0.38, color);
+  ctx.restore();
+  drawStar(ctx, x, y, r, color);
+  drawStar(ctx, x, y, r * 0.6, "#ffffff");
+}
+
+// Glowing tube along the path that trace() builds. Layered strokes instead of
+// shadowBlur, which ignores the canvas scale and would differ in the previews.
+function drawNeon(ctx, color, width, trace) {
+  ctx.save();
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  for (const [spread, alpha, tint] of [[5, 0.14, color], [3, 0.24, color], [1.7, 0.95, color], [0.6, 1, "#ffffff"]]) {
+    ctx.globalAlpha = alpha;
+    ctx.strokeStyle = tint;
+    ctx.lineWidth = width * spread;
+    ctx.beginPath();
+    trace();
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+// Layered rays, one ring per color, with a dot at the end of each
+function drawFirework(ctx, x, y, r, colors) {
+  const rays = 18;
+  ctx.lineCap = "round";
+  colors.forEach((color, ring) => {
+    const reach = r * (1 - ring * 0.27);
+    const at = (i, d) => {
+      const angle = (Math.PI * 2 * (i + ring / 2)) / rays;
+      return [x + Math.cos(angle) * d, y + Math.sin(angle) * d];
+    };
+    ctx.strokeStyle = color;
+    ctx.lineWidth = Math.max(2.5, r * 0.04);
+    ctx.beginPath();
+    for (let i = 0; i < rays; i++) {
+      ctx.moveTo(...at(i, reach * 0.4));
+      ctx.lineTo(...at(i, reach * 0.84));
+    }
+    ctx.stroke();
+    for (let i = 0; i < rays; i++) fillCircle(ctx, ...at(i, reach), Math.max(2.5, r * 0.04), color);
+  });
+  drawStar(ctx, x, y, r * 0.3, "#ffffff");
+}
+
+// Glass ornament; shades run from lit to shadow
+function drawBauble(ctx, x, y, r, shades) {
+  ctx.strokeStyle = GOLD[1];
+  ctx.lineWidth = r * 0.07;
+  ctx.beginPath();
+  ctx.moveTo(x, y - r * 1.2);
+  ctx.lineTo(x, y - r * 1.9);
+  ctx.stroke();
+  fillCircle(ctx, x, y, r, blend(ctx, x - r, y - r, x + r, y + r, shades));
+  ctx.strokeStyle = GOLD[0];
+  ctx.lineWidth = r * 0.12;
+  ctx.lineJoin = "round";
+  ctx.beginPath();
+  for (let i = 0; i < 9; i++) ctx.lineTo(x + r * (i * 0.21 - 0.84), y + r * (i % 2 ? -0.02 : 0.28));
+  ctx.stroke();
+  ctx.fillStyle = blend(ctx, x - r * 0.2, y, x + r * 0.2, y, GOLD);
+  ctx.fillRect(x - r * 0.2, y - r * 1.22, r * 0.4, r * 0.28);
+  fillCircle(ctx, x - r * 0.38, y - r * 0.42, r * 0.17, "rgba(255, 255, 255, 0.8)");
+}
+
+// Mirror tiles that narrow towards the rim of the ball
+function drawDiscoBall(ctx, x, y, r, colors) {
+  const random = seededRandom(54);
+  const step = Math.PI / 10;
+  ctx.strokeStyle = CHROME[1];
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.moveTo(x, y - r);
+  ctx.lineTo(x, y - r * 1.5);
+  ctx.stroke();
+  fillCircle(ctx, x, y, r * 1.03, "#1b1240");
+  for (let row = -5; row < 5; row++) {
+    const top = r * Math.sin(row * step);
+    const bottom = r * Math.sin((row + 1) * step);
+    const half = r * Math.cos((row + 0.5) * step);
+    for (let column = -5; column < 5; column++) {
+      const left = half * Math.sin(column * step);
+      const right = half * Math.sin((column + 1) * step);
+      ctx.fillStyle = colors[Math.floor(random() * colors.length)];
+      ctx.fillRect(x + left, y + top, Math.max(1, right - left - 2), Math.max(1, bottom - top - 2));
+    }
+  }
+  drawGlint(ctx, x - r * 0.4, y - r * 0.42, r * 0.5, "#ffffff");
+}
+
+// Champagne flute; tilt in radians
+function drawFlute(ctx, x, y, s, tilt, outline) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(tilt);
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  ctx.beginPath();
+  ctx.moveTo(-s * 0.25, -s);
+  ctx.lineTo(s * 0.25, -s);
+  ctx.quadraticCurveTo(s * 0.26, s * 0.1, 0, s * 0.22);
+  ctx.quadraticCurveTo(-s * 0.26, s * 0.1, -s * 0.25, -s);
+  ctx.closePath();
+  ctx.fillStyle = blend(ctx, 0, -s, 0, s * 0.22, ["#fff6cf", "#ffc93c", "#ff8a1f"]);
+  ctx.fill();
+  ctx.strokeStyle = outline;
+  ctx.lineWidth = s * 0.06;
+  ctx.moveTo(0, s * 0.22);
+  ctx.lineTo(0, s * 0.85);
+  ctx.moveTo(-s * 0.26, s * 0.85);
+  ctx.lineTo(s * 0.26, s * 0.85);
+  ctx.stroke();
+  for (const [bx, by, br] of [[-0.08, -0.2, 0.04], [0.07, -0.45, 0.05], [-0.05, -0.7, 0.045]]) {
+    fillCircle(ctx, s * bx, s * by, s * br, "#ffffff");
+  }
+  ctx.restore();
+}
+
+// Seventies sun: rays around rings that go from dark to light
+function drawSun(ctx, x, y, r, colors) {
+  drawStar(ctx, x, y, r, colors[0], 16, 0.72);
+  colors.forEach((color, i) => fillCircle(ctx, x, y, r * 0.7 * (1 - i / colors.length), color));
+}
+
+function traceTree(ctx, x, y, s) {
+  const side = [[0.36, -0.4], [0.18, -0.4], [0.56, 0.12], [0.3, 0.12], [0.76, 0.66], [0.13, 0.66], [0.13, 0.94]];
+  ctx.moveTo(x, y - s);
+  for (const [dx, dy] of side) ctx.lineTo(x + dx * s, y + dy * s);
+  for (const [dx, dy] of side.reverse()) ctx.lineTo(x - dx * s, y + dy * s);
+  ctx.closePath();
 }
 
 function drawText(ctx, text, x, y, size, color, maxWidth, weight, family) {
@@ -110,10 +261,10 @@ function drawText(ctx, text, x, y, size, color, maxWidth, weight, family) {
   ctx.fillText(text, x, y);
 }
 
-// Six-armed snowflake in fine lines
+// Six-armed snowflake
 function drawFlake(ctx, x, y, r, color) {
   ctx.strokeStyle = color;
-  ctx.lineWidth = Math.max(1.75, r * 0.09);
+  ctx.lineWidth = Math.max(2.5, r * 0.13);
   ctx.lineCap = "round";
   ctx.beginPath();
   for (let i = 0; i < 6; i++) {
@@ -128,34 +279,98 @@ function drawFlake(ctx, x, y, r, color) {
   ctx.stroke();
 }
 
-// Knitted motifs: one square per "#"
-const MOTIFS = {
-  tree: ["....#....", "...###...", "..#####..", "...###...", "..#####..", ".#######.", "..#####..", ".#######.", "#########", "....#...."],
-  flake: ["....#....", ".#..#..#.", "..#.#.#..", "...###...", "#########", "...###...", "..#.#.#..", ".#..#..#.", "....#...."],
-  heart: [".##.##.", "#######", "#######", ".#####.", "..###..", "...#..."],
-  diamond: ["..#..", ".###.", "#####", ".###.", "..#.."],
-};
-function drawMotif(ctx, rows, cx, cy, size, color) {
-  const left = cx - (rows[0].length * size) / 2;
-  const top = cy - (rows.length * size) / 2;
-  ctx.fillStyle = color;
-  rows.forEach((row, j) => {
-    [...row].forEach((mark, i) => {
-      if (mark === "#") ctx.fillRect(left + i * size, top + j * size, size - 1, size - 1);
-    });
-  });
-}
+// Well inside a picture, so nothing painted below the photos would show there
+const underPhoto = (L, x, y) =>
+  [...L.cells, ...L.referenceCells].some(
+    (cell) => x > cell.x + 26 && x < cell.x + cell.w - 26 && y > cell.y + 26 && y < cell.y + cell.h - 26
+  );
 
-// Random spots all over the paper, away from the footer text. Painted under
-// the photos, so only those in the margins, gaps and footer show.
+// Random spots all over the visible paper
 function scatter(L, seed, spacing, place) {
   const random = seededRandom(seed);
   for (let n = Math.round((L.width * L.height) / (spacing * spacing)); n > 0; n--) {
     const x = random() * L.width;
     const y = random() * L.height;
-    const onText = y > L.footerY + 24 && y < L.height - 36 && Math.abs(x - L.width / 2) < 310;
-    if (!onText) place(x, y, random);
+    if (!underPhoto(L, x, y)) place(x, y, random);
   }
+}
+
+// Sparkles and dots in random colors
+function drawGlitter(ctx, L, seed, spacing, colors) {
+  scatter(L, seed, spacing, (x, y, random) => {
+    const color = colors[Math.floor(random() * colors.length)];
+    if (random() < 0.4) drawStar(ctx, x, y, 9 + random() * 16, color);
+    else fillCircle(ctx, x, y, 2 + random() * 4, color);
+  });
+}
+
+// Diagonal stripes over the whole strip
+function drawStripes(ctx, L, color, width, period, shift = 0) {
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  for (let x = shift - L.height; x < L.width; x += period) {
+    ctx.moveTo(x, L.height);
+    ctx.lineTo(x + width, L.height);
+    ctx.lineTo(x + width + L.height, 0);
+    ctx.lineTo(x + L.height, 0);
+    ctx.closePath();
+  }
+  ctx.fill();
+}
+
+// Black film edges with punched holes down both sides
+function drawSprockets(ctx, L, hole) {
+  const band = L.margin * 0.74;
+  for (const left of [0, L.width - band]) {
+    ctx.fillStyle = blend(ctx, left, 0, left + band, 0, ["#140a12", "#2a1a26", "#140a12"]);
+    ctx.fillRect(left, 0, band, L.height);
+    ctx.fillStyle = hole;
+    for (let y = 22; y + 34 < L.height; y += 62) ctx.fillRect(left + band / 2 - 12, y, 24, 34);
+  }
+}
+
+// Outer edge of the strip at the two top corners and beside every gap. Motifs
+// here overlap the photos a little, at the corners only.
+function edgeSpots(L) {
+  const rows = [L.margin * 0.7, ...L.cells.slice(1).map((cell) => cell.y - 11)];
+  return rows.flatMap((y, row) =>
+    [L.margin * 0.55, L.width - L.margin * 0.55].map((x, side) => ({ x, y, n: row * 2 + side }))
+  );
+}
+
+// The free areas to the left and right of the footer text
+const PLATE = { halfWidth: 310, top: 20, height: 202 };
+function footerSpots(L) {
+  const offset = (PLATE.halfWidth + L.width / 2) / 2;
+  return [-1, 1].map((side) => ({ x: L.width / 2 + side * offset, y: L.footerY + 121, side }));
+}
+
+// Solid paper behind the footer text, so it stays readable on every pattern
+function drawPlate(ctx, L, paper, trim) {
+  const { halfWidth, top, height } = PLATE;
+  const left = L.width / 2 - halfWidth;
+  const right = L.width / 2 + halfWidth;
+  const y = L.footerY + top;
+  const r = 26;
+  ctx.beginPath();
+  ctx.moveTo(left + r, y);
+  ctx.arcTo(right, y, right, y + height, r);
+  ctx.arcTo(right, y + height, left, y + height, r);
+  ctx.arcTo(left, y + height, left, y, r);
+  ctx.arcTo(left, y, right, y, r);
+  ctx.closePath();
+  ctx.fillStyle = paper;
+  ctx.fill();
+  ctx.strokeStyle = trim;
+  ctx.lineWidth = 7;
+  ctx.stroke();
+}
+
+// Set letter by letter, because ctx.letterSpacing is missing in older Safari
+function drawWordmark(ctx, L, color) {
+  [..."PHOTORIA"].forEach((letter, i) => {
+    drawText(ctx, letter, L.width / 2 + (i - 3.5) * 22, L.footerY + FOOTER_ROWS.wordmark, 17, color, 40, 700, SANS);
+  });
 }
 
 // Repeating textures, each drawn once on a small canvas. They only lighten and
@@ -173,31 +388,6 @@ const TEXTURES = {
           ctx.fillRect(x, y, 2, 2);
         }
       }
-    },
-  },
-  knit: {
-    width: 20, height: 16,
-    draw(ctx) {
-      ctx.lineCap = "round";
-      // The rows above and below complete the stitches cut off by the tile
-      for (const y of [-16, 0, 16]) {
-        for (const [shift, width, color] of [[2.5, 6, "rgba(0, 0, 0, 0.16)"], [0, 5, "rgba(255, 255, 255, 0.13)"]]) {
-          ctx.strokeStyle = color;
-          ctx.lineWidth = width;
-          ctx.beginPath();
-          ctx.moveTo(3, y + 1 + shift);
-          ctx.lineTo(8, y + 11 + shift);
-          ctx.moveTo(17, y + 1 + shift);
-          ctx.lineTo(12, y + 11 + shift);
-          ctx.stroke();
-        }
-      }
-    },
-  },
-  halftone: {
-    width: 14, height: 14,
-    draw(ctx) {
-      for (const [x, y] of [[3.5, 3.5], [10.5, 10.5]]) fillCircle(ctx, x, y, 2, "rgba(0, 0, 0, 0.13)");
     },
   },
 };
@@ -218,15 +408,30 @@ function drawTexture(ctx, L, name) {
 // Each theme has three frames. A frame inherits everything from its theme and
 // overrides what differs; the first one is the default.
 //   frame       paper color, replaced when the user picks a background. That is
-//               why every theme has inks for light and for dark paper.
-//   rule        thin line around the whole strip
-//   underlay()  paints on the paper, below the photos
+//               why every theme has inks for light and for dark paper. The
+//               footer text always sits on this plain color, see drawPlate().
+//   gradient    optional colors painted over the paper, unless a background
+//               color is picked
+//   trim        colors of the shiny edges around photos and footer text
+//   underlay()  paints on the paper, below the photos and the footer plate
 //   decorate()  paints above the photos
 //   footerDate  optional { size, weight, family, separator } for the footer
 // L comes from stripLayout().
 
 function drawYear(ctx, L, ink, date) {
-  drawText(ctx, String(newYearFor(date)), L.width / 2, L.footerY + FOOTER_ROWS.mark, 28, ink.line, 200, 400, SERIF);
+  const y = L.footerY + FOOTER_ROWS.mark;
+  drawText(ctx, String(newYearFor(date)), L.width / 2, y, 46, ink.ink, 200, 800, SANS);
+  for (const side of [-1, 1]) {
+    drawStar(ctx, L.width / 2 + side * 92, y, 22, ink.line);
+    drawStar(ctx, L.width / 2 + side * 128, y, 13, ink.line);
+  }
+}
+
+// Star between two sparkles, above the caption
+function drawMark(ctx, L, ink) {
+  const y = L.footerY + FOOTER_ROWS.mark;
+  drawStar(ctx, L.width / 2, y, 24, ink.line, 5, 0.45);
+  for (const side of [-1, 1]) drawStar(ctx, L.width / 2 + side * 56, y, 16, ink.line);
 }
 
 // Burned-in date, on the photos only. scale is relative to the photo height.
@@ -238,244 +443,341 @@ function drawDateStamps(ctx, L, date, scale) {
     ctx.font = `700 ${size}px ${MONO}`;
     ctx.textAlign = "right";
     ctx.textBaseline = "alphabetic";
-    ctx.fillStyle = "#ff9040";
-    ctx.shadowColor = "rgba(226, 74, 12, 0.85)";
-    ctx.shadowBlur = 9;
+    ctx.fillStyle = "#ff8a1f";
+    ctx.shadowColor = "rgba(214, 40, 0, 0.95)";
+    ctx.shadowBlur = 12 * (L.scale || 1); // shadows ignore the canvas scale
     ctx.fillText(stamp, cell.x + cell.w - size, cell.y + cell.h - size);
     ctx.restore();
   }
 }
 
-// Two short bars, like the stripes on a film box
-function drawFilmBars(ctx, L, left, right) {
-  const cx = L.width / 2;
-  const y = L.footerY + FOOTER_ROWS.mark;
-  ctx.fillStyle = left;
-  ctx.fillRect(cx - 24, y - 2, 22, 4);
-  ctx.fillStyle = right;
-  ctx.fillRect(cx + 2, y - 2, 22, 4);
+// Colored bars, like the stripes on a film box
+function drawFilmBars(ctx, L, colors) {
+  const width = 44;
+  const left = L.width / 2 - (colors.length * width) / 2;
+  colors.forEach((color, i) => {
+    ctx.fillStyle = color;
+    ctx.fillRect(left + i * width, L.footerY + FOOTER_ROWS.mark - 8, width - 4, 14);
+  });
 }
+
+// Warm glow spilling into the photos from alternating sides
+function drawLightLeaks(ctx, L) {
+  L.cells.forEach(({ x, y, w, h }, i) => {
+    const reach = w * 0.24;
+    const [from, to] = i % 2 ? [x + w, x + w - reach] : [x, x + reach];
+    ctx.fillStyle = blend(ctx, from, 0, to, 0, ["rgba(255, 92, 20, 0.62)", "rgba(255, 176, 46, 0.26)", "rgba(255, 200, 80, 0)"]);
+    ctx.fillRect(Math.min(from, to), y, reach, h);
+  });
+}
+
+const BAUBLES = [
+  ["#ffe58a", "#f0a81c", "#8f5200"],
+  ["#7dffb0", "#0fa35a", "#04502a"],
+  ["#8fe3ff", "#1683e0", "#0a3a8a"],
+  ["#ff9ad5", "#e0218a", "#7a0a4a"],
+];
+const LIGHTS = ["#ff3b4e", "#ffd23f", "#2bff88", "#35c9ff", "#ff5fd2"];
 
 const THEMES = {
   christmas: {
-    label: "Christmas", metaColor: "#f8f5ed", font: SERIF, filter: "natural",
-    frame: "#1c3a2e", dark: true, rule: true,
+    label: "Christmas", metaColor: "#0b3d24", font: SERIF, filter: "natural",
+    frame: "#c8102e", dark: true, trim: GOLD,
     inks: {
-      dark: { ink: "#f6f0e0", sub: "#e0d3ae", line: "#c2a35f" },
-      light: { ink: "#1c3a2e", sub: "#33463b", line: "#94743a" },
+      dark: { ink: "#fff8e7", sub: "#ffe9b0", line: "#ffd24a", stripe: "#ffffff" },
+      light: { ink: "#8a0f24", sub: "#0d4a2b", line: "#c8102e", stripe: "#d8102f" },
     },
     frames: [
       {
-        label: "Classic Pine",
+        label: "Candy Cane",
+        underlay(ctx, L, ink) {
+          drawStripes(ctx, L, ink.stripe, 40, 96);
+          drawStripes(ctx, L, "#0a7a3f", 8, 96, 64); // thin green line between the wide ones
+          drawGlitter(ctx, L, 24, 52, GOLD);
+        },
         decorate(ctx, L, ink) {
-          // A little snow in the side margins, and one star
-          const random = seededRandom(24);
-          ctx.save();
-          for (let y = 90; y < L.footerY; y += 118) {
-            for (const side of [0, 1]) {
-              const x = L.margin * (0.56 + random() * 0.26);
-              ctx.globalAlpha = 0.35 + random() * 0.45;
-              fillCircle(ctx, side ? L.width - x : x, y + random() * 80, 1.6 + random() * 1.8, ink.ink);
+          for (const { x, y, n } of edgeSpots(L)) drawBauble(ctx, x, y, 42, BAUBLES[n % 4]);
+          for (const { x, y, side } of footerSpots(L)) drawBauble(ctx, x, y + 24, 78, BAUBLES[side < 0 ? 1 : 0]);
+          drawMark(ctx, L, ink);
+        },
+      },
+      {
+        label: "Neon Noel", frame: "#06140f", gradient: ["#0b4a2c", "#06140f", "#5a0a22", "#06140f", "#0b4a2c"],
+        trim: ["#ff3b4e", "#ff8fa0", "#2bff88", "#b6ffd6"],
+        underlay(ctx, L) {
+          drawGlitter(ctx, L, 25, 46, LIGHTS);
+        },
+        decorate(ctx, L, ink) {
+          // A string of lights down both sides
+          for (const [edge, inward] of [[L.margin * 0.42, 1], [L.width - L.margin * 0.42, -1]]) {
+            ctx.strokeStyle = "#0fa35a";
+            ctx.lineWidth = 5;
+            ctx.beginPath();
+            for (let y = 0; y <= L.height; y += 12) ctx.lineTo(edge + Math.sin(y / 30) * 9, y);
+            ctx.stroke();
+            let n = 0;
+            for (let y = 40; y < L.height - 20; y += 94) {
+              const color = LIGHTS[n++ % LIGHTS.length];
+              const x = edge + inward * 6;
+              ctx.save();
+              ctx.globalAlpha = 0.25;
+              fillCircle(ctx, x, y, 34, color);
+              fillCircle(ctx, x, y, 25, color);
+              ctx.restore();
+              fillCircle(ctx, x, y, 16, color);
+              fillCircle(ctx, x - 4, y - 5, 5, "#ffffff");
             }
           }
-          ctx.restore();
-          drawStar(ctx, L.width / 2, L.footerY + FOOTER_ROWS.mark, 15, ink.line);
+          for (const { x, y, side } of footerSpots(L)) {
+            drawNeon(ctx, side < 0 ? "#2bff88" : "#ff3b6b", 6, () => traceTree(ctx, x - side * 14, y + 8, 78));
+            drawGlint(ctx, x - side * 14, y - 72, 26, "#ffd23f");
+          }
+          drawMark(ctx, L, ink);
         },
       },
       {
-        label: "Knit Sweater", frame: "#98292e", rule: false,
+        label: "Glitter Blizzard", frame: "#0a3d91", gradient: ["#0a3d91", "#12a5e8", "#7b3ff2", "#12a5e8", "#0a3d91"],
+        trim: ["#ffffff", "#7df9ff", "#b8d8ff", "#ffffff", "#c9a8ff"],
         underlay(ctx, L, ink) {
-          drawTexture(ctx, L, "knit");
-          const cx = L.width / 2;
-          for (let y = L.margin + 30; y < L.footerY; y += 78) {
-            for (const x of [L.margin / 2, L.width - L.margin / 2]) drawMotif(ctx, MOTIFS.diamond, x, y, 6, ink.ink);
-          }
-          for (const side of [-1, 1]) {
-            drawMotif(ctx, MOTIFS.tree, cx + side * 440, L.footerY + 120, 9, ink.ink);
-            drawMotif(ctx, MOTIFS.flake, cx + side * 345, L.footerY + 124, 7, ink.sub);
-          }
-          drawMotif(ctx, MOTIFS.heart, cx, L.footerY + FOOTER_ROWS.mark, 6, ink.ink);
+          drawGlitter(ctx, L, 1225, 34, [ink.ink, ink.ink, "#7df9ff", "#ffd24a"]);
         },
-      },
-      {
-        label: "Snowfall", frame: "#2c4f57", rule: false,
-        underlay(ctx, L, ink) {
-          ctx.save();
-          scatter(L, 1225, 44, (x, y, random) => {
-            ctx.globalAlpha = 0.4 + random() * 0.5;
-            fillCircle(ctx, x, y, 2 + random() * 5, ink.ink);
-          });
-          ctx.restore();
-          const cx = L.width / 2;
-          for (const side of [-1, 1]) {
-            drawFlake(ctx, cx + side * 400, L.footerY + 104, 40, ink.ink);
-            drawFlake(ctx, cx + side * 334, L.footerY + 170, 20, ink.ink);
+        decorate(ctx, L, ink) {
+          for (const { x, y, n } of edgeSpots(L)) drawFlake(ctx, x, y, n % 3 ? 52 : 68, n % 2 ? "#7df9ff" : "#ffffff");
+          for (const { x, y, side } of footerSpots(L)) {
+            drawFlake(ctx, x, y, 88, ink.ink);
+            drawGlint(ctx, x + side * 62, y - 72, 30, "#7df9ff");
           }
-          drawFlake(ctx, cx, L.footerY + FOOTER_ROWS.mark, 17, ink.ink);
+          drawMark(ctx, L, ink);
         },
       },
     ],
   },
 
   newyear: {
-    label: "New Year's", metaColor: "#0e111c", font: SERIF, filter: "natural",
-    frame: "#10131f", dark: true, rule: true,
+    label: "New Year's", metaColor: "#0a0524", font: SERIF, filter: "natural",
+    frame: "#0d0b2b", dark: true, trim: HOLO,
     inks: {
-      dark: { ink: "#f4ead2", sub: "#dccba3", line: "#c9a968", party: ["#e0bd74", "#e59a8b", "#8fb8d8"] },
-      light: { ink: "#171a2b", sub: "#363a50", line: "#80642e", party: ["#9a7630", "#b0503f", "#37698f"] },
+      dark: { ink: "#ffffff", sub: "#ffe6a8", line: "#ffd24a", party: ["#ffd23f", "#ff4fb8", "#35e0ff", "#a6ff4d"] },
+      light: { ink: "#1b0f52", sub: "#4a1470", line: "#c2187a", party: ["#e08a00", "#d6157f", "#0a7fd0", "#6a2be0"] },
     },
     frames: [
       {
-        label: "Midnight Gold",
+        label: "Holo Midnight",
+        gradient: ["#0d0b2b", "#5b1fb8", "#0c8fd6", "#e0339a", "#2a1170", "#0c8fd6", "#5b1fb8", "#0d0b2b"],
+        underlay(ctx, L, ink) {
+          drawStripes(ctx, L, "rgba(255, 255, 255, 0.2)", 46, 210);
+          drawStripes(ctx, L, "rgba(125, 249, 255, 0.28)", 14, 210, 66);
+          drawGlitter(ctx, L, 31, 38, ink.party);
+        },
         decorate(ctx, L, ink, date) {
-          // A second, inner rule, and stars beside the year
-          const inset = L.margin * 0.56;
-          strokeBox(ctx, inset, inset, L.width - inset * 2, L.height - inset * 2, ink.line, 1.5);
-          for (const side of [-1, 1]) {
-            drawStar(ctx, L.width / 2 + side * 72, L.footerY + FOOTER_ROWS.mark, 11, ink.line);
-          }
+          for (const { x, y, n } of edgeSpots(L)) drawGlint(ctx, x, y, 58, HOLO[n % HOLO.length]);
+          for (const { x, y } of footerSpots(L)) drawDiscoBall(ctx, x, y + 14, 80, ["#ffffff", "#d9d4ff", ...HOLO]);
           drawYear(ctx, L, ink, date);
         },
       },
       {
-        label: "Fireworks", frame: "#1d1838", rule: false,
+        label: "Mega Fireworks", frame: "#14082e", gradient: ["#14082e", "#3b0f7a", "#14082e", "#7a0f55", "#14082e"],
+        trim: ["#ffd23f", "#ff4fb8", "#ffd23f", "#35e0ff"],
         underlay(ctx, L, ink) {
-          // Bursts half hidden behind the photos, on alternating sides
+          drawGlitter(ctx, L, 12, 44, ink.party);
+          // Big bursts half hidden behind the photos, on alternating sides
           L.cells.forEach((cell, i) => {
-            const x = i % 2 ? L.width - L.margin * 0.62 : L.margin * 0.62;
-            drawSpark(ctx, x, cell.y + cell.h * 0.3, 74, ink.party[i % 3]);
-            drawSpark(ctx, L.width - x, cell.y + cell.h * 0.78, 48, ink.party[(i + 1) % 3]);
+            const x = i % 2 ? L.width - L.margin * 0.5 : L.margin * 0.5;
+            drawFirework(ctx, x, cell.y + cell.h * 0.32, 110, [ink.party[i % 4], ink.party[(i + 1) % 4]]);
+            drawFirework(ctx, L.width - x, cell.y + cell.h * 0.68, 84, [ink.party[(i + 2) % 4], ink.party[(i + 3) % 4]]);
           });
         },
         decorate(ctx, L, ink, date) {
-          const cx = L.width / 2;
-          const y = L.footerY + 112;
-          for (const side of [-1, 1]) {
-            drawSpark(ctx, cx + side * 390, y, 72, ink.party[0]);
-            drawSpark(ctx, cx + side * 312, y + 62, 32, ink.party[1]);
-            drawSpark(ctx, cx + side * 300, y - 54, 24, ink.party[2]);
+          const { party } = ink;
+          for (const { x, y, n } of edgeSpots(L)) drawFirework(ctx, x, y, 72, [party[n % 4], party[(n + 1) % 4]]);
+          for (const { x, y, side } of footerSpots(L)) {
+            drawFirework(ctx, x, y, 98, side < 0 ? party.slice(0, 3) : party.slice(1, 4));
           }
           drawYear(ctx, L, ink, date);
         },
       },
       {
-        label: "Confetti", frame: "#f6eedc", dark: false, rule: false,
+        label: "Champagne Pop", frame: "#fff0c2", dark: false, gradient: ["#fff0c2", "#ffc93c", "#ff8fc7", "#ffc93c", "#fff0c2"],
+        trim: GOLD,
         underlay(ctx, L, ink) {
-          scatter(L, 2027, 46, (x, y, random) => {
-            const color = ink.party[Math.floor(random() * 3)];
-            if (random() < 0.35) {
-              fillCircle(ctx, x, y, 3 + random() * 3, color);
+          scatter(L, 2027, 38, (x, y, random) => {
+            const color = ink.party[Math.floor(random() * 4)];
+            if (random() < 0.45) {
+              // Bubble with a highlight
+              const r = 6 + random() * 13;
+              fillCircle(ctx, x, y, r, "rgba(255, 255, 255, 0.6)");
+              ctx.strokeStyle = GOLD[2];
+              ctx.lineWidth = 2.5;
+              ctx.stroke();
+              fillCircle(ctx, x - r * 0.35, y - r * 0.35, r * 0.24, "#ffffff");
               return;
             }
-            const length = 11 + random() * 9;
+            const length = 18 + random() * 16;
             ctx.save();
             ctx.translate(x, y);
             ctx.rotate(random() * Math.PI);
             ctx.fillStyle = color;
-            ctx.fillRect(-length / 2, -2.5, length, 5);
+            ctx.fillRect(-length / 2, -5, length, 10);
             ctx.restore();
           });
         },
-        decorate: drawYear,
+        decorate(ctx, L, ink, date) {
+          for (const { x, y, n } of edgeSpots(L)) drawGlint(ctx, x, y, 56, n % 2 ? "#ff4fb8" : "#ffb300");
+          for (const { x, y, side } of footerSpots(L)) drawFlute(ctx, x, y + 4, 92, side * -0.24, ink.ink);
+          drawYear(ctx, L, ink, date);
+        },
       },
     ],
   },
 
   bw: {
-    label: "B/W", metaColor: "#ffffff", font: SANS, filter: "mono",
-    frame: "#ffffff", dark: false, rule: true,
+    label: "B/W", metaColor: "#111111", font: SANS, filter: "mono",
+    frame: "#ffffff", dark: false, trim: CHROME,
     inks: {
       dark: { ink: "#ffffff", sub: "#f0f0f0", line: "#ffffff" },
       light: { ink: "#111111", sub: "#333333", line: "#111111" },
     },
     frames: [
-      { label: "Gallery White" },
       {
-        label: "Charcoal", frame: "#2b2b2b", dark: true, rule: false,
-        underlay(ctx, L) { drawTexture(ctx, L, "grain"); },
-        decorate(ctx, L, ink) {
-          // Corner marks instead of a full rule
-          const inset = L.margin * 0.4;
-          const arm = 84;
-          ctx.strokeStyle = ink.line;
-          ctx.lineWidth = 3;
-          ctx.beginPath();
-          for (const [x, dx] of [[inset, arm], [L.width - inset, -arm]]) {
-            for (const [y, dy] of [[inset, arm], [L.height - inset, -arm]]) {
-              ctx.moveTo(x + dx, y);
-              ctx.lineTo(x, y);
-              ctx.lineTo(x, y + dy);
+        label: "Checkerboard",
+        underlay(ctx, L, ink) {
+          const size = L.width / Math.round(L.width / 40);
+          ctx.fillStyle = ink.ink;
+          for (let row = 0; row * size < L.height; row++) {
+            for (let column = (row + 1) % 2; column * size < L.width - 1; column += 2) {
+              ctx.fillRect(column * size, row * size, size, size);
             }
           }
-          ctx.stroke();
-          ctx.fillStyle = ink.line;
-          ctx.fillRect(L.width / 2 - 28, L.footerY + FOOTER_ROWS.mark, 56, 2);
+        },
+        decorate(ctx, L, ink) {
+          for (const { x, y, n } of edgeSpots(L)) {
+            drawSticker(ctx, x, y, 48, n % 2 ? "#111111" : "#ffffff", n % 2 ? "#ffffff" : "#111111");
+          }
+          for (const { x, y } of footerSpots(L)) {
+            drawSticker(ctx, x, y, 92, "#ffffff", "#111111");
+            drawStar(ctx, x, y, 50, "#111111", 5, 0.45);
+          }
+          drawMark(ctx, L, ink);
         },
       },
       {
-        label: "Newsprint", frame: "#e8e7e3", rule: false, font: SERIF,
-        underlay(ctx, L) { drawTexture(ctx, L, "halftone"); },
+        label: "Chrome Noir", frame: "#101010", dark: true,
+        gradient: ["#101010", "#f2f2f2", "#4a4a4a", "#101010", "#d8d8d8", "#101010", "#8a8a8a", "#f2f2f2", "#101010"],
+        underlay(ctx, L) {
+          // Window blind shadows with a hard sheen across them
+          drawStripes(ctx, L, "rgba(255, 255, 255, 0.5)", 30, 230);
+          drawStripes(ctx, L, "rgba(0, 0, 0, 0.55)", 60, 230, 90);
+          ctx.fillStyle = "rgba(0, 0, 0, 0.5)";
+          for (let y = 12; y < L.height; y += 30) ctx.fillRect(0, y, L.width, 9);
+        },
         decorate(ctx, L, ink) {
-          // Thick and thin column rules above and below the footer text
-          const width = L.width - L.margin * 2;
-          ctx.fillStyle = ink.line;
-          for (const [y, height] of [[38, 6], [50, 1.5], [200, 1.5], [207, 6]]) {
-            ctx.fillRect(L.margin, L.footerY + y, width, height);
+          const inset = L.margin * 0.3;
+          strokeBox(ctx, inset, inset, L.width - inset * 2, L.height - inset * 2, "#ffffff", 7);
+          for (const { x, y, n } of edgeSpots(L)) drawGlint(ctx, x, y, n % 3 ? 54 : 74, "#ffffff");
+          for (const { x, y } of footerSpots(L)) {
+            fillCircle(ctx, x, y, 84, "#050505");
+            fillCircle(ctx, x, y, 76, blend(ctx, x - 76, y - 76, x + 76, y + 76, CHROME));
+            drawGlint(ctx, x - 24, y - 26, 62, "#ffffff");
           }
+          drawMark(ctx, L, ink);
+        },
+      },
+      {
+        label: "Pop Art", frame: "#f4f4f4",
+        underlay(ctx, L, ink) {
+          // Halftone dots that swell and shrink down the strip
+          const step = 24;
+          ctx.fillStyle = ink.ink;
+          ctx.beginPath();
+          for (let row = 0; row * step <= L.height; row++) {
+            const y = row * step;
+            const r = 3 + 9 * Math.abs(Math.sin(y / 260));
+            for (let x = row % 2 ? step / 2 : 0; x <= L.width; x += step) {
+              if (underPhoto(L, x, y)) continue;
+              ctx.moveTo(x + r, y);
+              ctx.arc(x, y, r, 0, Math.PI * 2);
+            }
+          }
+          ctx.fill();
+        },
+        decorate(ctx, L, ink) {
+          for (const { x, y, n } of edgeSpots(L)) {
+            drawSticker(ctx, x, y, 50, n % 2 ? "#ffffff" : "#111111", n % 2 ? "#111111" : "#ffffff", 12, 0.66);
+          }
+          for (const { x, y, side } of footerSpots(L)) {
+            drawSticker(ctx, x, y, 98, "#ffffff", "#111111", 14, 0.74);
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.rotate(side * 0.16);
+            drawText(ctx, side < 0 ? "SNAP!" : "WOW!", 0, 0, 44, "#111111", 128, 900, SANS);
+            ctx.restore();
+          }
+          drawMark(ctx, L, ink);
         },
       },
     ],
   },
 
   fujifilm: {
-    label: "Fujifilm Camera Aesthetic", metaColor: "#f7f0e1", font: SANS, filter: "film",
-    frame: "#f3ead7", dark: false, rule: false,
+    label: "Fujifilm Camera Aesthetic", metaColor: "#3a0f2e", font: SANS, filter: "film",
+    frame: "#ffd98a", dark: false, trim: ["#fff1b8", "#ff7a2f", "#fff1b8", "#f0386b"],
     inks: {
-      dark: { ink: "#f5efe0", sub: "#e6dcc6", line: "#b5aa90", stamp: "#ffc08a" },
-      light: { ink: "#2b2a26", sub: "#474238", line: "#8f8468", stamp: "#b3430f" },
+      dark: { ink: "#fff6e0", sub: "#ffe9c2", line: "#ffb52e", stamp: "#ffd9a0" },
+      light: { ink: "#3a1030", sub: "#6b1d3a", line: "#c93a12", stamp: "#a83200" },
     },
     frames: [
       {
-        label: "Cream Film",
+        label: "Sunset Burn", gradient: [...SUNSET, "#f0386b", "#ff7a2f", "#ffcf3d"],
+        underlay(ctx, L) {
+          drawStripes(ctx, L, "rgba(255, 244, 190, 0.3)", 60, 240);
+          drawGlitter(ctx, L, 400, 62, ["#fff6d0", "#ffe14d"]);
+        },
         decorate(ctx, L, ink, date) {
+          drawLightLeaks(ctx, L);
           drawTexture(ctx, L, "grain");
-          drawDateStamps(ctx, L, date, 0.055);
-          const edge = L.width - L.margin / 2;
+          drawDateStamps(ctx, L, date, 0.07);
           L.cells.forEach((cell, i) => {
             // Film-edge frame number
-            ctx.fillStyle = ink.line;
-            ctx.fillRect(edge - 7, cell.y + cell.h - 52, 14, 2);
-            drawText(ctx, String(i + 1), edge, cell.y + cell.h - 26, 20, ink.line, 40, 500, SANS);
+            const x = L.width - L.margin * 0.46;
+            const y = cell.y + cell.h / 2;
+            fillCircle(ctx, x, y, 24, "#2a0f24");
+            drawText(ctx, String(i + 1), x, y, 28, "#ffd24a", 40, 800, SANS);
           });
-          drawFilmBars(ctx, L, "#3f7d57", "#c0473b");
+          for (const { x, y } of footerSpots(L)) drawSun(ctx, x, y, 98, ["#8a1450", "#f0386b", "#ff7a2f", "#ffcf3d", "#fff6d0"]);
+          drawFilmBars(ctx, L, ["#0b8a55", "#ff7a2f", "#f0386b"]);
         },
       },
       {
-        label: "Green Lab", frame: "#2f5a45", dark: true,
-        underlay(ctx, L, ink) {
-          // Film perforations down both sides
-          ctx.save();
-          ctx.globalAlpha = 0.85;
-          ctx.fillStyle = ink.ink;
-          for (let y = L.margin; y + 30 < L.footerY; y += 63) {
-            for (const x of [L.margin / 2, L.width - L.margin / 2]) ctx.fillRect(x - 11, y, 22, 30);
+        label: "Turbo Sprockets", frame: "#08513a", dark: true, gradient: ["#00d67a", "#08513a", "#00b3a4", "#08513a", "#00d67a"],
+        trim: ["#eaff5c", "#00ff9d", "#ffffff", "#ff8a1f"],
+        underlay(ctx, L) {
+          drawStripes(ctx, L, "rgba(234, 255, 92, 0.55)", 26, 130);
+          drawSprockets(ctx, L, "#ff9a2e");
+        },
+        decorate(ctx, L, ink, date) {
+          drawLightLeaks(ctx, L);
+          drawTexture(ctx, L, "grain");
+          drawDateStamps(ctx, L, date, 0.07);
+          for (const { x, y, side } of footerSpots(L)) {
+            // Film cartridge label
+            drawSticker(ctx, x - side * 22, y, 74, "#ff7a1a", "#fff6e0", 16, 0.84);
+            drawText(ctx, side < 0 ? "400" : "ISO", x - side * 22, y, 42, "#2a0f24", 100, 900, SANS);
           }
-          ctx.restore();
-        },
-        decorate(ctx, L, ink, date) {
-          drawTexture(ctx, L, "grain");
-          drawDateStamps(ctx, L, date, 0.055);
-          drawFilmBars(ctx, L, ink.ink, "#d9695a");
+          drawFilmBars(ctx, L, ["#eaff5c", "#ff8a1f", "#ffffff"]);
         },
       },
       {
-        label: "Date Stamp Bold", frame: "#fbf8f1",
+        label: "Mega Date Stamp", frame: "#fff1d6",
         footerDate: { size: 46, weight: 700, family: MONO, separator: " " },
+        underlay(ctx, L) {
+          ["#ff3d2e", "#ff8a1f", "#ffcf3d", "#0fa39a"].forEach((color, i) => drawStripes(ctx, L, color, 34, 190, i * 34));
+        },
         decorate(ctx, L, ink, date) {
           drawTexture(ctx, L, "grain");
-          drawDateStamps(ctx, L, date, 0.1);
-          ctx.fillStyle = ink.stamp;
-          ctx.fillRect(L.margin, L.footerY + 34, L.width - L.margin * 2, 4);
+          drawDateStamps(ctx, L, date, 0.12);
+          for (const { x, y, n } of edgeSpots(L)) drawSun(ctx, x, y, 46, ["#7a1c0a", n % 2 ? "#ff3d2e" : "#0fa39a", "#ffcf3d"]);
+          for (const { x, y } of footerSpots(L)) drawSun(ctx, x, y, 98, ["#7a1c0a", "#ff3d2e", "#ff8a1f", "#ffcf3d", "#fff6d0"]);
+          drawFilmBars(ctx, L, ["#ff3d2e", "#ff8a1f", "#ffcf3d", "#0fa39a"]);
         },
       },
     ],
@@ -671,36 +973,38 @@ function paintFrame(ctx, L, { themeId, frameIndex, backgroundId, caption, date }
   const background = BACKGROUNDS[backgroundId];
   const ink = style.inks[(background.color ? background.dark : style.dark) ? "dark" : "light"];
 
-  ctx.fillStyle = background.color || style.frame;
+  const paper = background.color || style.frame;
+
+  ctx.fillStyle = paper;
   ctx.fillRect(0, 0, L.width, L.height);
-  if (style.underlay) {
-    ctx.save();
-    style.underlay(ctx, L, ink, date);
-    ctx.restore();
+  if (style.gradient && !background.color) {
+    ctx.fillStyle = blend(ctx, 0, 0, L.width, L.height, style.gradient);
+    ctx.fillRect(0, 0, L.width, L.height);
   }
+  ctx.save();
+  style.underlay(ctx, L, ink, date);
+  ctx.restore();
 
-  paintCells(ink);
-  for (const cell of [...L.referenceCells, ...L.cells]) strokeBox(ctx, cell.x, cell.y, cell.w, cell.h, ink.line, 1.5);
-  if (style.rule) {
-    const inset = L.margin * 0.38;
-    strokeBox(ctx, inset, inset, L.width - inset * 2, L.height - inset * 2, ink.line, 1.5);
-  }
+  // Repeated, so that the metal glints several times on the way down
+  const trim = blend(ctx, 0, 0, L.width, L.height, Array(6).fill(style.trim).flat());
+  drawPlate(ctx, L, paper, trim);
+  paintCells();
+  for (const cell of [...L.referenceCells, ...L.cells]) strokeBox(ctx, cell.x, cell.y, cell.w, cell.h, trim, 9);
 
-  if (style.decorate) {
-    ctx.save();
-    style.decorate(ctx, L, ink, date);
-    ctx.restore();
-  }
+  ctx.save();
+  style.decorate(ctx, L, ink, date);
+  ctx.restore();
 
   const cx = L.width / 2;
-  if (caption) drawText(ctx, caption, cx, L.footerY + FOOTER_ROWS.caption, 38, ink.ink, 560, 400, style.font);
+  if (caption) drawText(ctx, caption, cx, L.footerY + FOOTER_ROWS.caption, 38, ink.ink, 560, 600, style.font);
   const dateY = L.footerY + (caption ? FOOTER_ROWS.date : FOOTER_ROWS.dateAlone);
   const special = style.footerDate;
   if (special) {
     drawText(ctx, formatDate(date, special.separator), cx, dateY, special.size, ink.stamp, 560, special.weight, special.family);
   } else {
-    drawText(ctx, formatDate(date, "."), cx, dateY, 26, ink.sub, 400, 400, style.font);
+    drawText(ctx, formatDate(date, "."), cx, dateY, 30, ink.sub, 400, 600, style.font);
   }
+  drawWordmark(ctx, L, ink.sub);
 }
 
 // references: pose images in cut order, or null for the plain strip.
@@ -719,8 +1023,8 @@ function drawStrip(canvas, { shots, references, filterId, ...look }) {
 
 // A two-cut miniature with blank pictures, for the frame picker
 function drawFramePreview(canvas, look) {
-  const L = stripLayout(2);
   const scale = 0.2;
+  const L = { ...stripLayout(2), scale };
   canvas.width = L.width * scale;
   canvas.height = L.height * scale;
   const ctx = context2d(canvas);
@@ -890,7 +1194,8 @@ const syncPickers = () => pickers.forEach((picker) => picker.sync());
 let framePreviews = []; // one canvas per chip
 function renderFramePicker() {
   // Colors the "Theme" background swatch
-  document.body.style.cssText = `--frame: ${frameStyle(state.theme, frameIndex()).frame}`;
+  const { frame, gradient } = frameStyle(state.theme, frameIndex());
+  document.body.style.cssText = `--frame: ${gradient ? `linear-gradient(135deg, ${gradient.join(", ")})` : frame}`;
   THEMES[state.theme].frames.forEach(({ label }, i) => {
     const { canvas, name } = framePreviews[i];
     name.textContent = label;
@@ -1640,8 +1945,9 @@ function getStripBlob() {
   return state.stripBlob;
 }
 
-function fileName(suffix = "") {
-  return `life-four-cuts-${formatDate(state.shotDate, "")}${suffix}.png`;
+// photoria-strip-20261224.png, photoria-photo-20261224-1.png
+function fileName(kind, suffix = "") {
+  return `photoria-${kind}-${formatDate(state.shotDate, "")}${suffix}.png`;
 }
 
 function downloadBlob(blob, name) {
@@ -1682,7 +1988,7 @@ async function shareFiles(files, waited = false) {
 const pngFile = (blob, name) => new File([blob], name, { type: "image/png" });
 
 async function downloadStrip() {
-  downloadBlob(await getStripBlob(), fileName());
+  downloadBlob(await getStripBlob(), fileName("strip"));
   setStatus("Strip downloaded.");
 }
 
@@ -1690,7 +1996,7 @@ async function shareStrip() {
   if (state.canShare) {
     const waited = Boolean(renderTimer) || !state.stripEncoded;
     const blob = await getStripBlob();
-    if (await shareFiles([pngFile(blob, fileName())], waited)) return;
+    if (await shareFiles([pngFile(blob, fileName("strip"))], waited)) return;
   }
   el.shareFallback.hidden = false;
   setStatus("Sharing isn’t available here. Save the image or copy the booth link instead.");
@@ -1727,7 +2033,7 @@ async function encodePhotos(entry) {
     if (state.photos !== entry && !photoSaves.has(entry)) throw new Error("photos outdated");
     const canvas = renderFiltered(shot, entry.filter, CONFIG.shotWidth, CONFIG.shotHeight);
     try {
-      files.push(pngFile(await canvasToBlob(canvas), fileName(`-${i + 1}`)));
+      files.push(pngFile(await canvasToBlob(canvas), fileName("photo", `-${i + 1}`)));
     } finally {
       releaseCanvas(canvas);
     }
