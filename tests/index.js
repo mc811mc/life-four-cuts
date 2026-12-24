@@ -263,7 +263,7 @@ test('live result edits repaint the frame, filtered photos and caption', async (
   const photo = () => calls.findLast(([op]) => op === 'drawImage')[1];
   const original = photo();
   selectTheme(el, 'bw');
-  assert.equal(frame(), '#0f0f10');
+  assert.equal(frame(), '#0e0e10');
   assert.equal(state.filter, 'mono');
   assert.notEqual(photo(), original);
   el.resultBackgroundPicker.children[4].click();

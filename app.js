@@ -324,114 +324,71 @@ function drawBulb(ctx, x, y, r, ink) {
 
 const ARCH_RISE = 0.2; // of the picture height
 
-// Two slim columns with capitals in each margin, like the front of a building
+// Hairline rules down each margin, like the pilasters of a grand facade
 function drawColumns(ctx, L, ink) {
   const top = L.margin;
   const height = L.footerY - top;
   ctx.fillStyle = ink.line;
   for (const center of [L.margin * 0.42, L.width - L.margin * 0.42]) {
-    for (const dx of [-9, 0, 9]) ctx.fillRect(center + dx - 1, top, 2, height);
-    for (const y of [top - 8, top + height]) {
-      ctx.fillRect(center - 16, y, 32, 3);
-      ctx.fillRect(center - 13, y + 6, 26, 2);
-    }
+    ctx.fillRect(center - 0.75, top, 1.5, height);
   }
-  ctx.fillRect(L.margin * 0.42 - 16, L.margin * 0.36, L.width - L.margin * 0.84 + 32, 3);
-  ctx.fillRect(L.margin * 0.42 - 16, L.margin * 0.36 + 8, L.width - L.margin * 0.84 + 32, 1.5);
 }
 
-// A row of small lit windows over the footer text
+// A row of small arched windows over the footer text, drawn as hairlines
 function drawWindowMark(ctx, L, ink) {
   for (let i = -2; i <= 2; i++) {
-    const w = 24;
-    const cell = { x: L.width / 2 + i * 40 - w / 2, y: L.footerY + FOOTER_ROWS.mark - 19, w, h: 38 };
-    tracePicture(ctx, cell, 12);
-    ctx.fillStyle = ink.bulb;
-    ctx.fill();
-    tracePicture(ctx, cell, 12, 4);
+    const cell = { x: L.width / 2 + i * 44 - 6, y: L.footerY + FOOTER_ROWS.mark - 10, w: 12, h: 20 };
+    tracePicture(ctx, cell, 4);
     ctx.strokeStyle = ink.line;
-    ctx.lineWidth = 2;
+    ctx.lineWidth = 1.2;
     ctx.stroke();
   }
 }
 
-// Bulbs all around the edge of the paper, inside a fine line
-function drawBulbBorder(ctx, L, ink) {
-  const line = L.margin * 0.12;
-  strokeBox(ctx, line, line, L.width - line * 2, L.height - line * 2, ink.line, 2.5);
-  const inset = L.margin * 0.42;
-  const across = L.width - inset * 2;
-  const down = L.height - inset * 2;
-  const columns = Math.round(across / 46);
-  const rows = Math.round(down / 46);
-  for (let i = 0; i <= columns; i++) {
-    const x = inset + (across * i) / columns;
-    drawBulb(ctx, x, inset, 6, ink);
-    drawBulb(ctx, x, L.height - inset, 6, ink);
-  }
-  for (let i = 1; i < rows; i++) {
-    const y = inset + (down * i) / rows;
-    drawBulb(ctx, inset, y, 6, ink);
-    drawBulb(ctx, L.width - inset, y, 6, ink);
-  }
+// A fine double rule around the paper, with a few small lights set on it
+function drawLightBorder(ctx, L, ink) {
+  const outer = L.margin * 0.12;
+  strokeBox(ctx, outer, outer, L.width - outer * 2, L.height - outer * 2, ink.line, 1.5);
+  const inset = L.margin * 0.3;
+  strokeBox(ctx, inset, inset, L.width - inset * 2, L.height - inset * 2, ink.line, 0.8);
+  const points = [
+    [inset, inset], [L.width - inset, inset], [L.width / 2, inset],
+    [inset, L.height - inset], [L.width - inset, L.height - inset], [L.width / 2, L.height - inset],
+  ];
+  for (const [x, y] of points) drawBulb(ctx, x, y, 2.4, ink);
 }
 
-const EVERGREEN = { leaves: ["#0f3522", "#1f5c3a", "#4c8a5c"], baubles: ["#b3182a", "#d9a441"], bow: "#a51424" };
-const TINSEL = { leaves: ["#7d6330", "#b8974f", "#ead7a0"], baubles: ["#d8bd7c", "#f4ead0"], bow: "#a98335" };
+// Greenery is a dark mass with warm lights on it: no outlines, no bows
+const EVERGREEN = { leaves: ["#0b2418", "#1d4a33"], lights: "#ffe6a6" };
+const TINSEL = { leaves: ["#5e4820", "#a88a52"], lights: "#fff3cf" };
 
-function drawBow(ctx, x, y, size, color) {
-  ctx.fillStyle = color;
-  for (const side of [-1, 1]) {
-    ctx.beginPath(); // loop
-    ctx.moveTo(x, y);
-    ctx.bezierCurveTo(x + side * size * 0.4, y - size * 0.8, x + side * size * 1.2, y - size * 0.6, x + side * size, y);
-    ctx.bezierCurveTo(x + side * size * 0.9, y + size * 0.5, x + side * size * 0.4, y + size * 0.4, x, y);
-    ctx.fill();
-    ctx.beginPath(); // tail
-    ctx.moveTo(x, y);
-    ctx.lineTo(x + side * size * 0.75, y + size * 1.5);
-    ctx.lineTo(x + side * size * 0.42, y + size * 1.36);
-    ctx.lineTo(x + side * size * 0.2, y + size * 1.6);
-    ctx.closePath();
-    ctx.fill();
-  }
-  fillCircle(ctx, x, y, size * 0.24, color);
-}
-
-// Three swags along the top edge, hanging a little over the first photo. The
-// needles point in all directions by turning each one by the golden angle.
-function drawGarland(ctx, L, ink, { leaves, baubles, bow }) {
-  const swags = 3;
-  const span = L.width / swags;
-  const point = (swag, t) => ({ x: (swag + t) * span, y: 22 + 232 * t * (1 - t) });
-  leaves.forEach((color, layer) => {
-    ctx.strokeStyle = color;
-    ctx.lineWidth = 4 - layer;
-    ctx.beginPath();
-    for (let i = 0; i <= swags * 90; i++) {
-      const { x, y } = point(Math.min(Math.floor(i / 90), swags - 1), i === swags * 90 ? 1 : (i % 90) / 90);
-      for (let needle = 0; needle < 2; needle++) {
-        const angle = (i * 2 + needle) * 2.4 + layer;
-        const length = 25 - layer * 5;
-        ctx.moveTo(x, y);
-        ctx.lineTo(x + Math.cos(angle) * length, y + Math.sin(angle) * length);
-      }
-    }
-    ctx.stroke();
+// One restrained swag along the top margin
+function drawGarland(ctx, L, ink, { leaves, lights }) {
+  const y0 = 12;
+  const dip = 36;
+  const control = { x: L.width / 2, y: y0 + dip * 2 };
+  const point = (t) => ({
+    x: L.width * t,
+    y: (1 - t) * (1 - t) * y0 + 2 * (1 - t) * t * control.y + t * t * y0,
   });
-  for (let swag = 0; swag < swags; swag++) {
-    for (const t of [0.12, 0.36, 0.64, 0.88]) {
-      const { x, y } = point(swag, t);
-      drawBulb(ctx, x, y, 5, ink);
-    }
-    [0.24, 0.5, 0.76].forEach((t, i) => {
-      const { x, y } = point(swag, t);
-      const r = i === 1 ? 17 : 13;
-      fillCircle(ctx, x, y + 12, r, baubles[i % 2]);
-      fillCircle(ctx, x - r * 0.35, y + 12 - r * 0.35, r * 0.24, "rgba(255, 255, 255, 0.7)");
-    });
+  const drape = () => {
+    ctx.beginPath();
+    ctx.moveTo(0, y0);
+    ctx.quadraticCurveTo(control.x, control.y, L.width, y0);
+  };
+  ctx.lineCap = "round";
+  drape();
+  ctx.strokeStyle = leaves[0];
+  ctx.lineWidth = 16;
+  ctx.stroke();
+  ctx.strokeStyle = leaves[1];
+  ctx.lineWidth = 6;
+  ctx.stroke();
+  ctx.lineCap = "butt";
+  for (let i = 1; i < 12; i++) {
+    const { x, y } = point(i / 12);
+    drawBulb(ctx, x, y, 2, { bulb: lights, halo: ink.halo });
   }
-  for (let i = 0; i <= swags; i++) drawBow(ctx, i * span, 24, 26, bow);
 }
 
 // Velvet folds down both margins, with a light edge towards the photos
@@ -442,9 +399,9 @@ function drawCurtains(ctx, L, ink) {
     for (let i = 0; i < 3; i++) {
       const x = start + i * fold;
       const gradient = ctx.createLinearGradient(x, 0, x + fold, 0);
-      gradient.addColorStop(0, "#0a0a0a");
-      gradient.addColorStop(0.5, "#56565a");
-      gradient.addColorStop(1, "#0a0a0a");
+      gradient.addColorStop(0, "#0b0b0c");
+      gradient.addColorStop(0.5, "#2c2c31");
+      gradient.addColorStop(1, "#0b0b0c");
       ctx.fillStyle = gradient;
       ctx.fillRect(x, 0, fold + 0.5, L.height);
     }
@@ -457,7 +414,7 @@ function drawCurtains(ctx, L, ink) {
 function drawSprockets(ctx, L, ink) {
   ctx.fillStyle = ink.line;
   for (const x of [L.margin * 0.42, L.width - L.margin * 0.42]) {
-    for (let y = 26; y + 26 < L.height; y += 54) ctx.fillRect(x - 8, y, 16, 26);
+    for (let y = 26; y + 22 < L.height; y += 54) ctx.fillRect(x - 6, y, 12, 22);
   }
 }
 
@@ -465,9 +422,9 @@ function drawSprockets(ctx, L, ink) {
 function drawStarMark(ctx, L, ink) {
   const x = L.width / 2;
   const y = L.footerY + FOOTER_ROWS.mark;
-  drawStar(ctx, x, y, 17, ink.line);
-  ctx.fillRect(x - 130, y - 1, 96, 2);
-  ctx.fillRect(x + 34, y - 1, 96, 2);
+  drawStar(ctx, x, y, 9, ink.line);
+  ctx.fillRect(x - 120, y - 0.6, 84, 1.2);
+  ctx.fillRect(x + 36, y - 0.6, 84, 1.2);
 }
 
 function drawYear(ctx, L, ink, date) {
@@ -498,35 +455,35 @@ function drawDateStamps(ctx, L, date) {
 
 const THEMES = {
   christmas: {
-    metaColor: "#08140f", filter: "natural", frame: "#0f2b1f", dark: true,
+    metaColor: "#0a120e", filter: "natural", frame: "#0b1711", dark: true,
     inks: {
-      dark: { ink: "#f8ecd0", sub: "#e6cd9a", line: "#dcb765", bulb: "#ffe6a6", halo: "rgba(255, 190, 84, 0.22)" },
-      light: { ink: "#3a0d12", sub: "#7a1a22", line: "#a67b28", bulb: "#e3a83a", halo: "rgba(214, 150, 40, 0.2)" },
+      dark: { ink: "#f3ead8", sub: "#d8c08c", line: "#c9a86a", bulb: "#ffe9b8", halo: "rgba(255, 206, 120, 0.2)" },
+      light: { ink: "#2a0b10", sub: "#5e1220", line: "#9c7a3e", bulb: "#d9a94e", halo: "rgba(190, 140, 60, 0.2)" },
     },
     frames: [
       { id: "facadearch", arch: true, underlay: drawColumns, decorate: drawWindowMark },
       {
-        id: "garland", frame: "#f8efdc", dark: false,
+        id: "garland", frame: "#f3ead8", dark: false,
         decorate(ctx, L, ink) {
           drawGarland(ctx, L, ink, EVERGREEN);
           drawStarMark(ctx, L, ink);
         },
       },
-      { id: "marquee", frame: "#6d101c", underlay: drawBulbBorder, decorate: drawStarMark },
+      { id: "marquee", frame: "#3d0a14", underlay: drawLightBorder, decorate: drawStarMark },
     ],
   },
 
   newyear: {
-    metaColor: "#080b17", filter: "natural", frame: "#0e1430", dark: true,
+    metaColor: "#080b17", filter: "natural", frame: "#0a0d1c", dark: true,
     inks: {
-      dark: { ink: "#f8f0dc", sub: "#e6d3a3", line: "#d8bd7c", bulb: "#fff3cf", halo: "rgba(255, 224, 150, 0.2)" },
+      dark: { ink: "#f3ead8", sub: "#d9c48e", line: "#c9b070", bulb: "#fff6dc", halo: "rgba(255, 230, 170, 0.18)" },
       light: { ink: "#141a33", sub: "#5f4a1c", line: "#9a7730", bulb: "#d9b25a", halo: "rgba(196, 154, 66, 0.2)" },
     },
     frames: [
-      { id: "champagnelights", underlay: drawBulbBorder, decorate: drawYear },
-      { id: "midnightarch", frame: "#090b14", arch: true, underlay: drawColumns, decorate: drawYear },
+      { id: "champagnelights", underlay: drawLightBorder, decorate: drawYear },
+      { id: "midnightarch", frame: "#080a14", arch: true, underlay: drawColumns, decorate: drawYear },
       {
-        id: "goldgarland", frame: "#f3e8cd", dark: false,
+        id: "goldgarland", frame: "#efe5cc", dark: false,
         decorate(ctx, L, ink, date) {
           drawGarland(ctx, L, ink, TINSEL);
           drawYear(ctx, L, ink, date);
@@ -536,14 +493,14 @@ const THEMES = {
   },
 
   bw: {
-    metaColor: "#0a0a0b", filter: "mono", frame: "#0f0f10", dark: true,
+    metaColor: "#0a0a0b", filter: "mono", frame: "#0e0e10", dark: true,
     inks: {
-      dark: { ink: "#ffffff", sub: "#d6d6d6", line: "#c9c9cc", bulb: "#ffffff", halo: "rgba(255, 255, 255, 0.17)" },
+      dark: { ink: "#f3f1ec", sub: "#cfcdc8", line: "#bdbdc2", bulb: "#ffffff", halo: "rgba(255, 255, 255, 0.14)" },
       light: { ink: "#111112", sub: "#48484b", line: "#2b2b2d", bulb: "#8d8d92", halo: "rgba(60, 60, 66, 0.12)" },
     },
     frames: [
-      { id: "silverscreen", underlay: drawBulbBorder, decorate: drawStarMark },
-      { id: "blackcurtain", frame: "#1b1b1d", underlay: drawCurtains, decorate: drawStarMark },
+      { id: "silverscreen", underlay: drawLightBorder, decorate: drawStarMark },
+      { id: "blackcurtain", frame: "#161618", underlay: drawCurtains, decorate: drawStarMark },
       {
         id: "contactsheet", frame: "#ffffff", dark: false,
         decorate(ctx, L, ink) {
@@ -555,16 +512,16 @@ const THEMES = {
   },
 
   fujifilm: {
-    metaColor: "#0a1811", filter: "film", frame: "#123326", dark: true,
+    metaColor: "#0a1811", filter: "film", frame: "#0d1f17", dark: true,
     inks: {
-      dark: { ink: "#f8efd9", sub: "#e8c48c", line: "#e0a552", bulb: "#ffdc9a", halo: "rgba(255, 170, 70, 0.22)" },
+      dark: { ink: "#f3ead8", sub: "#e0b57a", line: "#c9914a", bulb: "#ffd58f", halo: "rgba(255, 170, 70, 0.2)" },
       light: { ink: "#12392b", sub: "#3a5546", line: "#1c5a41", bulb: "#e09a3a", halo: "rgba(214, 136, 40, 0.2)" },
     },
     frames: [
-      { id: "cinemalights", underlay: drawBulbBorder, decorate: drawStarMark },
+      { id: "cinemalights", underlay: drawLightBorder, decorate: drawStarMark },
       { id: "filmedge", frame: "#0b1712", underlay: drawSprockets, decorate: drawStarMark },
       {
-        id: "datestamp", frame: "#faf5e6", dark: false,
+        id: "datestamp", frame: "#f6f0e2", dark: false,
         decorate(ctx, L, ink, date) {
           drawDateStamps(ctx, L, date);
           drawStarMark(ctx, L, ink);
@@ -797,11 +754,11 @@ function paintFrame(ctx, L, { themeId, frameIndex, backgroundId, caption, phrase
     paintCell(cell, i);
     ctx.restore();
     ctx.strokeStyle = ink.line;
-    ctx.lineWidth = 5;
+    ctx.lineWidth = 2;
     tracePicture(ctx, cell, rise);
     ctx.stroke();
-    ctx.lineWidth = 1.5;
-    tracePicture(ctx, cell, rise, 7);
+    ctx.lineWidth = 1;
+    tracePicture(ctx, cell, rise, 6);
     ctx.stroke();
   });
   if (phrases) drawPhrases(ctx, L, ink, phrases);

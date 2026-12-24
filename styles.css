@@ -1,200 +1,177 @@
-/* Photoria (포토리아) — mobile-first photo booth styles.
-   Scaffold by Muse; full styling by Claude Code, reviewed by Codex.
+/* Photoria (포토리아) — a quiet, luxurious Christmas night. Mobile first.
 
-   A grand building lit up at night, with the camera as its central window. The
-   drawings are inline SVG in index.html; each theme only changes the colors.
-   Lights animate opacity on layers of their own, so nothing is repainted. */
+   Think of a grand hotel or a department store facade after dark: a near-black
+   green night, one lit arched window at the centre, velvet, hairline gold and
+   tiny lights. Decoration is restrained and sits at the edges and the top; the
+   camera is the only focal point. The drawings are inline SVG in index.html, and
+   the frames are painted on canvas in app.js with the same palette. Each theme
+   changes only the colour variables below and one sparse motif. Lights animate
+   opacity only, and motion stops when the device asks for reduced motion. */
 
 /* ---- Themes ----
    --bg, --sky, --wall, --stone      the night and the building
-   --gold, --gold-dim                trims, rules and small type
-   --glow-in, --glow, --glow-out     lit windows, from the middle to the edge
-   --bulb, --halo                    light bulbs and the light around them
-   --velvet…, --leaf…, --bauble…, --bow  curtains and garlands
-   --ink, --muted, --line            type and rules
+   --gold, --gold-soft, --gold-dim   hairlines, rules and small type
+   --gold-hair                       the finest rules and panel edges
+   --glow-in, --glow, --glow-out     the lit window, from the middle to the edge
+   --bulb, --halo, --spark           tiny light points, their soft glow, and bokeh
+   --glow-spill                      warm light spilling from the window
+   --velvet…                         curtains and the closed stage
+   --ink, --muted                    type
    --panel                           boards behind the controls
-   --pill, --pill-ink                the filled button and selected chips
-   --sign, --sign-ink, --sign-accent the lit phrase sign
+   --action-a, --action-b, --action-ink   the primary button
+   --sign, --sign-ink, --sign-accent the phrase plaque
    --frame, the paper of the chosen strip frame, is set on <body> by app.js. */
 :root {
-  /* Christmas: dark green night, warm gold light, red velvet */
-  --bg: #08140f;
-  --sky: #040b12;
-  --wall: #11291f;
-  --stone: #1e3f30;
-  --gold: #dcb765;
-  --gold-dim: rgba(220, 183, 101, 0.5);
-  --glow-in: #fff0c0;
-  --glow: #f3bd60;
-  --glow-out: #a85f1d;
-  --bulb: #ffedbd;
-  --halo: rgba(255, 184, 77, 0.32);
-  --velvet: #84101f;
-  --velvet-light: #b32436;
-  --velvet-dark: #3d0610;
-  --leaf-1: #0f3522;
-  --leaf-2: #1f5c3a;
-  --leaf-3: #4c8a5c;
-  --bauble-a: #c41d31;
-  --bauble-a-dark: #5e0813;
-  --bauble-b: #e0b04c;
-  --bauble-b-dark: #80561a;
-  --bow: #b81a2c;
-  --ink: #f9eed6;
-  --muted: #d5c7a3;
-  --line: rgba(220, 183, 101, 0.45);
-  --panel: rgba(8, 22, 16, 0.94);
-  --pill: #e8c877;
-  --pill-ink: #2b1106;
-  --sign: #fff3d2;
-  --sign-ink: #3a0a12;
-  --sign-accent: #9c1525;
+  /* Christmas: near-black deep green night, champagne gold, ivory, burgundy velvet */
+  --bg: #0a120e;
+  --sky: #050a08;
+  --wall: #0e1d16;
+  --stone: #16291f;
+  --gold: #c9a86a;
+  --gold-soft: #e6d2a2;
+  --gold-dim: rgba(201, 168, 106, 0.45);
+  --gold-hair: rgba(201, 168, 106, 0.26);
+  --glow-in: #fff1d2;
+  --glow: #e8b865;
+  --glow-out: #5c3212;
+  --bulb: #ffe9b8;
+  --halo: rgba(255, 206, 120, 0.22);
+  --spark: rgba(255, 224, 160, 0.9);
+  --glow-spill: rgba(214, 160, 80, 0.14);
+  --velvet: #4a0b16;
+  --velvet-light: #6f1b2a;
+  --velvet-dark: #1c0408;
+  --ink: #f3ead8;
+  --muted: #cbbf9f;
+  --line: var(--gold-dim);
+  --panel: rgba(10, 18, 14, 0.72);
+  --sign: rgba(12, 22, 17, 0.88);
+  --sign-ink: #f3ead8;
+  --sign-accent: #c9a86a;
+  --action-a: #6e1a2a;
+  --action-b: #4a0e1b;
+  --action-ink: #f3ead8;
 
   color-scheme: dark;
-  --serif: Didot, "Bodoni 72", "Playfair Display", Georgia, "Times New Roman", "AppleMyungjo", "Nanum Myeongjo",
-    "Noto Serif KR", Batang, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", serif;
+  --serif: Georgia, "Times New Roman", "AppleMyungjo", "Nanum Myeongjo", "Noto Serif KR", Batang, "Apple SD Gothic Neo",
+    "Noto Sans KR", "Malgun Gothic", serif;
   --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Apple SD Gothic Neo", "Noto Sans KR",
     "Malgun Gothic", sans-serif;
-  --header: calc(64px + env(safe-area-inset-top));
+  --header: calc(92px + env(safe-area-inset-top));
   --header-offset: var(--header); /* how much of the screen the sticky header covers */
 }
 
-/* New Year's: midnight theatre, champagne light */
+/* New Year's: midnight navy-black, champagne light points */
 body[data-theme="newyear"] {
   --bg: #080b17;
-  --sky: #03040c;
-  --wall: #131a35;
-  --stone: #232c50;
-  --gold: #dfc78d;
-  --gold-dim: rgba(223, 199, 141, 0.5);
+  --sky: #03050d;
+  --wall: #111830;
+  --stone: #1d2748;
+  --gold: #d4bd80;
+  --gold-soft: #efe0b4;
+  --gold-dim: rgba(212, 189, 128, 0.45);
+  --gold-hair: rgba(212, 189, 128, 0.26);
   --glow-in: #fffaea;
-  --glow: #ecd49a;
-  --glow-out: #86683a;
-  --bulb: #fff8e2;
-  --halo: rgba(255, 228, 160, 0.3);
+  --glow: #e6cd92;
+  --glow-out: #4d3c1c;
+  --bulb: #fff6dc;
+  --halo: rgba(255, 230, 170, 0.2);
+  --spark: rgba(255, 240, 200, 0.9);
+  --glow-spill: rgba(170, 180, 230, 0.12);
   --velvet: #1d2858;
-  --velvet-light: #35448a;
-  --velvet-dark: #090d24;
-  --leaf-1: #57431f;
-  --leaf-2: #9a7d42;
-  --leaf-3: #ead7a0;
-  --bauble-a: #e9d6a4;
-  --bauble-a-dark: #7c6231;
-  --bauble-b: #b9c1da;
-  --bauble-b-dark: #49516f;
-  --bow: #d8bd7c;
-  --ink: #f8f2e2;
-  --muted: #cbc6b6;
-  --line: rgba(223, 199, 141, 0.45);
-  --panel: rgba(11, 15, 32, 0.94);
-  --pill: #ecd7a2;
-  --pill-ink: #11162c;
-  --sign: #fff9e8;
-  --sign-ink: #11162c;
-  --sign-accent: #7b5b1b;
+  --velvet-light: #2f3f7e;
+  --velvet-dark: #0a0e26;
+  --ink: #f3ead8;
+  --muted: #c8c3b2;
+  --line: var(--gold-dim);
+  --panel: rgba(11, 15, 32, 0.72);
+  --sign: rgba(12, 16, 34, 0.88);
+  --sign-ink: #f3ead8;
+  --sign-accent: #d4bd80;
+  --action-a: #2b3770;
+  --action-b: #1a2149;
+  --action-ink: #f3ead8;
 }
 
-/* B/W: silver-screen theatre, white bulbs, black curtains */
+/* B/W: charcoal and black, silver hairlines, white light points */
 body[data-theme="bw"] {
   --bg: #0a0a0b;
   --sky: #000000;
-  --wall: #1a1a1c;
-  --stone: #303033;
-  --gold: #d2d2d6;
-  --gold-dim: rgba(210, 210, 214, 0.45);
+  --wall: #161618;
+  --stone: #2a2a2d;
+  --gold: #cfcfd4;
+  --gold-soft: #ececf0;
+  --gold-dim: rgba(207, 207, 212, 0.42);
+  --gold-hair: rgba(207, 207, 212, 0.24);
   --glow-in: #ffffff;
-  --glow: #d5d5d8;
-  --glow-out: #626266;
+  --glow: #d6d6da;
+  --glow-out: #4a4a4e;
   --bulb: #ffffff;
-  --halo: rgba(255, 255, 255, 0.26);
-  --velvet: #1e1e20;
-  --velvet-light: #48484c;
-  --velvet-dark: #050506;
-  --leaf-1: #242426;
-  --leaf-2: #55555a;
-  --leaf-3: #a3a3a8;
-  --bauble-a: #ececef;
-  --bauble-a-dark: #58585d;
-  --bauble-b: #6f6f75;
-  --bauble-b-dark: #1c1c1f;
-  --bow: #e9e9ec;
-  --ink: #f7f7f7;
-  --muted: #c4c4c8;
-  --line: rgba(210, 210, 214, 0.42);
-  --panel: rgba(14, 14, 15, 0.94);
-  --pill: #f2f2f2;
-  --pill-ink: #0d0d0e;
-  --sign: #ffffff;
-  --sign-ink: #0d0d0e;
-  --sign-accent: #515156;
+  --halo: rgba(255, 255, 255, 0.16);
+  --spark: rgba(255, 255, 255, 0.85);
+  --glow-spill: rgba(255, 255, 255, 0.08);
+  --velvet: #1e1e21;
+  --velvet-light: #404046;
+  --velvet-dark: #040405;
+  --ink: #f3f1ec;
+  --muted: #bdbdc2;
+  --line: var(--gold-dim);
+  --panel: rgba(14, 14, 16, 0.74);
+  --sign: rgba(14, 14, 16, 0.88);
+  --sign-ink: #f3f1ec;
+  --sign-accent: #cfcfd4;
+  --action-a: #3b3b40;
+  --action-b: #1f1f23;
+  --action-ink: #f5f5f5;
 }
 
-/* Fujifilm: warm cinema, deep green and amber */
+/* Fujifilm: warm cinema, deep green-black, amber light */
 body[data-theme="fujifilm"] {
   --bg: #0a1811;
-  --sky: #050e09;
-  --wall: #1a3b2a;
-  --stone: #2b5540;
-  --gold: #e0a552;
-  --gold-dim: rgba(224, 165, 82, 0.5);
+  --sky: #040d08;
+  --wall: #16321f;
+  --stone: #24492f;
+  --gold: #d9a360;
+  --gold-soft: #f0cf9a;
+  --gold-dim: rgba(217, 163, 96, 0.45);
+  --gold-hair: rgba(217, 163, 96, 0.26);
   --glow-in: #ffe7b4;
   --glow: #f0a03f;
-  --glow-out: #87420f;
-  --bulb: #ffe2a8;
-  --halo: rgba(255, 156, 54, 0.32);
-  --velvet: #15523a;
-  --velvet-light: #26795a;
-  --velvet-dark: #062217;
-  --leaf-1: #2f3316;
-  --leaf-2: #5f6a2b;
-  --leaf-3: #a3a452;
-  --bauble-a: #e2852b;
-  --bauble-a-dark: #6e350a;
-  --bauble-b: #f0e0b8;
-  --bauble-b-dark: #8a7446;
-  --bow: #d17a22;
-  --ink: #f9f0da;
-  --muted: #cfcbab;
-  --line: rgba(224, 165, 82, 0.45);
-  --panel: rgba(10, 28, 19, 0.94);
-  --pill: #edb565;
-  --pill-ink: #0c2418;
-  --sign: #fff2d6;
-  --sign-ink: #0f3224;
-  --sign-accent: #8f4c0c;
+  --glow-out: #6b3a10;
+  --bulb: #ffdc9a;
+  --halo: rgba(255, 170, 70, 0.2);
+  --spark: rgba(255, 200, 120, 0.9);
+  --glow-spill: rgba(240, 150, 60, 0.14);
+  --velvet: #14402e;
+  --velvet-light: #22654a;
+  --velvet-dark: #05180f;
+  --ink: #f3ead8;
+  --muted: #cdc4a4;
+  --line: var(--gold-dim);
+  --panel: rgba(10, 24, 16, 0.72);
+  --sign: rgba(10, 24, 16, 0.88);
+  --sign-ink: #f3ead8;
+  --sign-accent: #d9a360;
+  --action-a: #c9975a;
+  --action-b: #b27d42;
+  --action-ink: #0d1a13;
 }
 
 /* ---- Paint for the drawings in index.html ---- */
 .f-stone { fill: var(--stone); }
 .f-gold { fill: var(--gold); }
-.f-gold-dim { fill: var(--gold-dim); }
-.f-halo { fill: var(--halo); }
-.f-bulb { fill: var(--bulb); }
-.f-bow { fill: var(--bow); }
 .f-channel { fill: var(--velvet-dark); }
-.s-wall { stroke: var(--wall); }
 .s-gold { stroke: var(--gold); }
 .s-gold-dim { stroke: var(--gold-dim); }
-.s-halo { stroke: var(--halo); }
-.s-bulb { stroke: var(--bulb); }
-.s-leaf-1 { stroke: var(--leaf-1); }
-.s-leaf-2 { stroke: var(--leaf-2); }
-.s-leaf-3 { stroke: var(--leaf-3); }
 .c-bg { stop-color: var(--bg); }
 .c-sky { stop-color: var(--sky); }
 .c-wall { stop-color: var(--wall); }
-.c-stone { stop-color: var(--stone); }
 .c-glow-in { stop-color: var(--glow-in); }
 .c-glow { stop-color: var(--glow); }
 .c-glow-out { stop-color: var(--glow-out); }
 .c-velvet { stop-color: var(--velvet); }
 .c-velvet-light { stop-color: var(--velvet-light); }
 .c-velvet-dark { stop-color: var(--velvet-dark); }
-.c-shine { stop-color: #fff6e6; }
-.c-bauble-a { stop-color: var(--bauble-a); }
-.c-bauble-a-dark { stop-color: var(--bauble-a-dark); }
-.c-bauble-b { stop-color: var(--bauble-b); }
-.c-bauble-b-dark { stop-color: var(--bauble-b-dark); }
 
 /* ---- Base ---- */
 * { box-sizing: border-box; }
@@ -229,60 +206,108 @@ button:disabled { opacity: 0.5; cursor: default; }
 
 main { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
 
-/* ---- Lights ---- */
-.facade {
-  position: fixed; top: 0; left: 0; z-index: -1; width: 100%; height: 100vh; height: 100lvh; pointer-events: none;
+/* ---- Atmosphere: the building at night, the glow and the bokeh ----
+   The facade is painted in index.html. These layers sit above it, so the glow
+   and the lights are never covered. */
+.atmosphere {
+  position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(ellipse 58% 46% at 50% 34%, var(--glow-spill), transparent 72%),
+    radial-gradient(ellipse 110% 85% at 50% 42%, transparent 52%, rgba(0, 0, 0, 0.6) 100%);
 }
-.twinkle-a, .bulbs-a, .arch-body::before { animation: twinkle 2.6s ease-in-out infinite alternate; will-change: opacity; }
-.twinkle-b, .bulbs-b, .arch-body::after { animation: twinkle 2.6s ease-in-out -2.6s infinite alternate; will-change: opacity; }
-.twinkle-a, .twinkle-b { animation-duration: 3.8s; }
+/* Two layers of soft bokeh: each is a few radial dots of different sizes.
+   Only their opacity changes, and the layers take turns. */
+.bokeh {
+  position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  will-change: opacity;
+}
+.bokeh-a {
+  background:
+    radial-gradient(circle at 8% 22%, var(--spark) 0 1.2px, transparent 5px),
+    radial-gradient(circle at 19% 71%, var(--spark) 0 1px, transparent 4px),
+    radial-gradient(circle at 34% 9%, var(--halo) 0 9px, transparent 26px),
+    radial-gradient(circle at 63% 84%, var(--spark) 0 1.4px, transparent 6px),
+    radial-gradient(circle at 81% 16%, var(--halo) 0 12px, transparent 34px),
+    radial-gradient(circle at 93% 64%, var(--spark) 0 1px, transparent 4px);
+  animation: twinkle 4.6s ease-in-out infinite alternate;
+}
+.bokeh-b {
+  background:
+    radial-gradient(circle at 14% 46%, var(--spark) 0 1.1px, transparent 4.5px),
+    radial-gradient(circle at 42% 38%, var(--halo) 0 7px, transparent 20px),
+    radial-gradient(circle at 57% 58%, var(--spark) 0 1.3px, transparent 5px),
+    radial-gradient(circle at 72% 40%, var(--spark) 0 1px, transparent 4px),
+    radial-gradient(circle at 90% 92%, var(--halo) 0 10px, transparent 28px);
+  animation: twinkle 5.8s ease-in-out -2.4s infinite alternate;
+}
+/* The building is painted in index.html; these lights sit on it, at the top */
+.facade {
+  position: fixed; top: 0; left: 0; z-index: -2; width: 100%; height: 100vh; height: 100lvh; pointer-events: none;
+}
+.facade .lit { opacity: 0.3; }
+
+/* Hanging ornaments: a few threads and points, placed off-centre on the top edge */
+.ornaments {
+  position: absolute; top: 0; left: 0; width: 100%; height: 150px; pointer-events: none;
+}
 @keyframes twinkle {
   from { opacity: 1; }
-  to { opacity: 0.4; }
+  to { opacity: 0.45; }
 }
+.arch-body::before, .arch-body::after { animation: twinkle 3s ease-in-out infinite alternate; will-change: opacity; }
+.arch-body::after { animation-delay: -1.5s; }
 
-/* ---- Header: the sign of the house ---- */
+/* Each theme's own sparse motif: Christmas has the threads, New Year's only its
+   champagne points, B/W silver threads, and Fujifilm amber points. */
+body[data-theme="newyear"] .ornaments .threads,
+body[data-theme="fujifilm"] .ornaments .threads { display: none; }
+body[data-theme="bw"] .ornaments .points { display: none; }
+
+/* ---- Header: the name of the house, on a single line ----
+   Narrow screens put the name on the top row and the controls below it, so the
+   name never breaks. Wider screens use one row. */
 .app-header {
   position: sticky; top: 0; z-index: 10;
-  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  display: grid; justify-items: center; align-content: center; row-gap: 6px;
   height: var(--header);
-  padding: env(safe-area-inset-top) max(16px, env(safe-area-inset-right)) 0 max(16px, env(safe-area-inset-left));
+  padding: env(safe-area-inset-top) max(14px, env(safe-area-inset-right)) 0 max(14px, env(safe-area-inset-left));
   background: var(--bg);
-  border-bottom: 1px solid var(--gold);
-  box-shadow: 0 3px 0 var(--bg), 0 4px 0 var(--gold-dim), 0 8px 20px rgba(0, 0, 0, 0.45);
+  border-bottom: 1px solid var(--gold-hair);
 }
-/* On narrow screens the name breaks before the bracket */
 .app-header h1 {
-  margin: 0; font-family: var(--serif); font-size: 1.1rem; font-weight: 700; line-height: 1.1;
-  color: var(--gold); text-shadow: 0 0 14px var(--halo); text-align: center;
-  word-break: keep-all; overflow-wrap: normal;
+  margin: 0; font-family: var(--serif); font-size: 0.95rem; font-weight: 400; line-height: 1.2;
+  letter-spacing: 0.12em; color: var(--ink); text-align: center; white-space: nowrap; word-break: keep-all;
 }
-/* A row of bulbs above and below the name */
-.app-header h1::before, .app-header h1::after {
-  content: ""; display: block; height: 5px;
-  background: radial-gradient(circle, var(--bulb) 0 1.2px, var(--halo) 1.4px, transparent 2.5px) center / 9px 5px round;
-}
-.app-header h1::before { margin-bottom: 3px; }
-.app-header h1::after { margin-top: 4px; }
-.header-controls { display: flex; align-items: center; justify-content: flex-end; gap: 10px; min-width: 0; }
-.language { flex: none; display: flex; align-items: center; color: var(--muted); font-size: 0.8125rem; }
+html:lang(ko) .app-header h1 { letter-spacing: 0.04em; }
+.header-controls { display: flex; align-items: center; justify-content: center; gap: 12px; min-width: 0; }
+.language { flex: none; display: flex; align-items: center; color: var(--muted); font-size: 0.75rem; letter-spacing: 0.1em; }
+.language > span { opacity: 0.5; }
 .language button {
-  min-height: 44px; min-width: 30px; padding: 0 5px; border: 0; background: none; color: var(--muted); white-space: nowrap;
+  min-height: 40px; min-width: 32px; padding: 0 6px; border: 0; background: none; color: var(--muted); white-space: nowrap;
+  letter-spacing: 0.1em;
 }
 .language button[aria-pressed="true"] {
-  color: var(--gold); font-weight: 700; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 5px;
+  color: var(--gold-soft); text-decoration: underline; text-decoration-color: var(--gold);
+  text-decoration-thickness: 1px; text-underline-offset: 7px;
 }
-.theme-menu { display: flex; align-items: center; gap: 8px; min-width: 0; }
-.theme-menu label { color: var(--muted); font-size: 0.8125rem; }
+.theme-menu {
+  display: flex; align-items: center; gap: 8px; min-width: 0;
+  padding-left: 12px; border-left: 1px solid var(--gold-hair);
+}
+.theme-menu label { color: var(--muted); font-size: 0.6875rem; letter-spacing: 0.16em; text-transform: uppercase; }
 #themeSelect {
   appearance: none; -webkit-appearance: none;
-  width: 150px; min-width: 0; min-height: 44px; padding: 0 24px 0 10px;
-  border: 1px solid var(--line); border-radius: 4px;
-  /* The arrow is two triangles, so that it follows the text color */
-  background:
-    linear-gradient(45deg, transparent 50%, var(--gold) 50%) right 13px center / 5px 5px no-repeat,
-    linear-gradient(-45deg, transparent 50%, var(--gold) 50%) right 8px center / 5px 5px no-repeat;
+  width: 150px; min-width: 0; min-height: 40px; padding: 0 22px 0 2px;
+  border: 0; border-bottom: 1px solid var(--gold-dim); border-radius: 0; background-color: transparent;
+  /* The arrow is two hairline chevrons in gold */
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--gold) 50%),
+    linear-gradient(-45deg, transparent 50%, var(--gold) 50%);
+  background-position: right 9px center, right 3px center;
+  background-size: 4px 4px, 4px 4px;
+  background-repeat: no-repeat;
   font-size: 1rem; /* iOS zooms in on anything smaller */
+  letter-spacing: 0.02em;
   text-overflow: ellipsis; white-space: nowrap; cursor: pointer;
 }
 #themeSelect option { background: var(--bg); color: var(--ink); }
@@ -292,22 +317,27 @@ main { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
    inside them is fixed to the screen. */
 .hero {
   position: relative; display: flex; flex-direction: column; align-items: center;
-  padding: 88px 12px 28px;
+  padding: 84px 12px 24px; overflow-x: clip;
 }
-.garland { position: absolute; top: 0; left: 0; width: 100%; height: 100px; pointer-events: none; }
+.hero .ornaments { z-index: 0; }
+/* Curtains: deep velvet with soft folds. They open when the shoot starts. */
 .curtain {
   position: absolute; top: 0; width: clamp(38px, 12vw, 190px); height: calc(100% - 26px); pointer-events: none;
+  transition: transform 1.4s cubic-bezier(0.6, 0, 0.2, 1);
 }
 .curtain-left { left: 0; }
 .curtain-right { right: 0; transform: scaleX(-1); }
-/* Boards with the light of the window reflected in them */
+.hero:has(.stage.is-live) .curtain-left { transform: translateX(-72%); }
+.hero:has(.stage.is-live) .curtain-right { transform: translateX(72%) scaleX(-1); }
+/* Dark stone boards with a faint warm reflection of the window */
 .floor {
   position: absolute; left: 0; right: 0; bottom: 0; height: 170px; pointer-events: none;
-  border-top: 1px solid var(--gold-dim);
+  border-top: 1px solid var(--gold-hair);
   background:
-    radial-gradient(ellipse 46% 90% at 50% 0, var(--halo), transparent),
-    repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.35) 0 1px, transparent 1px 44px),
-    linear-gradient(var(--velvet-dark), var(--bg));
+    radial-gradient(ellipse 42% 80% at 50% 0%, var(--halo), transparent 72%),
+    linear-gradient(180deg, transparent, var(--bg) 58%),
+    linear-gradient(180deg, var(--stone), var(--bg));
+  opacity: 0.9;
 }
 
 .booth-frame { position: relative; scroll-margin-top: calc(var(--header-offset) + 14px); }
@@ -318,61 +348,70 @@ main { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
   width: max(272px, min(100vw - 24px, 780px, (100vh - 360px) * 1.5));
 }
 
-/* The phrase, on a lit sign that overlaps the edge of the window */
+/* The phrase, on a light dark-glass plaque with one hairline edge. The glass is
+   translucent so the building shows through it. */
 .pose-card {
-  position: relative; z-index: 1; grid-column: 1; grid-row: 1; min-width: 0; margin-right: -10px;
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
-  min-height: 118px; padding: 12px 7px 14px; container-type: inline-size; text-align: center;
-  color: var(--sign-ink); background: radial-gradient(circle at 50% 40%, #ffffff, var(--sign) 75%);
-  border: 2px solid var(--gold); border-radius: 5px;
-  box-shadow: 0 0 0 3px var(--velvet-dark), 0 0 0 4px var(--gold), 0 0 30px var(--halo), 0 8px 18px rgba(0, 0, 0, 0.45);
+  position: relative; z-index: 1; grid-column: 1; grid-row: 1; min-width: 0; margin-right: -1px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
+  min-height: 104px; padding: 14px 10px 16px; container-type: inline-size; text-align: center;
+  color: var(--sign-ink);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.035), transparent 45%), rgba(12, 22, 17, 0.55);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.035), transparent 45%), color-mix(in srgb, var(--sign) 60%, transparent);
+  border: 1px solid var(--gold-hair); border-radius: 2px;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35), 0 0 28px var(--halo);
+  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
 }
 .pose-number {
-  padding-bottom: 5px; border-bottom: 1px solid currentColor;
-  color: var(--sign-accent); font-size: 0.75rem; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums;
+  padding-bottom: 6px; border-bottom: 1px solid var(--gold-hair);
+  color: var(--sign-accent); font-size: 0.6875rem; font-weight: 500; letter-spacing: 0.2em; line-height: 1;
+  font-variant-numeric: tabular-nums;
 }
 .pose-phrase {
-  width: 100%; font-family: var(--serif); font-weight: 700; line-height: 1.14;
-  font-size: 1.05rem; font-size: clamp(1rem, 18cqw, 2.4rem);
+  width: 100%; font-family: var(--serif); font-weight: 400; line-height: 1.22; letter-spacing: 0.01em;
+  font-size: 1rem; font-size: clamp(1rem, 16cqw, 2.25rem);
   animation: phrase 0.45s ease-out both;
 }
 @keyframes phrase {
-  from { opacity: 0; transform: translateY(8px); }
+  from { opacity: 0; transform: translateY(6px); }
   to { opacity: 1; transform: none; }
 }
 
-/* The window: an arch, two sides and a sill. Its sides are 4% wide, which is 16
-   units of the 400 unit wide drawing in .arch-top, so the bulbs line up. */
+/* The window: a tall arch with a double hairline gold frame, glass behind the
+   camera, and dark mullions. Its sides are 4% wide. */
 .arch { position: relative; grid-column: 2; min-width: 0; container-type: inline-size; }
 .arch-top { position: relative; aspect-ratio: 4 / 1; }
 .arch-top svg { position: absolute; inset: 0; display: block; width: 100%; height: 100%; overflow: visible; }
 .arch-body {
-  /* One bulb; cqw is 1% of the width of .arch. Defined here rather than on
+  /* One light point; cqw is 1% of the width of .arch. Defined here rather than on
      :root, where it would keep the colors of the default theme. */
-  --side-bulb: radial-gradient(circle, var(--bulb) 0 0.75cqw, var(--halo) 0.9cqw, transparent 1.9cqw);
-  position: relative; padding: 0 4%; background: var(--velvet-dark);
-  box-shadow: inset 1.5px 0 var(--gold), inset -1.5px 0 var(--gold), 0 14px 44px rgba(0, 0, 0, 0.5);
+  --side-light: radial-gradient(circle, var(--bulb) 0 0.3cqw, var(--halo) 0.55cqw, transparent 1.1cqw);
+  position: relative; padding: 0 4%;
+  background: linear-gradient(90deg, var(--velvet-dark), var(--stone) 50%, var(--velvet-dark));
+  box-shadow:
+    inset 1px 0 var(--gold-dim), inset -1px 0 var(--gold-dim),
+    0 0 0 1px var(--gold-hair), 0 0 0 5px var(--bg), 0 0 0 6px var(--gold-hair),
+    0 30px 70px rgba(0, 0, 0, 0.55), 0 0 110px -10px var(--halo);
 }
 .arch-body::before, .arch-body::after {
   content: ""; position: absolute; top: 0; left: 0; right: 0; height: 69cqw; pointer-events: none;
-  background: var(--side-bulb) 0 0 / 4cqw 8cqw repeat-y, var(--side-bulb) 100% 0 / 4cqw 8cqw repeat-y;
+  background: var(--side-light) 0 0 / 4cqw 7cqw repeat-y, var(--side-light) 100% 0 / 4cqw 7cqw repeat-y;
 }
-.arch-body::after { background-position: 0 4cqw, 100% 4cqw; }
+.arch-body::after { background-position: 0 3.5cqw, 100% 3.5cqw; }
 .arch-sill {
-  position: relative; display: flex; align-items: center; justify-content: center; height: 28px; margin: 0 -2.5%;
+  position: relative; display: flex; align-items: center; justify-content: center; height: 26px; margin: 0 -2.5%;
   background: linear-gradient(var(--stone), var(--wall));
-  border: 1.5px solid var(--gold); border-radius: 2px;
-  box-shadow: inset 0 -4px 0 -2px var(--gold-dim), 0 10px 26px var(--halo);
+  border: 1px solid var(--gold-dim); border-radius: 1px;
+  box-shadow: 0 10px 26px var(--halo);
 }
-/* One bulb per cut, lit when the cut is done */
-.progress-dots { display: flex; gap: 12px; }
-.dot { width: 9px; height: 9px; border: 1px solid var(--gold); border-radius: 50%; }
+/* One light per cut, lit when the cut is done */
+.progress-dots { display: flex; gap: 14px; }
+.dot { width: 6px; height: 6px; border: 1px solid var(--gold); border-radius: 50%; }
 .dot.done { background: var(--bulb); box-shadow: 0 0 8px 2px var(--halo); }
-.dot.current { background: var(--gold); outline: 1px solid var(--bulb); outline-offset: 2px; }
+.dot.current { background: var(--gold); outline: 1px solid var(--gold-soft); outline-offset: 3px; }
 
 .stage {
   position: relative; aspect-ratio: 4 / 3; overflow: hidden;
-  background: #0b0908; container-type: inline-size; box-shadow: 0 0 0 1.5px var(--gold);
+  background: #0b0908; container-type: inline-size; box-shadow: 0 0 0 1px var(--gold-dim);
 }
 .stage video {
   display: block; width: 100%; height: 100%; object-fit: cover;
@@ -386,22 +425,28 @@ main { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
   position: absolute; inset: 0; pointer-events: none;
   -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px);
 }
-/* The curtain is closed until the camera starts */
+/* The curtain is closed until the camera starts: soft folds of velvet */
 .stage-placeholder {
   position: absolute; inset: 0; display: flex; flex-wrap: wrap; align-content: center; justify-content: center; gap: 0 0.3em;
   padding: 10px; text-align: center;
-  color: var(--ink); font-family: var(--serif); font-size: 1.3rem; font-size: clamp(1.1rem, 8cqw, 2.4rem); line-height: 1.25;
-  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.9);
+  color: var(--ink); font-family: var(--serif); font-size: 1.3rem; font-size: clamp(1.05rem, 7.5cqw, 2.3rem); line-height: 1.3;
+  letter-spacing: 0.04em; text-shadow: 0 1px 10px rgba(0, 0, 0, 0.9);
+  /* Three fold rhythms of different widths, a light off-centre and the darkening
+     towards the floor, so the folds do not repeat evenly */
   background:
-    linear-gradient(rgba(0, 0, 0, 0.45), rgba(0, 0, 0, 0.1) 35%, rgba(0, 0, 0, 0.4)),
-    repeating-linear-gradient(90deg, var(--velvet-dark) 0, var(--velvet) 2.4%, var(--velvet-light) 3.4%, var(--velvet) 4.6%, var(--velvet-dark) 6.25%);
+    linear-gradient(rgba(0, 0, 0, 0.55), rgba(0, 0, 0, 0.12) 35%, rgba(0, 0, 0, 0.5)),
+    radial-gradient(ellipse 60% 48% at 64% 30%, rgba(255, 226, 180, 0.1), transparent 70%),
+    repeating-linear-gradient(90deg, transparent 0 21%, rgba(0, 0, 0, 0.5) 27%, transparent 34%),
+    repeating-linear-gradient(90deg, transparent 0 40%, rgba(255, 220, 170, 0.05) 52%, transparent 63%),
+    repeating-linear-gradient(90deg,
+      var(--velvet-dark) 0, var(--velvet) 4%, var(--velvet-light) 7.5%, var(--velvet) 11%, var(--velvet-dark) 15.5%);
 }
 
 .countdown {
   position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
-  font-family: var(--serif); font-weight: 700; line-height: 1;
-  font-size: 9rem; font-size: 62cqw; /* nearly as tall as the picture */
-  color: rgba(255, 255, 255, 0.72); pointer-events: none;
+  font-family: var(--serif); font-weight: 400; line-height: 1;
+  font-size: 9rem; font-size: 52cqw; /* nearly as tall as the picture */
+  color: rgba(255, 246, 226, 0.78); pointer-events: none;
   text-shadow: 0 0 28px rgba(0, 0, 0, 0.5); /* keeps it readable on a white wall */
   animation: count 0.95s ease-out both;
 }
@@ -420,26 +465,37 @@ main { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
 }
 
 /* ---- Status ---- */
-.status { margin: 18px 0 14px; max-width: min(46ch, 100%); min-height: 1.5em; text-align: center; }
-.hero .status { position: relative; }
-.hero .status:not(:empty) {
-  padding: 4px 16px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel);
+.status { margin: 18px 0 14px; max-width: min(46ch, 100%); min-height: 1.5em; text-align: center; font-size: 0.875rem; letter-spacing: 0.02em; }
+.hero .status { position: relative; margin: 14px 0 12px; }
+/* Under the booth it is a quiet line of text between two hairline rules, not a button */
+.hero .status:not(:empty) { color: var(--gold-soft); font-size: 0.75rem; letter-spacing: 0.16em; }
+html:lang(ko) .hero .status:not(:empty) { font-size: 0.8125rem; letter-spacing: 0.04em; }
+.hero .status:not(:empty)::before,
+.hero .status:not(:empty)::after {
+  content: ""; display: inline-block; width: 22px; height: 1px; margin: 0 12px; vertical-align: middle;
+  background: var(--gold-dim);
 }
-.status[data-tone="error"]:not(:empty) { font-weight: 700; }
-.hero .status[data-tone="error"]:not(:empty) { padding: 8px 16px; border: 2px solid var(--gold); border-radius: 8px; }
-.result-status { margin: 0; max-width: none; color: var(--gold); text-align: left; }
+.status[data-tone="error"]:not(:empty) { font-weight: 600; }
+.hero .status[data-tone="error"]:not(:empty) { color: var(--ink); }
+.hero .status[data-tone="error"]:not(:empty)::before,
+.hero .status[data-tone="error"]:not(:empty)::after { background: var(--gold); }
+.result-status { margin: 0; max-width: none; color: var(--gold-soft); text-align: left; }
 .result-status:empty { display: none; }
 
-/* ---- Buttons ---- */
+/* ---- Buttons: hairline gold, dark glass; the primary one is burgundy or champagne ---- */
 .actions { display: flex; flex-wrap: wrap; gap: 10px; }
 .hero .actions { position: relative; justify-content: center; }
 .btn {
-  min-height: 44px; padding: 8px 18px;
-  border: 1px solid var(--gold); border-radius: 999px; background: var(--bg); color: var(--ink); font-weight: 600;
+  min-height: 44px; padding: 8px 20px; border: 1px solid var(--gold-dim); border-radius: 2px;
+  background: rgba(8, 14, 11, 0.55); color: var(--ink); font-size: 0.75rem; font-weight: 500;
+  letter-spacing: 0.18em; text-transform: uppercase; white-space: nowrap;
 }
-.btn-primary { background: var(--pill); color: var(--pill-ink); font-weight: 700; }
-.hero .btn { min-height: 50px; padding: 8px 34px; }
-.hero .btn-primary { box-shadow: 0 0 0 3px var(--bg), 0 0 0 4px var(--gold), 0 0 26px var(--halo); }
+html:lang(ko) .btn { letter-spacing: 0.04em; font-size: 0.8125rem; }
+.btn-primary {
+  border-color: var(--gold); color: var(--action-ink);
+  background: linear-gradient(180deg, var(--action-a), var(--action-b));
+}
+.hero .btn { min-height: 50px; padding: 10px 36px; }
 .hero .btn-primary.is-cancel {
   /* Pinned while shooting so Cancel is always reachable, even on short screens */
   position: fixed; left: 50%; transform: translateX(-50%);
@@ -447,80 +503,95 @@ main { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
   min-width: 160px; min-height: 44px;
 }
 .text-btn {
-  min-height: 44px; padding: 0; border: 0; background: none; color: var(--gold);
-  text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 5px;
+  min-height: 44px; padding: 0; border: 0; background: none; color: var(--gold-soft);
+  letter-spacing: 0.06em; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 6px;
 }
 
-/* ---- Boards with the controls ---- */
-.panel { position: relative; background: var(--panel); border: 1px solid var(--gold); border-radius: 6px; }
+/* ---- Boards with the controls: dark glass with a hairline edge ---- */
+.panel { position: relative; background: var(--panel); border: 1px solid var(--gold-hair); border-radius: 2px; }
 .panel::before {
-  content: ""; position: absolute; inset: 4px; border: 1px solid var(--gold-dim); border-radius: 3px; pointer-events: none;
+  content: ""; position: absolute; inset: 5px; border: 1px solid rgba(255, 255, 255, 0.04); border-radius: 1px; pointer-events: none;
 }
 
-.option-label { margin: 0; color: var(--gold); font-family: var(--serif); font-size: 1.05rem; font-weight: 700; line-height: 1.3; }
+/* Tiny labels: uppercase, letter-spaced, sans */
+.option-label {
+  margin: 0; color: var(--gold); font-family: var(--sans); font-size: 0.6875rem; font-weight: 600;
+  letter-spacing: 0.22em; line-height: 1.4; text-transform: uppercase;
+}
+html:lang(ko) .option-label { letter-spacing: 0.06em; font-size: 0.75rem; }
 .hint { margin: 0; color: var(--muted); font-size: 0.8125rem; }
 
 .setup {
-  display: flex; align-items: center; justify-content: center; gap: 20px;
-  width: fit-content; margin: 22px auto 0; padding: 12px 24px;
+  display: flex; align-items: center; justify-content: center; gap: 22px;
+  width: fit-content; margin: 18px auto 0; padding: 14px 26px;
 }
 
-.chip-row { display: flex; flex-wrap: wrap; gap: 8px; }
+/* Cut selector: quiet numerals with a hairline under the chosen one */
+.chip-row { display: flex; flex-wrap: wrap; gap: 6px 10px; }
 .chip {
-  min-width: 44px; min-height: 44px; padding: 0 14px;
-  border: 1px solid var(--line); border-radius: 999px; background: none; color: var(--ink);
+  min-width: 44px; min-height: 44px; padding: 0 10px; border: 0; border-radius: 0;
+  border-bottom: 1px solid transparent; background: none; color: var(--muted);
+  letter-spacing: 0.06em; font-variant-numeric: tabular-nums;
 }
-.setup .chip { padding: 0; }
-.chip[aria-checked="true"] { border-color: var(--pill); background: var(--pill); color: var(--pill-ink); font-weight: 700; }
+.setup .chip { padding: 0 4px; font-size: 1.125rem; font-family: var(--serif); }
+.chip[aria-checked="true"] { border-bottom-color: var(--gold); color: var(--ink); font-weight: 600; }
 
-.toggle { display: flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; }
-.toggle input { flex: none; width: 20px; height: 20px; margin: 0; accent-color: var(--pill); }
+.toggle { display: flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; letter-spacing: 0.02em; }
+.toggle input { flex: none; width: 18px; height: 18px; margin: 0; accent-color: var(--gold); }
 
 /* Miniature strips, drawn by drawFramePreview() */
-.frame-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.frame-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
 .frame-chip {
   display: flex; flex-direction: column; align-items: center; gap: 9px;
   min-width: 0; padding: 4px 0; border: 0; background: none; color: var(--muted);
-  font-size: 0.8125rem; line-height: 1.3;
+  font-size: 0.75rem; line-height: 1.3; letter-spacing: 0.02em;
 }
-.frame-chip canvas { display: block; width: 84px; max-width: 100%; height: auto; outline: 1px solid var(--line); }
-.frame-chip[aria-checked="true"] { color: var(--ink); font-weight: 700; }
-.frame-chip[aria-checked="true"] canvas { outline: 2px solid var(--gold); outline-offset: 3px; box-shadow: 0 0 20px 4px var(--halo); }
+.frame-chip canvas { display: block; width: 84px; max-width: 100%; height: auto; outline: 1px solid var(--gold-hair); outline-offset: 3px; }
+.frame-chip[aria-checked="true"] { color: var(--ink); font-weight: 600; }
+.frame-chip[aria-checked="true"] canvas { outline: 1px solid var(--gold); outline-offset: 5px; box-shadow: 0 0 24px 2px var(--halo); }
 
 .swatch-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px 4px; }
 .swatch {
   display: flex; flex-direction: column; align-items: center; gap: 8px;
   min-width: 0; min-height: 44px; padding: 4px 0; border: 0; background: none; color: var(--muted);
-  font-size: 0.75rem; line-height: 1.25;
+  font-size: 0.6875rem; line-height: 1.25; letter-spacing: 0.02em;
 }
 /* --swatch is set by app.js from BACKGROUNDS */
 .swatch::before {
-  content: ""; width: 32px; height: 32px; border: 1px solid var(--line); border-radius: 50%; background: var(--swatch);
+  content: ""; width: 28px; height: 28px; border: 1px solid var(--gold-dim); border-radius: 50%; background: var(--swatch);
 }
-.swatch[aria-checked="true"] { color: var(--ink); font-weight: 700; }
-.swatch[aria-checked="true"]::before { outline: 2px solid var(--gold); outline-offset: 3px; }
+.swatch[aria-checked="true"] { color: var(--ink); font-weight: 600; }
+.swatch[aria-checked="true"]::before { outline: 1px solid var(--gold); outline-offset: 4px; }
 
 #captionInput {
-  width: 100%; min-height: 44px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 4px;
-  background: rgba(0, 0, 0, 0.25); font-size: 1rem;
+  width: 100%; min-height: 44px; padding: 8px 2px; border: 0; border-bottom: 1px solid var(--gold-dim); border-radius: 0;
+  background: transparent; font-size: 1rem; letter-spacing: 0.02em;
 }
-#captionInput::placeholder { color: var(--muted); opacity: 1; }
+#captionInput:focus { outline: none; border-bottom-color: var(--gold); }
+#captionInput::placeholder { color: var(--muted); opacity: 0.8; }
 
 /* ---- Result ---- */
 .result {
-  width: min(980px, 100% - 24px); margin: 48px auto 0; padding: 28px 18px 24px;
+  width: min(980px, 100% - 24px); margin: 48px auto 0; padding: 30px 20px 26px;
   scroll-margin-top: calc(var(--header-offset) + 12px);
 }
-.result-title { margin: 0; color: var(--gold); font-family: var(--serif); font-size: 1.6rem; font-weight: 700; line-height: 1.2; }
-.result-side { display: flex; flex-direction: column; gap: 28px; margin-top: 32px; }
+.result-title {
+  margin: 0; color: var(--ink); font-family: var(--serif); font-size: 1.5rem; font-weight: 400; letter-spacing: 0.02em; line-height: 1.2;
+}
+.result-side { display: flex; flex-direction: column; gap: 26px; margin-top: 30px; }
 .option-row { display: flex; flex-direction: column; gap: 12px; }
-.option-row > .option-label { padding-bottom: 6px; border-bottom: 1px solid var(--line); }
+.option-row > .option-label { padding-bottom: 8px; border-bottom: 1px solid var(--gold-hair); }
 
+/* The strip is a print on a dark surface, lit from above */
+.strip-print { position: relative; width: fit-content; margin: 0 auto; isolation: isolate; }
+.strip-print::before {
+  content: ""; position: absolute; inset: -34px -44px -14px; z-index: -1; pointer-events: none;
+  background: radial-gradient(ellipse 60% 52% at 50% 38%, var(--halo), transparent 72%);
+}
 /* The canvas brings its own paper margins, so the wrapper only adds the light */
-.strip-print { position: relative; width: fit-content; margin: 0 auto; }
 #stripCanvas {
   display: block; width: auto; height: auto; max-width: 100%; max-height: 72vh; margin: 0 auto;
-  box-shadow: 0 0 0 1px var(--gold-dim), 0 0 44px var(--halo), 0 10px 26px rgba(0, 0, 0, 0.5);
+  box-shadow: 0 0 0 1px var(--gold-hair), 0 26px 60px rgba(0, 0, 0, 0.6);
 }
 /* Longer strips get more height so that the photos stay readable */
 #stripCanvas[data-cuts="6"] { max-height: 88vh; }
@@ -532,7 +603,7 @@ main { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
 .is-developing #stripCanvas { animation: develop 1.5s ease-in both; }
 .is-developing .developing {
   position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; margin: 0;
-  color: var(--sign-ink); font-family: var(--serif);
+  color: var(--ink); font-family: var(--serif); letter-spacing: 0.04em;
   animation: develop-note 1.5s ease-in both;
 }
 @keyframes develop {
@@ -552,14 +623,14 @@ main { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
 .thumb-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
 .cut { min-width: 0; }
 .thumb {
-  display: block; width: 100%; padding: 3px 3px 0; border: 1px solid var(--gold); border-radius: 3px;
+  display: block; width: 100%; padding: 3px; border: 1px solid var(--gold-dim); border-radius: 1px;
   background: var(--velvet-dark); color: var(--ink); scroll-margin-top: calc(var(--header-offset) + 14px);
 }
 .thumb canvas { display: block; width: 100%; height: auto; }
-.thumb span { display: block; padding: 4px 0; font-size: 0.75rem; line-height: 1.2; text-align: center; }
+.thumb span { display: block; padding: 4px 0; font-size: 0.6875rem; letter-spacing: 0.04em; line-height: 1.2; text-align: center; }
 .share-cut {
-  width: 100%; min-height: 44px; padding: 4px 0; border: 0; background: none; color: var(--gold); font-size: 0.8125rem;
-  text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 5px;
+  width: 100%; min-height: 44px; padding: 4px 0; border: 0; background: none; color: var(--gold-soft); font-size: 0.75rem;
+  letter-spacing: 0.06em; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 5px;
 }
 
 /* ---- Screen sizes ---- */
@@ -567,24 +638,32 @@ main { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
   .theme-menu label {
     position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
   }
-  #themeSelect { width: 126px; }
+  .theme-menu { padding-left: 0; border-left: 0; }
+  #themeSelect { width: 140px; }
 }
 @media (max-width: 359px) {
-  .app-header { gap: 6px; padding-left: 12px; padding-right: 12px; }
-  .app-header h1 { font-size: 1rem; }
-  .header-controls { gap: 4px; flex-shrink: 0; }
-  #themeSelect { width: 120px; padding-left: 7px; }
+  .app-header { padding-left: 12px; padding-right: 12px; }
+  .app-header h1 { font-size: 0.875rem; letter-spacing: 0.08em; }
+  .header-controls { gap: 6px; }
+  .language button { padding: 0 4px; }
+  #themeSelect { width: 124px; padding-left: 2px; }
 }
 @media (min-width: 700px) {
-  .app-header h1 { font-size: 1.45rem; }
+  :root { --header: calc(72px + env(safe-area-inset-top)); }
+  /* One row: the name on the left, the controls on the right */
+  .app-header {
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    padding-left: max(28px, env(safe-area-inset-left)); padding-right: max(28px, env(safe-area-inset-right));
+  }
+  .app-header h1 { font-size: 1.15rem; text-align: left; }
   .hero { padding-top: 124px; }
-  .garland { height: 140px; }
-  .pose-card { gap: 14px; min-height: 190px; margin-right: -14px; padding: 22px 12px 26px; }
-  .pose-number { font-size: 0.9375rem; padding-bottom: 8px; }
-  .arch-sill { height: 34px; }
-  .dot { width: 11px; height: 11px; }
-  .result { padding: 40px 36px 32px; }
-  .result-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 44px; align-items: start; }
+  .ornaments { height: 200px; }
+  .pose-card { gap: 14px; min-height: 164px; margin-right: -14px; padding: 20px 12px 22px; }
+  .pose-number { font-size: 0.75rem; padding-bottom: 9px; }
+  .arch-sill { height: 32px; }
+  .dot { width: 7px; height: 7px; }
+  .result { padding: 44px 40px 36px; }
+  .result-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 48px; align-items: start; }
   .result-strip { position: sticky; top: calc(var(--header-offset) + 28px); }
   .result-side { margin-top: 0; }
   #stripCanvas[data-cuts] { max-height: calc(100vh - var(--header-offset) - 56px); }
@@ -593,33 +672,36 @@ main { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
 /* Phones held sideways: the header scrolls away and the window loses its arch,
    so that the camera and the cancel button fit on screen together. */
 @media (max-height: 500px) {
-  :root { --header-offset: 0px; }
-  .app-header { position: static; }
+  :root { --header-offset: 0px; --header: auto; }
+  .app-header {
+    position: static; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    height: auto; padding-top: calc(8px + env(safe-area-inset-top)); padding-bottom: 8px;
+  }
+  .app-header h1 { font-size: 0.875rem; text-align: left; }
   .hero { padding-top: 62px; }
-  .garland { height: 70px; }
+  .ornaments { height: 110px; }
   .booth { width: max(230px, min(100vw - 24px, 620px, (100vh - 126px) * 1.9)); }
   .arch-top { display: none; }
-  .arch-body { border-top: 1.5px solid var(--gold); }
+  .arch-body { border-top: 1px solid var(--gold-dim); }
   .arch-sill { height: 20px; }
   .pose-card { min-height: 100px; padding: 10px 7px 12px; }
-  .status { margin: 10px 0; }
+  .hero .status { margin: 10px 0; }
 }
 
 @media (hover: hover) {
-  .btn:not(:disabled):hover { box-shadow: 0 0 18px 2px var(--halo); }
-  .hero .btn-primary:not(:disabled):hover { box-shadow: 0 0 0 3px var(--bg), 0 0 0 4px var(--gold), 0 0 34px 8px var(--halo); }
-  .chip:not(:disabled):hover { border-color: var(--gold); }
+  .btn:not(:disabled):hover { border-color: var(--gold); background: rgba(8, 14, 11, 0.75); }
+  .btn-primary:not(:disabled):hover { background: var(--gold-soft); color: var(--bg); }
+  .chip:not(:disabled):hover { color: var(--ink); }
   .swatch:hover, .frame-chip:hover, .language button:hover { color: var(--ink); }
 }
 button:not(:disabled):active { opacity: 0.65; }
 
-:focus-visible { outline: 2px solid var(--bulb); outline-offset: 3px; }
-/* A filled pill needs a dark gap around it */
-.btn:focus-visible, .chip:focus-visible { box-shadow: 0 0 0 3px var(--bg); }
-.hero .btn-primary:focus-visible { outline-offset: 6px; box-shadow: 0 0 0 6px var(--bg); }
+:focus-visible { outline: 1px solid var(--gold-soft); outline-offset: 4px; }
+.hero .btn-primary:focus-visible { outline-offset: 6px; }
 
 @media (prefers-reduced-motion: reduce) {
-  .twinkle-a, .twinkle-b, .bulbs-a, .bulbs-b, .arch-body::before, .arch-body::after { animation: none; will-change: auto; }
+  .bokeh, .arch-body::before, .arch-body::after { animation: none; will-change: auto; }
+  .curtain { transition: none; }
   .pose-phrase, .countdown { animation: none; }
   .flash { animation: none; opacity: 0.35; }
 }

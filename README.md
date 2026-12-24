@@ -1,15 +1,15 @@
 # Photoria (포토리아)
 
-An online photo booth dressed as a grand building lit up for Christmas: arched
-windows, garlands, velvet curtains and rows of warm bulbs. Open the page on your
+An online photo booth staged like a grand hotel after dark for Christmas: one
+lit arched window, velvet curtains, a single garland and a few warm lights. Open the page on your
 phone, follow the pose phrases, then pick a frame and save, share or text the
 finished strip. In English and Korean.
 
 ## How the page works
 
-1. **Header**: the name in gold between two rows of bulbs; the language toggle
-   and the theme dropdown on the right. Changing the theme restyles the page and
-   redraws a finished strip.
+1. **Header**: the name on one line in a serif, with the language toggle and the
+   theme dropdown under it (beside it on wider screens). Changing the theme
+   restyles the page and redraws a finished strip.
 2. **Booth**: the live camera in the central arched window, with a lit sign on
    its left showing the pose phrase and cut number. One bulb per cut lights up on
    the sill. While shooting, Cancel stays pinned to the bottom of the screen.
@@ -68,28 +68,51 @@ finished strip. In English and Korean.
 
 The booth has no server and never asks for a phone number.
 
+## Design
+
+Luxury department-store or grand-hotel Christmas at night: restraint, depth and
+light, rather than clip-art.
+
+- **Removed**: cartoon bows, the scalloped garland, the wreath, chunky bulbs,
+  thick borders, hard shadows, solid pill buttons and the busy window grid.
+- **Palette**: near-black green night, champagne gold used as hairlines and
+  light (never large fills), ivory type and burgundy velvet. Each other theme
+  keeps the same system with its own colors.
+- **Type**: a single serif for the name, the phrases and the titles (Georgia,
+  then the Myeongjo faces for Korean). Labels are tiny uppercase system sans.
+  Buttons are hairline-outlined and letter-spaced; the primary one is a low
+  saturation burgundy (or champagne, or charcoal, depending on the theme).
+- **Depth**: a warm glow spilling from behind the arch, a vignette, two layers
+  of soft bokeh (radial gradients, not blur), a dark reflective floor, and velvet
+  curtains with soft folds that open when the shoot starts.
+- **Motifs**: Christmas has a single garland swag with lights and a few hanging
+  gold threads; New Year's has only champagne points; B/W has silver threads;
+  Fujifilm has amber points. Frames use at most one sparse motif each.
+- **Motion**: only opacity and transform animate, and everything stops with
+  `prefers-reduced-motion`.
+
+The building, curtains and ornaments are inline SVG in `index.html`. Each theme
+only sets color variables at the top of `styles.css`. The frames are drawn on
+`<canvas>` in `app.js`, and the frame picker uses the same code.
+
 ## Themes and frames
 
 The first frame of each theme is its default.
 
 | Theme      | Page                                              | Frame            | Look                                          |
 | ---------- | ------------------------------------------------- | ---------------- | --------------------------------------------- |
-| Christmas  | Dark green night, warm gold windows, red velvet   | Facade Arch      | Dark green, photos as gold arched windows     |
-|            |                                                   | Garland          | Ivory, evergreen garland, red and gold baubles |
-|            |                                                   | Marquee Lights   | Deep red, bulbs all around                    |
-| New Year's | Midnight blue theatre, champagne lights           | Champagne Lights | Midnight blue, bulbs all around, the year     |
+| Christmas  | Near-black green night, gold light, burgundy velvet | Facade Arch    | Dark green, photos as gold arched windows     |
+|            |                                                   | Garland          | Ivory paper, one evergreen swag with warm lights |
+|            |                                                   | Marquee Lights   | Deep burgundy, a double hairline with small lights |
+| New Year's | Midnight navy, champagne points                   | Champagne Lights | Midnight navy, a hairline frame with small lights |
 |            |                                                   | Midnight Arch    | Near-black, gold arched windows, the year     |
-|            |                                                   | Gold Garland     | Champagne paper, gold garland, the year       |
-| B/W        | Silver-screen theatre, white bulbs, black curtains | Silver Screen   | Black, white bulbs all around                 |
-|            |                                                   | Black Curtain    | Charcoal, black curtains down both sides      |
+|            |                                                   | Gold Garland     | Champagne paper, a single swag, the year      |
+| B/W        | Charcoal and black, silver hairlines, white points | Silver Screen   | Black, a hairline frame with white lights      |
+|            |                                                   | Black Curtain    | Charcoal, dark velvet folds down both sides   |
 |            |                                                   | Contact Sheet    | White paper, small cut numbers                |
-| Fujifilm   | Warm cinema, deep green and amber                 | Cinema Lights    | Deep green, amber bulbs all around            |
+| Fujifilm   | Deep green-black, amber light                     | Cinema Lights    | Deep green, a hairline frame with amber lights |
 |            |                                                   | Film Edge        | Near-black green, amber sprocket holes        |
 |            |                                                   | Date Stamp       | Off-white, orange date on every photo         |
-
-The building, curtains and garlands are inline SVG in `index.html`. Each theme
-only sets color variables at the top of `styles.css`. The frames are drawn on
-`<canvas>` in `app.js`, and the frame picker uses the same code.
 
 ## Run it
 
