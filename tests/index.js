@@ -1095,3 +1095,84 @@ test('the closed stage shows the Shoot button until the camera plays, and cancel
   assert.equal(el.stagePlaceholder.classList.contains('is-open'), false);
   assert.equal(el.camera.srcObject, null);
 });
+
+test('the painting covers the whole screen edge to edge on desktop too: no blurred fill, no side bars', () => {
+  assert.doesNotMatch(html + css + js, /backdrop-fill|backdropFill|blur\(28px\)/);
+  assert.match(css, /\.backdrop-art \{[^}]*background-size: cover;[^}]*background-position: center 35%;/);
+  assert.doesNotMatch(css, /background-size: auto 100%/);
+});
+
+test('desktop result fits the screen: no scroll, centred, the strip takes the height left over', () => {
+  const app = booth();
+  const { width, height } = app.stripLayout();
+  const fit = css.slice(css.indexOf('@media (min-width: 700px) and (min-height: 560px) {'));
+  assert.match(fit, /html:has\(\.result:not\(\[hidden\]\)\)[^{]*\{[^}]*height: 100dvh; overflow: hidden;/);
+  assert.match(fit, /main:has\(\.result:not\(\[hidden\]\)\) \{[^}]*justify-content: center;[^}]*padding: var\(--header\) 12px;/);
+  assert.match(fit, /\.app-header \{ position: absolute;/, 'the header does not offset the panel');
+  assert.match(css, /--strip-h: calc\(100dvh - 2 \* var\(--header\) - 56px\);/);
+  assert.ok(css.includes(`height: var(--strip-h); width: calc(var(--strip-h) * ${width} / ${height});`),
+    'the strip keeps the strip layout proportions');
+  assert.match(css, /\.result-side \{ zoom: 0\.85; \}/, 'controls scale down on shorter screens');
+  assert.match(css, /\.result-side \{ zoom: 0\.74; \}/);
+});
+
+test('the no-scroll lock is gated to 700px wide and 560px tall; phones and short screens grow rather than clip', () => {
+  const gated = [...css.matchAll(/html:has\(\.result:not\(\[hidden\]\)\)[^{]*\{/g)];
+  assert.ok(gated.length >= 1);
+  for (const match of gated) {
+    const start = css.lastIndexOf('@media', match.index);
+    assert.equal(css.slice(start, match.index).includes('(min-width: 700px) and (min-height: 560px)'), true);
+  }
+  const start = css.indexOf('main:has(.result:not([hidden])) {');
+  const phone = css.slice(start, css.indexOf('}', start));
+  assert.match(phone, /min-height: calc\(100dvh - var\(--header\)\)/);
+  assert.doesNotMatch(phone, /overflow|100dvh;/, 'nothing is clipped on a phone');
+});
+
+test('the result is centred: labels, filter chips, swatches, the save line and the button stack', () => {
+  const result = css.slice(css.indexOf('/* ---- Result:'), css.indexOf('/* ---- Screen sizes'));
+  assert.ok(result.length > 500);
+  assert.doesNotMatch(result, /text-align: left/);
+  assert.match(result, /\.result-side \{[^}]*text-align: center;/);
+  assert.match(css, /\.chip-row \{[^}]*justify-content: center;/);
+  assert.match(css, /\.swatch-row \{[^}]*margin: 0 auto;/);
+  assert.match(result, /\.save-row > \.option-label \{ text-align: center; \}/);
+  assert.match(css, /\.result-status \{[^}]*text-align: center;/);
+  assert.match(css, /\.share-fallback \{ text-align: center; \}/);
+});
+
+test('the × closes the result and returns to the booth like Retake: closed curtains, no timer, no camera', async () => {
+  assert.match(html, /<section id="resultSection"[^>]*>\s*<button id="closeResultButton" class="result-close" type="button" data-i18n-label="close">&times;<\/button>\s*<div class="result-grid">/);
+  assert.match(css, /\.result-close \{\s*position: absolute; top: 10px; right: 10px;/);
+  assert.match(css, /\.result-close \{[^}]*border-radius: 50%;/);
+  assert.match(css, /\.result-close \{[^}]*z-index: 3;/);
+  assert.deepEqual([...booth().STRINGS.close], ['Close', '닫기']);
+
+  const app = booth();
+  const { el, state } = app;
+  await capture(app);
+  assert.equal(el.closeResultButton['aria-label'], 'Close');
+  assert.equal(booth('', console, { english: false }).el.closeResultButton['aria-label'], '닫기');
+  app.constraints = null;
+  el.closeResultButton.click();
+  assert.equal(el.booth.hidden, false);
+  assert.equal(el.resultSection.hidden, true);
+  assert.equal(el.stagePlaceholder.classList.contains('is-open'), false, 'closed curtains');
+  assert.equal(el.startButton.hidden, false, 'the Shoot button is back');
+  assert.equal(state.run, null, 'no timer starts');
+  assert.equal(app.constraints, null, 'the camera is not asked for');
+  assert.equal(state.shots.length, 4, 'the strip stays until a new one is finished');
+  assert.equal(app.document.documentElement.classList.contains('on-booth'), true);
+  assert.match(readFileSync(join(__dirname, '..', 'README.md'), 'utf8'), /×/);
+});
+
+test('phone strips use the remaining grid space and sit beside controls on short phones', () => {
+  assert.match(css, /grid-template-rows: minmax\(150px, 1fr\) auto/);
+  assert.match(css, /--strip-h: min\(100cqh, 100cqw \* 3222 \/ 1080\)/);
+  const start = css.indexOf('#stripCanvas {');
+  const canvas = css.slice(start, css.indexOf('}', start));
+  assert.match(canvas, /height: var\(--strip-h\);/);
+  assert.match(canvas, /width: calc\(var\(--strip-h\) \* 1080 \/ 3222\);/, 'the strip keeps its proportions');
+  assert.doesNotMatch(css, /max-height: 72vh|#stripCanvas \{ max-height: calc\(100vh/);
+  assert.match(css, /main:has\(\.result:not\(\[hidden\]\)\) \{\s*display: flex; flex-direction: column; justify-content: center;/);
+});

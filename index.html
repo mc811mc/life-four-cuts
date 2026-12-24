@@ -13,10 +13,8 @@
      The page is painted by one AI-generated painterly Paris Christmas backdrop
      (assets/backdrop.js), set on the fixed layer by app.js. -->
 <body>
-  <!-- Fixed behind everything. The painting is the room; the fill only shows on wide
-       screens, where the painting is contained and its sides are blurred. -->
+  <!-- Fixed behind everything. The painting covers the whole screen edge to edge. -->
   <div class="backdrop" aria-hidden="true">
-    <div id="backdropFill" class="backdrop-fill"></div>
     <div id="backdropArt" class="backdrop-art"></div>
     <div class="sparkles"></div>
     <!-- Gentle falling snow, drawn by app.js; it sits under all the UI -->
@@ -81,8 +79,10 @@
       <button id="cancelButton" class="btn btn-primary is-cancel" type="button" data-i18n="cancel" hidden>Cancel</button>
     </section>
 
-    <!-- Result: options first, then retake, then save at the very bottom -->
+    <!-- Result: options first, then retake, then save at the very bottom. The × closes
+         the result and returns to the booth, as Retake does. -->
     <section id="resultSection" class="result panel" aria-label="Your strip" data-i18n-label="resultLabel" hidden>
+      <button id="closeResultButton" class="result-close" type="button" data-i18n-label="close">&times;</button>
       <div class="result-grid">
         <div class="result-strip">
           <div id="stripPrint" class="strip-print">

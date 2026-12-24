@@ -55,6 +55,7 @@ const STRINGS = {
   filter: ["Filter", "필터"],
   background: ["Background", "배경"],
   retakePhotos: ["Retake photos", "사진 다시 찍기"],
+  close: ["Close", "닫기"],
   stripLabel: ["Photo strip, {cuts} cuts", "{cuts}컷 사진"],
 
   // Status messages
@@ -482,6 +483,7 @@ const el = {
   cancelButton: $("cancelButton"),
   retakeButton: $("retakeButton"),
   resultSection: $("resultSection"),
+  closeResultButton: $("closeResultButton"),
   stripPrint: $("stripPrint"),
   stripCanvas: $("stripCanvas"),
   shareButton: $("shareButton"),
@@ -1364,7 +1366,6 @@ function init() {
   if (window.PHOTORIA_BACKDROP) {
     const art = `url("${window.PHOTORIA_BACKDROP}")`;
     $("backdropArt").style.backgroundImage = art;
-    $("backdropFill").style.backgroundImage = art;
   }
   el.langEn.addEventListener("click", () => chooseLanguage("en"));
   el.langKo.addEventListener("click", () => chooseLanguage("ko"));
@@ -1391,6 +1392,8 @@ function init() {
     if (state.run) cancelRun(state.run, "shootCancelled");
   });
   el.retakeButton.addEventListener("click", () => retake());
+  // The × in the result panel: same as Retake, the booth comes back with closed curtains
+  el.closeResultButton.addEventListener("click", () => retake());
 
   onSaveClick(el.shareButton, shareStrip);
   onSaveClick(el.downloadStripButton, downloadStrip);

@@ -20,15 +20,22 @@ and save or share the finished strip. In Korean (default) and English.
    sits under it on a small glass pill. While shooting, **Cancel** is pinned to the
    bottom of the screen (beside the camera on short screens) and closes the curtains again.
 3. **Your strip**: appears once the four photos are taken. It replaces the booth, so
-   the page cannot scroll back up to it. Below the strip, in order: the filter, the
-   background, **Retake photos**, and the three save buttons (**Share**, **Download
-   strip**, **Download photos**). Retake and the save buttons form one centred column,
-   all the same width, with the save buttons at the very bottom. Retake brings the
-   booth back with closed curtains; it does not start the shoot until you press
+   the page cannot scroll back up to it. A **×** (닫기 / Close) in the top right corner
+   of the panel closes it and returns to the booth. Below the strip, in order: the
+   filter, the background, **Retake photos**, and the three save buttons (**Share**,
+   **Download strip**, **Download photos**). Everything is centred: the labels, the
+   filter and background rows, and the save buttons, which form one column, all the
+   same width, with the save buttons at the very bottom. Retake and the × both bring
+   the booth back with closed curtains; they do not start the shoot until you press
    **Shoot** again.
 
 While the booth is on screen the page fits the screen and does not move or drag.
-The result page scrolls as usual.
+The result fits the screen too, on phones and desktops alike, with no scrolling in
+normal sizes. On a desktop-sized screen (700px wide and at least 560px tall) the strip
+and its controls sit side by side, centred, and the controls scale down on shorter
+screens. On tall phones the strip fills the space above the compact controls.
+On phones 520–739px tall it sits beside them to keep the photos readable. On a very short screen the page grows instead, so every control stays
+reachable.
 
 ## Features
 
@@ -60,8 +67,9 @@ The result page scrolls as usual.
   (사진 저장) as a PNG, or **Download photos** (한 컷씩 저장) as four separate PNG
   files. Where sharing isn't supported, the strip is downloaded, or a link to the
   booth is copied (no photos).
-- **Retake photos**: brings the booth back with closed curtains. The current strip
-  stays until a new one is finished; if you cancel, the booth stays on screen.
+- **Retake photos**, or the **×** in the result panel: brings the booth back with closed
+  curtains. The current strip stays until a new one is finished; if you cancel, the
+  booth stays on screen.
 - The camera is the only way to make a strip. If it is blocked, missing or busy,
   the booth says what to do about it.
 - Everything runs locally in the browser. Photos are not sent anywhere unless you
@@ -94,11 +102,11 @@ run the full pass, and each filtered cut is cached.
 A painterly Christmas evening in Paris: blue-grey snow and dusk, warm amber light
 in the windows and the lamps, cream type and cranberry red.
 
-- **The painting**: one backdrop image (`assets/backdrop.js`) fills the screen,
-  fixed behind everything. On phones it covers the screen with the calm centre
-  (about 30% to 72% of the height) under the camera; on wide screens the whole
-  painting is shown at full height over a blurred copy of itself. Apart from the
-  snow, the page adds no scenery.
+- **The painting**: one backdrop image (`assets/backdrop.js`) covers the screen edge
+  to edge, fixed behind everything, on phones and desktops alike (no side bars and
+  no blurred fill). It is positioned at 35% of its height, so the calm centre
+  (about 30% to 72% of the height) stays under the camera; on wide screens its top
+  and bottom are cropped. Apart from the snow, the page adds no scenery.
 - **The booth**: a dark walnut cafe frame of wood planks, with brass corner brackets,
   a cranberry scalloped awning across the top and warm fairy lights along the inner
   edge of the wood. The banner under it is a walnut plank with brass trim. The
