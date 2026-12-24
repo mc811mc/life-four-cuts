@@ -2,59 +2,71 @@
 
 An online photo booth for a Christmas evening in Paris, after a winter painting: a
 snowy street at dusk, lit cafés, garland with lights, the Eiffel Tower faint in the
-sky and a Christmas tree on the right. Open the page on your phone, follow the pose
-phrase under the camera, then pick a filter, a background and a frame, and save or
-share the finished strip. In English and Korean.
+sky and a Christmas tree on the right. Open the page on your phone, press **Shoot**
+(촬영), follow the pose phrase under the camera, then pick a filter and a background,
+and save or share the finished strip. In Korean (default) and English.
 
 ## How the page works
 
 1. **Header**: the name in gold serif over the top of the painting, with the
    language toggle (EN | 한국어) on a dark-glass pill beside it.
-2. **Booth**: the live camera in the calm centre of the painting, inside a
-   champagne-gilt frame with a cream mat. The closed stage shows the **Shoot**
-   (촬영) button in the middle, between two cranberry velvet curtains. Under the
-   camera, the pose phrase sits as plain text on a small glass pill. One light per
-   cut lights up on the sill. While shooting, **Cancel** is pinned to the bottom of
-   the screen.
-3. **Your strip**: appears once the four photos are taken. It replaces the booth,
-   so the page cannot scroll back up to it. Below the strip, in order: the filter,
-   the background, the frame, **Retake photos**, and the save buttons at the very
-   bottom.
+2. **Booth**: a dark walnut cafe frame with a cranberry awning, brass corners and
+   fairy lights, around the live camera. The closed stage is hidden behind red velvet
+   curtains, with the **Shoot** (촬영) button in the middle of them. Pressing it slides
+   the curtains open to the sides, and then the camera and the 3-second timer start.
+   Under the frame, a walnut banner has one brass light per cut, and the pose phrase
+   sits under it on a small glass pill. While shooting, **Cancel** is pinned to the
+   bottom of the screen (beside the camera on short screens) and closes the curtains again.
+3. **Your strip**: appears once the four photos are taken. It replaces the booth, so
+   the page cannot scroll back up to it. Below the strip, in order: the filter, the
+   background, **Retake photos** (centred), and the save buttons at the very bottom
+   (centred). Retake brings the booth back with closed curtains; it does not start
+   the shoot until you press **Shoot** again.
+
+While the booth is on screen the page fits the screen and does not move or drag.
+The result page scrolls as usual.
 
 ## Features
 
 - **4 cuts**, always. They are stacked in a single column with the date, a
-  "Merry Christmas" line and a small PHOTORIA wordmark in the footer.
+  "Merry Christmas" line and a small PHOTORIA wordmark in the footer, between a
+  double rule of small lights (the marquee frame).
 - **3-second countdown** per shot, fixed like an offline booth. Press **Shoot**
-  (촬영) to start; Cancel stops a shoot in progress. The progress lights on the
-  sill show how far the shoot has got, and no status text is shown while shooting.
-- **Pose phrases**: 32 short poses, quoted under the camera only. Every shoot gets
-  a new random set of four without repeats.
-- **English and Korean**: switch with "EN | 한국어" in the header, at any time and
-  without losing your photos. The first visit follows the browser language; after
-  that the booth remembers your choice.
+  (촬영) to start; Cancel stops a shoot in progress. The brass lights show how far
+  the shoot has got, and no status text is shown while shooting.
+- **Pose phrases**: 16 short poses, quoted under the camera only, in Korean and
+  English: 꽃받침 / Cup your cheeks, 브이 / Peace sign, 윙크 / Wink, 손 하트 / Heart
+  hands, 볼 하트 / Cheek heart, 메롱 / Tongue out, 뽀뽀 입술 / Kissy face, 쌍따봉 /
+  Two thumbs up, 웃긴 표정 / Silly face, 놀란 표정 / Surprised, 크게 웃기 / Big laugh,
+  토끼 귀 / Bunny ears, 고양이 발 / Cat paws, 손가락 하트 / Finger heart, 양쪽 브이 /
+  Double peace, 까꿍 / Peek-a-boo. Every shoot gets a new random set of four, with
+  no repeats.
+- **Korean and English**: Korean on the first visit, whatever the browser language.
+  Switch with "EN | 한국어" in the header, at any time and without losing your photos.
+  The booth remembers your choice.
 - **Christmas only**: one look, the painted Paris street behind the booth.
-- **Frames**: three gilt frames: Facade Arch, Garland and Marquee Lights. Each one is
-  drawn as ornament on top of the chosen background.
 - **Backgrounds**, exactly five: Evergreen (에버그린), Cranberry (크랜베리), Cream
   (크림), Champagne Gold (샴페인 골드) and Midnight Navy (미드나이트 네이비, the
-  default). Type, rules and lights adapt to light and dark paper.
+  default). Type and lights adapt to light and dark paper.
 - **Filters**, chosen after shooting, exactly four: **Normal** (일반), **Fujifilm**
-  (후지 필름), **B/W** and **Painting** (그림 스타일). See the Fujifilm recipe below.
-  The strip and the saved photos use the full pixel pass; the live camera preview
-  uses CSS filters as an approximation, so it matches the spirit of each look but
-  not every pixel. Each filtered cut is computed once and cached.
+  (후지 필름), **B/W** and **Pixelated** (픽셀). See the Fujifilm recipe below.
+  - **Pixelated** is a mosaic: the picture is drawn as 84 square blocks across, so
+    each block is about 11 px on the strip and about 14 px on a saved photo. The
+    live preview draws the same mosaic from the camera, frame by frame, on a canvas
+    over the video.
+  - The strip and the saved photos use the full pixel pass; the other live previews
+    use CSS filters as an approximation. Each filtered cut is computed once and cached.
 - **Save**: share the strip through the device share sheet, save the strip as a PNG,
   or save the four cuts as separate PNG files. Where sharing isn't supported, the
   strip is downloaded, or a link to the booth is copied (no photos).
-- **Retake photos**: shoots all four cuts again. The current strip stays until the
-  new one is finished, and if you cancel, it stays.
+- **Retake photos**: brings the booth back with closed curtains. The current strip
+  stays until a new one is finished; if you cancel, the booth stays on screen.
 - The camera is the only way to make a strip. If it is blocked, missing or busy,
   the booth says what to do about it.
 - Everything runs locally in the browser. Photos are not sent anywhere unless you
   share them.
 - A few sparkles drift over the snow, and stay still when the device asks for
-  reduced motion.
+  reduced motion. The curtains open at once when the device asks for reduced motion.
 
 ## Fujifilm
 
@@ -83,36 +95,32 @@ in the windows and the lamps, cream type and cranberry red.
   (about 30% to 72% of the height) under the camera; on wide screens the whole
   painting is shown at full height over a blurred copy of itself. The page adds no
   SVG or CSS scenery.
-- **The booth**: a champagne-gilt painting frame with a cream mat, around the
-  camera. Its sill is cranberry velvet with gilt edges. The closed stage is a painted
-  blue-grey night with a lamp glow and cranberry velvet curtains on each side.
+- **The booth**: a dark walnut cafe frame of wood planks, with brass corner brackets,
+  a cranberry scalloped awning across the top and warm fairy lights along the inner
+  edge of the wood. The banner under it is a walnut plank with brass trim. The
+  closed stage is a painted blue-grey night, with red velvet curtains over it.
 - **Layout**: the header is transparent over the top of the painting. The pose
-  phrase is plain text on a glass pill beneath the camera. The status line under the
-  booth is empty when idle (no "Ready"). The result panel is dark blue-grey glass
-  with gold edges.
-- **Palette**: deep blue-grey night, champagne gold and warm amber for hairlines and
-  type accents, cream text, and a cranberry-red primary button.
+  phrase is plain text on a glass pill beneath the banner. The status line under the
+  booth is empty when idle. The result panel is dark blue-grey glass with gold edges.
+- **Palette**: deep blue-grey night, walnut brown and brass, cranberry red for the
+  awning, the curtains and the primary button, and cream text.
 - **Type**: a single serif for the name, the phrases and the titles (Georgia,
   then the Myeongjo faces for Korean). Labels are tiny uppercase system sans.
   Every text over the picture has a shadow or a glass backing.
-- **Motion**: sparkles drift on opacity only, the result dims the painting a
-  little, and everything stops with `prefers-reduced-motion`.
+- **Motion**: sparkles and fairy lights twinkle on opacity only, the curtains slide
+  in about 0.6 s, the result dims the painting a little, and everything stops with
+  `prefers-reduced-motion`.
 
 **Backdrop credit**: the painterly Paris Christmas backdrop is AI-generated for
 Photoria, in the nostalgic winter-Paris painting style of Michel Delacroix. It is
 embedded as a JPEG data URI in `assets/backdrop.js`, which the page loads before
 `app.js`.
 
-## Frames
+## Strip marquee
 
-| Frame          | Ornament                                                    |
-| -------------- | ----------------------------------------------------------- |
-| Facade Arch    | Pilaster rules, arched photo windows, a row of small windows |
-| Garland        | One evergreen swag with warm lights and a star              |
-| Marquee Lights | A double hairline with small lights around the edge         |
-
-The first frame is the default. The frame picker shows a miniature of each one;
-the frames are drawn on `<canvas>` in `app.js`.
+The strip has one ornament: the marquee frame, a fine double rule around the paper
+with small lights set on it. Every photo has a gold double line. The paper is one of
+the five backgrounds.
 
 ## Run it
 

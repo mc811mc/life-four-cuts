@@ -14,6 +14,7 @@ const CONFIG = {
   shotWidth: 1200, // each stored cut, 4:3
   shotHeight: 900,
   developMs: 1500, // same length as the develop animation in styles.css
+  curtainMs: 600, // the curtains slide open in this time, as in styles.css
 };
 
 // ---- Languages ----
@@ -22,8 +23,8 @@ const LANGUAGES = ["en", "ko"];
 const LANGUAGE_KEY = "photoria-language"; // localStorage
 
 // Every text in the interface: [English, Korean]. index.html refers to these
-// keys in its data-i18n attributes; names of frames, filters and backgrounds
-// are looked up as "frame.<id>", "filter.<id>" and "background.<id>".
+// keys in its data-i18n attributes; names of filters and backgrounds are looked
+// up as "filter.<id>" and "background.<id>".
 const STRINGS = {
   description: ["Online photo booth with 4 cuts.", "4컷 온라인 포토부스."],
 
@@ -34,7 +35,7 @@ const STRINGS = {
   booth: ["Photo booth", "포토부스"],
   start: ["Shoot", "촬영"],
   cancel: ["Cancel", "취소"],
-  progress: ["{done} of {total} cuts done", "{total}컷 중 {done}컷 완료"],
+  progress: ["{done} of {total} cuts taken", "{total}컷 중 {done}컷 촬영"],
   progressTaking: ["Taking cut {cut} of {total}", "{total}컷 중 {cut}번째 컷 촬영 중"],
 
   // Result
@@ -50,7 +51,6 @@ const STRINGS = {
   ],
   saveImage: ["Save image", "이미지 저장"],
   copyLink: ["Copy booth link", "링크 복사"],
-  frame: ["Frame", "프레임"],
   filter: ["Filter", "필터"],
   background: ["Background", "배경"],
   retakePhotos: ["Retake photos", "사진 다시 찍기"],
@@ -58,16 +58,15 @@ const STRINGS = {
 
   // Status messages
   startingCamera: ["Allow the camera if asked", "카메라를 허용해 주세요"],
-  done: ["Done", "완료"],
   shootCancelled: ["Cancelled", "취소됨"],
   shootStopped: ["Stopped", "중단됨"],
   shootHidden: ["Stopped because you left the page.", "페이지를 벗어나 중단됐어요."],
   preparing: ["Preparing photos…", "사진 준비 중…"],
-  tapAgain: ["Photos ready. Tap again.", "사진 준비 완료. 다시 눌러 주세요."],
-  stripDownloaded: ["Strip saved", "사진 저장 완료"],
-  photosDownloaded: ["{count} photos saved", "사진 {count}장 저장 완료"],
+  tapAgain: ["Photos ready. Tap again.", "사진이 준비됐어요. 다시 눌러 주세요."],
+  stripDownloaded: ["Strip saved", "사진을 저장했어요"],
+  photosDownloaded: ["{count} photos saved", "사진 {count}장을 저장했어요"],
   shareUnavailable: ["Sharing isn’t available here.", "여기서는 공유할 수 없어요."],
-  linkCopied: ["Link copied", "링크 복사 완료"],
+  linkCopied: ["Link copied", "링크를 복사했어요"],
   copyThisLink: ["Copy this link: {link}", "이 링크를 복사하세요: {link}"],
 
   // Errors
@@ -83,17 +82,13 @@ const STRINGS = {
   cameraFroze: ["The camera froze. Try again.", "카메라가 멈췄어요. 다시 시도해 주세요."],
   cameraDisconnected: ["The camera disconnected.", "카메라 연결이 끊겼어요."],
   shootFailed: ["Shooting failed. Try again.", "촬영하지 못했어요. 다시 시도해 주세요."],
-  renderFailed: ["The strip couldn’t be drawn. Close other tabs, then pick a frame again.", "사진을 만들지 못했어요. 다른 탭을 닫고 프레임을 다시 골라 주세요."],
+  renderFailed: ["The strip couldn’t be drawn. Close other tabs, then try again.", "사진을 만들지 못했어요. 다른 탭을 닫고 다시 시도해 주세요."],
   actionFailed: ["That didn’t work. Try again.", "실패했어요. 다시 시도해 주세요."],
-
-  "frame.facadearch": ["Facade Arch", "파사드 아치"],
-  "frame.garland": ["Garland", "갈런드"],
-  "frame.marquee": ["Marquee Lights", "전구 장식"],
 
   "filter.natural": ["Normal", "일반"],
   "filter.fuji": ["Fujifilm", "후지 필름"],
   "filter.mono": ["B/W", "B/W"],
-  "filter.paint": ["Painting", "그림 스타일"],
+  "filter.pixel": ["Pixelated", "픽셀"],
 
   "background.evergreen": ["Evergreen", "에버그린"],
   "background.cranberry": ["Cranberry", "크랜베리"],
@@ -102,55 +97,40 @@ const STRINGS = {
   "background.midnight": ["Midnight Navy", "미드나이트 네이비"],
 };
 
-// The pose phrases: [English, Korean]
+// The pose phrases: [English, Korean]. Sixteen to choose from, four per shoot.
 const POSES = [
   ["Cup your cheeks", "꽃받침"],
   ["Peace sign", "브이"],
   ["Wink", "윙크"],
   ["Heart hands", "손 하트"],
+  ["Cheek heart", "볼 하트"],
   ["Tongue out", "메롱"],
   ["Kissy face", "뽀뽀 입술"],
   ["Two thumbs up", "쌍따봉"],
   ["Silly face", "웃긴 표정"],
-  ["Cheek heart", "볼 하트"],
-  ["Heart overhead", "머리 위 하트"],
+  ["Surprised", "놀란 표정"],
+  ["Big laugh", "크게 웃기"],
+  ["Bunny ears", "토끼 귀"],
+  ["Cat paws", "고양이 발"],
   ["Finger heart", "손가락 하트"],
   ["Double peace", "양쪽 브이"],
   ["Peek-a-boo", "까꿍"],
-  ["Poke your cheek", "볼 찌르기"],
-  ["Chin on hand", "턱 괴기"],
-  ["Tilt your head", "고개 기울이기"],
-  ["Surprised", "놀란 표정"],
-  ["Sleepy", "졸린 표정"],
-  ["Fake angry", "화난 척"],
-  ["Deadpan", "무표정"],
-  ["Big laugh", "크게 웃기"],
-  ["Hand over mouth", "입 가리기"],
-  ["Shrug", "어깨 으쓱"],
-  ["Arms crossed", "팔짱"],
-  ["Wave", "손 흔들기"],
-  ["Clap", "박수"],
-  ["Fist pump", "주먹 불끈"],
-  ["Finger guns", "손가락 총"],
-  ["Call me", "전화 받는 척"],
-  ["Finger glasses", "손가락 안경"],
-  ["Bunny ears", "토끼 귀"],
-  ["Cat paws", "고양이 발"],
 ];
 
 function t(key, params = {}) {
   return STRINGS[key][LANGUAGES.indexOf(state.language)].replace(/\{(\w+)\}/g, (_, name) => params[name]);
 }
 
+// Korean unless the visitor has chosen English; the browser language is ignored.
 // localStorage throws where the browser blocks site data.
 function detectLanguage() {
   try {
     const saved = localStorage.getItem(LANGUAGE_KEY);
     if (LANGUAGES.includes(saved)) return saved;
   } catch {
-    // fall through to the browser language
+    // the choice then lasts until the page is closed
   }
-  return /^ko\b/i.test(navigator.language || "") ? "ko" : "en";
+  return "ko";
 }
 
 // ---- Strip geometry and type ----
@@ -160,7 +140,7 @@ const STRIP = { margin: 66, gap: 24, cellW: 948, cellH: 711, footer: 240 };
 
 // Footer text centres, measured down from the end of the last cut. They leave
 // room for lights along the bottom edge.
-const FOOTER_ROWS = { mark: 54, caption: 106, date: 150, wordmark: 186 };
+const FOOTER_ROWS = { caption: 106, date: 150, wordmark: 186 };
 
 const WORDMARK = "PHOTORIA";
 
@@ -189,18 +169,6 @@ function fillCircle(ctx, x, y, r, color) {
   ctx.fill();
 }
 
-function drawStar(ctx, x, y, r, color) {
-  ctx.fillStyle = color;
-  ctx.beginPath();
-  for (let i = 0; i < 10; i++) {
-    const radius = i % 2 ? r * 0.4 : r;
-    const angle = (Math.PI * i) / 5 - Math.PI / 2;
-    ctx.lineTo(x + Math.cos(angle) * radius, y + Math.sin(angle) * radius);
-  }
-  ctx.closePath();
-  ctx.fill();
-}
-
 // weight may include a style, as in "italic 400"
 function drawText(ctx, text, x, y, size, color, maxWidth, weight, family) {
   ctx.textAlign = "center";
@@ -212,30 +180,10 @@ function drawText(ctx, text, x, y, size, color, maxWidth, weight, family) {
   ctx.fillText(text, x, y);
 }
 
-// The outline of a picture, grown by `outset`. rise is the height of the arch
-// at its top; 0 makes a rectangle.
-function tracePicture(ctx, { x, y, w, h }, rise, outset = 0) {
-  const left = x - outset;
-  const right = x + w + outset;
-  const top = y - outset;
-  const bottom = y + h + outset;
+// The outline of a picture, grown by `outset`
+function tracePicture(ctx, { x, y, w, h }, outset = 0) {
   ctx.beginPath();
-  ctx.moveTo(left, bottom);
-  if (rise) {
-    // Half an ellipse, as two Bézier curves
-    const middle = (left + right) / 2;
-    const shoulder = y + rise;
-    const bendX = ((right - left) / 2) * 0.448;
-    const bendY = (shoulder - top) * 0.448;
-    ctx.lineTo(left, shoulder);
-    ctx.bezierCurveTo(left, top + bendY, left + bendX, top, middle, top);
-    ctx.bezierCurveTo(right - bendX, top, right, top + bendY, right, shoulder);
-  } else {
-    ctx.lineTo(left, top);
-    ctx.lineTo(right, top);
-  }
-  ctx.lineTo(right, bottom);
-  ctx.closePath();
+  ctx.rect(x - outset, y - outset, w + outset * 2, h + outset * 2);
 }
 
 // A lit bulb: two soft rings of light and a bright core
@@ -245,129 +193,28 @@ function drawBulb(ctx, x, y, r, ink) {
   fillCircle(ctx, x, y, r, ink.bulb);
 }
 
-// ---- Frame ornaments ----
-// The painters used by FRAMES below. Every photo gets a gold double line; see
-// paintFrame(). L comes from stripLayout().
+// ---- Strip ornaments ----
+// The only ornament on the strip is the marquee frame: a fine double rule around
+// the paper, with small lights set on it. Every photo also gets a gold double
+// line; see paintFrame(). L comes from stripLayout().
 
-const ARCH_RISE = 0.2; // of the picture height
-
-// Hairline rules down each margin, like the pilasters of a grand facade
-function drawColumns(ctx, L, ink) {
-  const top = L.margin;
-  const height = L.footerY - top;
-  ctx.fillStyle = ink.line;
-  for (const center of [L.margin * 0.42, L.width - L.margin * 0.42]) {
-    ctx.fillRect(center - 0.75, top, 1.5, height);
-  }
-}
-
-// A row of small arched windows over the footer text, drawn as hairlines
-function drawWindowMark(ctx, L, ink) {
-  for (let i = -2; i <= 2; i++) {
-    const cell = { x: L.width / 2 + i * 44 - 6, y: L.footerY + FOOTER_ROWS.mark - 10, w: 12, h: 20 };
-    tracePicture(ctx, cell, 4);
-    ctx.strokeStyle = ink.line;
-    ctx.lineWidth = 1.2;
-    ctx.stroke();
-  }
-}
-
-// A fine double rule around the paper, with a few small lights set on it
+// A fine double rule around the paper, with small lights set on it
 function drawLightBorder(ctx, L, ink) {
   const outer = L.margin * 0.12;
   strokeBox(ctx, outer, outer, L.width - outer * 2, L.height - outer * 2, ink.line, 1.5);
   const inset = L.margin * 0.3;
   strokeBox(ctx, inset, inset, L.width - inset * 2, L.height - inset * 2, ink.line, 0.8);
-  const points = [
-    [inset, inset], [L.width - inset, inset], [L.width / 2, inset],
-    [inset, L.height - inset], [L.width - inset, L.height - inset], [L.width / 2, L.height - inset],
-  ];
-  for (const [x, y] of points) drawBulb(ctx, x, y, 2.4, ink);
-}
-
-// Gilt rules: a heavier outer line and a fine inner one, with a small diamond at
-// the middle of each side
-function drawGiltFrame(ctx, L, ink) {
-  const outer = L.margin * 0.12;
-  strokeBox(ctx, outer, outer, L.width - outer * 2, L.height - outer * 2, ink.line, 2.2);
-  const inset = L.margin * 0.3;
-  strokeBox(ctx, inset, inset, L.width - inset * 2, L.height - inset * 2, ink.line, 0.9);
-  const mids = [
-    [L.width / 2, outer], [L.width / 2, L.height - outer],
-    [outer, L.height / 2], [L.width - outer, L.height / 2],
-  ];
-  for (const [x, y] of mids) {
-    ctx.save();
-    ctx.translate(x, y);
-    ctx.rotate(Math.PI / 4);
-    ctx.fillStyle = ink.line;
-    ctx.fillRect(-5, -5, 10, 10);
-    ctx.restore();
+  // Space bulbs evenly along each edge, sharing the four corners.
+  for (const [length, vertical] of [[L.width, false], [L.height, true]]) {
+    const span = length - 2 * inset;
+    const count = Math.round(span / 56);
+    for (let i = vertical ? 1 : 0; i <= count - (vertical ? 1 : 0); i++) {
+      const pos = inset + span * i / count;
+      for (const edge of [inset, (vertical ? L.width : L.height) - inset]) {
+        drawBulb(ctx, vertical ? edge : pos, vertical ? pos : edge, 5, ink);
+      }
+    }
   }
-}
-
-// A bracket with a curl at each end and a small ring at each corner of the rules
-function drawCornerScrolls(ctx, L, ink) {
-  const inset = L.margin * 0.3;
-  const size = L.margin * 0.46;
-  const corners = [
-    [inset, inset, 1, 1], [L.width - inset, inset, -1, 1],
-    [inset, L.height - inset, 1, -1], [L.width - inset, L.height - inset, -1, -1],
-  ];
-  ctx.strokeStyle = ink.line;
-  ctx.lineWidth = 1.6;
-  for (const [x, y, sx, sy] of corners) {
-    ctx.beginPath();
-    ctx.moveTo(x + sx * size, y);
-    ctx.quadraticCurveTo(x, y, x, y + sy * size);
-    ctx.stroke();
-    fillCircle(ctx, x + sx * size, y, 2.2, ink.line);
-    fillCircle(ctx, x, y + sy * size, 2.2, ink.line);
-    ctx.beginPath();
-    ctx.arc(x + sx * size * 0.3, y + sy * size * 0.3, size * 0.11, 0, Math.PI * 2);
-    ctx.stroke();
-  }
-}
-
-// Greenery is a dark mass with warm lights on it: no outlines, no bows
-const EVERGREEN = { leaves: ["#0b2418", "#1d4a33"], lights: "#ffe6a6" };
-
-// One restrained swag along the top margin
-function drawGarland(ctx, L, ink, { leaves, lights }) {
-  const y0 = 12;
-  const dip = 36;
-  const control = { x: L.width / 2, y: y0 + dip * 2 };
-  const point = (t) => ({
-    x: L.width * t,
-    y: (1 - t) * (1 - t) * y0 + 2 * (1 - t) * t * control.y + t * t * y0,
-  });
-  const drape = () => {
-    ctx.beginPath();
-    ctx.moveTo(0, y0);
-    ctx.quadraticCurveTo(control.x, control.y, L.width, y0);
-  };
-  ctx.lineCap = "round";
-  drape();
-  ctx.strokeStyle = leaves[0];
-  ctx.lineWidth = 16;
-  ctx.stroke();
-  ctx.strokeStyle = leaves[1];
-  ctx.lineWidth = 6;
-  ctx.stroke();
-  ctx.lineCap = "butt";
-  for (let i = 1; i < 12; i++) {
-    const { x, y } = point(i / 12);
-    drawBulb(ctx, x, y, 2, { bulb: lights, halo: ink.halo });
-  }
-}
-
-// A star between two fine rules
-function drawStarMark(ctx, L, ink) {
-  const x = L.width / 2;
-  const y = L.footerY + FOOTER_ROWS.mark;
-  drawStar(ctx, x, y, 9, ink.line);
-  ctx.fillRect(x - 120, y - 0.6, 84, 1.2);
-  ctx.fillRect(x + 36, y - 0.6, 84, 1.2);
 }
 
 // The ink for dark or light paper. The background decides which one a strip uses.
@@ -375,37 +222,6 @@ const INKS = {
   dark: { ink: "#f6eedc", sub: "#e4c98e", line: "#d4b273", bulb: "#ffe9b8", halo: "rgba(255, 196, 110, 0.24)" },
   light: { ink: "#2a0b10", sub: "#5e1220", line: "#9c7a3e", bulb: "#d9a94e", halo: "rgba(190, 140, 60, 0.2)" },
 };
-
-// The three frames are ornaments only; the paper comes from BACKGROUNDS.
-// Each has optionally arch, underlay() and decorate().
-const FRAMES = [
-  {
-    id: "facadearch", arch: true, decorate: drawWindowMark,
-    underlay(ctx, L, ink) {
-      drawColumns(ctx, L, ink);
-      drawGiltFrame(ctx, L, ink);
-      drawCornerScrolls(ctx, L, ink);
-    },
-  },
-  {
-    id: "garland",
-    underlay(ctx, L, ink) {
-      drawGiltFrame(ctx, L, ink);
-      drawCornerScrolls(ctx, L, ink);
-    },
-    decorate(ctx, L, ink) {
-      drawGarland(ctx, L, ink, EVERGREEN);
-      drawStarMark(ctx, L, ink);
-    },
-  },
-  {
-    id: "marquee", decorate: drawStarMark,
-    underlay(ctx, L, ink) {
-      drawLightBorder(ctx, L, ink);
-      drawCornerScrolls(ctx, L, ink);
-    },
-  },
-];
 
 // Exactly five papers, all Christmas colours. dark: the paper is dark, so the ink is light.
 const BACKGROUNDS = {
@@ -422,7 +238,10 @@ const BACKGROUNDS = {
 //            filters; the capture uses ctx.filter, or the pixel fallback.
 //   soften   (optional) shrink factor: the picture is shrunk by it and drawn
 //            back up, which blurs the detail before the other steps.
-//   pixels   (optional) a pass over the captured pixels, see fujiPixels and paintPixels.
+//   pixelate (optional) number of square blocks across the picture: it is shrunk
+//            to that grid and drawn back up without smoothing, so each block is
+//            one flat colour.
+//   pixels   (optional) a pass over the captured pixels, see fujiPixels.
 // Filtered cuts are cached per cut and filter (filteredCell), so the pixel passes
 // run once per change, not on every frame.
 const FILTERS = {
@@ -431,11 +250,8 @@ const FILTERS = {
   // Color Chrome strong, a warm red shift, clarity -2 and weak fine grain.
   fuji: { ops: [["contrast", 0.9], ["brightness", 1.04], ["saturate", 1.06], ["sepia", 0.06]], soften: 1.15, pixels: fujiPixels },
   mono: { ops: [["saturate", 0], ["contrast", 1.12], ["brightness", 1.04]] },
-  paint: {
-    ops: [["saturate", 1.4], ["contrast", 1.06], ["sepia", 0.22], ["brightness", 1.02]],
-    soften: 5,
-    pixels: paintPixels,
-  },
+  // 84 blocks across: about 11 px on the strip's 948 px cut, about 14 px on a saved photo.
+  pixel: { ops: [], pixelate: 84 },
 };
 
 const filterCss = (filter) => filter.ops.map(([name, k]) => `${name}(${k})`).join(" ") || "none";
@@ -459,30 +275,6 @@ function fujiPixels(data) {
       const v = data[i + c];
       data[i + c] = toned + (v - lum) * FUJI_CHROMA[c] + FUJI_SHIFT[c] * warm + grain;
     }
-  }
-}
-
-// Painting: colours reduced to six steps per channel (blended 75% with the
-// original so it stays soft), a warm amber cast and a gentle vignette. The
-// softening comes from FILTERS.paint.soften in renderFiltered().
-function paintPixels(data, width, height) {
-  const step = 255 / 5;
-  const cx = (width - 1) / 2;
-  const cy = (height - 1) / 2;
-  const far = cx * cx + cy * cy || 1; // squared distance from centre to a corner
-  for (let p = 0, i = 0; i < data.length; p++, i += 4) {
-    const x = p % width;
-    const y = (p - x) / width;
-    const edge = ((x - cx) ** 2 + (y - cy) ** 2) / far; // 0 at the centre, 1 at a corner
-    const vignette = 1 - 0.3 * edge;
-    for (let c = 0; c < 3; c++) {
-      const v = data[i + c];
-      const posterized = Math.round(v / step) * step;
-      data[i + c] = (v * 0.25 + posterized * 0.75) * vignette;
-    }
-    data[i] += 10;
-    data[i + 1] += 4;
-    data[i + 2] -= 12;
   }
 }
 
@@ -568,12 +360,22 @@ function renderFiltered(shot, filterId, width, height) {
     ctx.imageSmoothingQuality = "high";
     let source = shot;
     if (filter.soften) {
-      // Shrink and let the picture grow back: the detail goes soft, as in a painting.
+      // Shrink and let the picture grow back: the detail goes soft.
       small = makeCanvas(Math.max(1, Math.round(width / filter.soften)), Math.max(1, Math.round(height / filter.soften)));
       const smallCtx = context2d(small);
       smallCtx.imageSmoothingQuality = "high";
       smallCtx.drawImage(shot, 0, 0, small.width, small.height);
       source = small;
+    } else if (filter.pixelate) {
+      // Average each block on the way down, then draw it back up with no smoothing
+      const cols = filter.pixelate;
+      const rows = Math.max(1, Math.round((height * cols) / width));
+      small = makeCanvas(cols, rows);
+      const smallCtx = context2d(small);
+      smallCtx.imageSmoothingQuality = "high";
+      smallCtx.drawImage(shot, 0, 0, cols, rows);
+      source = small;
+      ctx.imageSmoothingEnabled = false;
     }
     const native = filter.ops.length > 0 && supportsCanvasFilter();
     if (native) ctx.filter = filterCss(filter);
@@ -621,8 +423,7 @@ function releaseShot(shot) {
 
 // ---- Strip compositing ----
 
-// One stacked column of cuts. cuts is CONFIG.cuts, except for the two-cut frame
-// picker miniatures.
+// One stacked column of cuts
 function stripLayout(cuts = CONFIG.cuts) {
   const { margin, gap, cellW, cellH, footer } = STRIP;
   const footerY = margin + cuts * cellH + (cuts - 1) * gap;
@@ -636,39 +437,31 @@ function stripLayout(cuts = CONFIG.cuts) {
 }
 
 // Everything on a strip except the pictures. paintCell(cell, i) adds those,
-// clipped to the shape of the frame. caption: the text under the photos, or "" for none.
-function paintFrame(ctx, L, { frameIndex, backgroundId, caption, date }, paintCell) {
-  const style = FRAMES[frameIndex];
+// clipped to the photo rectangles. caption: the text under the photos, or "" for none.
+function paintFrame(ctx, L, { backgroundId, caption, date }, paintCell) {
   const background = BACKGROUNDS[backgroundId];
   const ink = INKS[background.dark ? "dark" : "light"];
 
   ctx.fillStyle = background.color;
   ctx.fillRect(0, 0, L.width, L.height);
-  if (style.underlay) {
-    ctx.save();
-    style.underlay(ctx, L, ink);
-    ctx.restore();
-  }
+  ctx.save();
+  drawLightBorder(ctx, L, ink);
+  ctx.restore();
 
   L.cells.forEach((cell, i) => {
-    const rise = style.arch ? cell.h * ARCH_RISE : 0;
     ctx.save();
-    tracePicture(ctx, cell, rise);
+    tracePicture(ctx, cell);
     ctx.clip();
     paintCell(cell, i);
     ctx.restore();
     ctx.strokeStyle = ink.line;
     ctx.lineWidth = 2;
-    tracePicture(ctx, cell, rise);
+    tracePicture(ctx, cell);
     ctx.stroke();
     ctx.lineWidth = 1;
-    tracePicture(ctx, cell, rise, 6);
+    tracePicture(ctx, cell, 6);
     ctx.stroke();
   });
-
-  ctx.save();
-  style.decorate(ctx, L, ink, date);
-  ctx.restore();
 
   const cx = L.width / 2;
   const maxWidth = L.width - L.margin * 4;
@@ -677,7 +470,7 @@ function paintFrame(ctx, L, { frameIndex, backgroundId, caption, date }, paintCe
   drawText(ctx, WORDMARK, cx, L.footerY + FOOTER_ROWS.wordmark, 24, ink.ink, maxWidth, 700, SERIF);
 }
 
-// look: the frame, background, caption and date for paintFrame().
+// look: the background, caption and date for paintFrame().
 function drawStrip(canvas, { shots, filterId, ...look }) {
   const L = stripLayout();
   canvas.width = L.width; // also clears and resets the context
@@ -686,25 +479,6 @@ function drawStrip(canvas, { shots, filterId, ...look }) {
   ctx.imageSmoothingQuality = "high";
   paintFrame(ctx, L, look, ({ x, y, w, h }, i) => {
     ctx.drawImage(filteredCell(shots[i], filterId), x, y, w, h);
-  });
-}
-
-// A two-cut miniature with blank pictures and no caption, for the frame picker
-function drawFramePreview(canvas, look) {
-  const scale = 0.2;
-  const L = stripLayout(2);
-  canvas.width = L.width * scale;
-  canvas.height = L.height * scale;
-  const ctx = context2d(canvas);
-  ctx.scale(scale, scale);
-  paintFrame(ctx, L, { ...look, caption: "" }, ({ x, y, w, h }) => {
-    ctx.fillStyle = "#c9c4ba";
-    ctx.fillRect(x, y, w, h);
-    // A simple head and shoulders
-    fillCircle(ctx, x + w / 2, y + h * 0.42, h * 0.17, "#ece8df");
-    ctx.beginPath();
-    ctx.arc(x + w / 2, y + h, h * 0.34, Math.PI, 0);
-    ctx.fill();
   });
 }
 
@@ -722,10 +496,10 @@ const el = {
   langEn: $("langEn"),
   langKo: $("langKo"),
   booth: $("booth"),
-  boothFrame: $("boothFrame"),
   posePhrase: $("posePhrase"),
   stage: $("stage"),
   camera: $("camera"),
+  pixelPreview: $("pixelPreview"),
   stagePlaceholder: $("stagePlaceholder"),
   countdown: $("countdown"),
   flash: $("flash"),
@@ -745,7 +519,6 @@ const el = {
   fallbackDownloadButton: $("fallbackDownloadButton"),
   copyLinkButton: $("copyLinkButton"),
   resultStatus: $("resultStatus"),
-  framePicker: $("framePicker"),
   resultFilterPicker: $("resultFilterPicker"),
   resultBackgroundPicker: $("resultBackgroundPicker"),
 };
@@ -754,7 +527,7 @@ const state = {
   language: detectLanguage(),
   status: { key: "", params: {}, tone: "info" }, // see setStatus()
   progress: { done: 0, current: -1 }, // see setProgress()
-  frame: 0, // index into FRAMES
+  onBooth: true, // the booth is on screen; false once the result replaces it
   background: CONFIG.defaultBackground,
   filter: CONFIG.defaultFilter,
   poses: [], // indices into POSES for the next strip, one per cut
@@ -845,53 +618,8 @@ function createPicker(container, options, current, onSelect) {
 
 const syncPickers = () => pickers.forEach((picker) => picker.sync());
 
-let framePreviews = []; // the canvas and name on each chip
-
-function labelFrames() {
-  FRAMES.forEach(({ id }, i) => {
-    framePreviews[i].name.textContent = t(`frame.${id}`);
-  });
-}
-
-// Shows the three frames, on the chosen background
-function renderFramePicker() {
-  labelFrames();
-  if (!state.shots.length) return; // not on screen yet
-  framePreviews.forEach(({ canvas }, i) => {
-    try {
-      drawFramePreview(canvas, {
-        frameIndex: i,
-        backgroundId: state.background,
-        date: state.shotDate,
-      });
-    } catch (error) {
-      console.error(error); // the named chip still works without its picture
-    }
-  });
-}
-
-function createFramePicker() {
-  createPicker(el.framePicker, FRAMES.map((_, i) => ({ value: i })), () => state.frame, applyFrame);
-  framePreviews = Array.from(el.framePicker.children, (chip) => {
-    const canvas = document.createElement("canvas");
-    canvas.setAttribute("aria-hidden", "true");
-    const name = document.createElement("span");
-    chip.className = "frame-chip";
-    chip.append(canvas, name);
-    return { canvas, name };
-  });
-}
-
-function applyFrame(index) {
-  state.frame = index;
-  renderFramePicker();
-  syncPickers();
-  renderStrip();
-}
-
 function applyBackground(backgroundId) {
   state.background = backgroundId;
-  renderFramePicker();
   syncPickers();
   renderStrip();
 }
@@ -901,6 +629,7 @@ function applyFilter(filterId) {
   const filter = FILTERS[filterId];
   el.camera.style.filter = filterCss(filter);
   syncPickers();
+  syncPixelPreview();
   renderStrip();
 }
 
@@ -930,7 +659,6 @@ function applyLanguage() {
   el.shareButton.textContent = t("share");
 
   pickers.forEach((picker) => picker.relabel());
-  labelFrames();
   labelStrip();
   renderProgress();
   renderStatus();
@@ -950,8 +678,8 @@ function shuffled(items) {
   return result;
 }
 
-// Random poses without repeats, and none of the excluded ones. There are 32, so
-// up to 8 always remain after excluding a whole strip.
+// Random poses without repeats, and none of the excluded ones. There are 16, so
+// 12 always remain after excluding a whole strip.
 function pickPoses(count, exclude = []) {
   return shuffled(POSES.map((_, i) => i).filter((i) => !exclude.includes(i))).slice(0, count);
 }
@@ -972,7 +700,7 @@ function setProgress(done, current = -1) {
   renderProgress();
 }
 
-// One bulb per cut, lit once the cut is done
+// One brass light per cut, lit once the cut is taken
 function renderProgress() {
   const { done, current } = state.progress;
   const total = CONFIG.cuts;
@@ -982,7 +710,7 @@ function renderProgress() {
       const dot = document.createElement("span");
       dot.className = "dot";
       if (i === current) dot.classList.add("current");
-      else if (i < done) dot.classList.add("done");
+      else if (i < done) dot.classList.add("lit");
       return dot;
     })
   );
@@ -990,25 +718,83 @@ function renderProgress() {
   el.progressDots.setAttribute("aria-label", t(cut > 0 ? "progressTaking" : "progress", { total, done, cut }));
 }
 
-// The booth shows while shooting, and until the first strip exists. After that the
-// result replaces it: the page cannot scroll back up to the booth.
+// The booth shows until a shoot finishes; the result then replaces it, and the
+// page cannot scroll back up to the booth. Retake brings the booth back with the
+// curtains closed. While the booth is on screen the page fits the screen and
+// does not move (html.on-booth in styles.css).
 function syncControls() {
   const shooting = Boolean(state.run);
-  const showResult = state.shots.length > 0 && !shooting;
+  const showResult = !shooting && !state.onBooth && state.shots.length > 0;
 
   el.booth.hidden = showResult;
   el.resultSection.hidden = !showResult;
   el.startButton.hidden = shooting;
   el.cancelButton.hidden = !shooting;
   el.retakeButton.disabled = shooting;
+  document.documentElement.classList.toggle("on-booth", !showResult);
 
   el.stage.classList.toggle("is-live", shooting);
   el.stagePlaceholder.hidden = Boolean(state.run?.cameraReady);
   updateGuide();
+  syncPixelPreview();
   if (!shooting) {
     el.countdown.hidden = true;
-    setProgress(state.shots.length);
+    setProgress(0); // an idle booth has no lights lit
   }
+}
+
+// ---- Live pixel preview ----
+// The camera is drawn as the same mosaic as the strip, frame by frame, on a canvas
+// over the video. Other filters are CSS on the video itself.
+
+let pixelSource = null; // small canvas: the camera at block size
+let pixelFrame = 0; // requestAnimationFrame id, 0 when stopped
+
+const pixelPreviewWanted = () =>
+  state.filter === "pixel" && Boolean(state.run && state.run.cameraReady && !state.run.signal.aborted);
+
+function paintPixelPreview() {
+  const video = el.camera;
+  const { videoWidth: vw, videoHeight: vh } = video;
+  if (!vw || !vh) return;
+  const cols = FILTERS.pixel.pixelate;
+  const rows = Math.round((cols * 3) / 4);
+  pixelSource = pixelSource || makeCanvas(cols, rows);
+  // Centre-crop to 4:3 and mirror, as cropToShot() does for the photos
+  const scale = Math.min(vw / 4, vh / 3);
+  const sw = 4 * scale;
+  const sh = 3 * scale;
+  const small = context2d(pixelSource);
+  small.setTransform(1, 0, 0, 1, 0, 0);
+  small.translate(cols, 0);
+  small.scale(-1, 1);
+  small.imageSmoothingQuality = "high";
+  small.drawImage(video, (vw - sw) / 2, (vh - sh) / 2, sw, sh, 0, 0, cols, rows);
+  const out = context2d(el.pixelPreview);
+  out.imageSmoothingEnabled = false;
+  out.drawImage(pixelSource, 0, 0, el.pixelPreview.width, el.pixelPreview.height);
+}
+
+function pixelPreviewLoop() {
+  pixelFrame = 0;
+  if (!pixelPreviewWanted()) return;
+  try {
+    paintPixelPreview();
+  } catch (error) {
+    console.error(error);
+  }
+  if (window.requestAnimationFrame) pixelFrame = window.requestAnimationFrame(pixelPreviewLoop);
+}
+
+function syncPixelPreview() {
+  const wanted = pixelPreviewWanted();
+  el.pixelPreview.hidden = !wanted;
+  if (!wanted) {
+    if (pixelFrame && window.cancelAnimationFrame) window.cancelAnimationFrame(pixelFrame);
+    pixelFrame = 0;
+    return;
+  }
+  if (!pixelFrame) pixelPreviewLoop();
 }
 
 // ---- Result ----
@@ -1022,7 +808,6 @@ function paintStrip() {
   try {
     drawStrip(el.stripCanvas, {
       shots: state.shots,
-      frameIndex: state.frame,
       backgroundId: state.background,
       filterId: state.filter,
       caption: CONFIG.caption,
@@ -1078,8 +863,8 @@ function showResult(shots, date) {
   state.shotDate = date;
   releaseUnusedShots(previous);
   el.shareFallback.hidden = true;
+  state.onBooth = false;
   syncControls(); // shows the result, so the strip below develops on screen
-  renderFramePicker();
   renderStrip();
   developStrip();
   el.resultSection.tabIndex = -1;
@@ -1284,16 +1069,21 @@ async function shoot() {
   let failure = null;
 
   state.run = run;
+  state.onBooth = true;
   unlockAudio();
+  // The curtains slide open first; the camera starts once they have moved
+  el.stagePlaceholder.classList.add("is-open");
   syncControls();
+  el.cancelButton.focus({ preventScroll: true });
   setProgress(0);
   setStatus("startingCamera");
-  scrollToElement(el.boothFrame, "start");
 
   try {
+    if (!reducedMotion()) await pause(CONFIG.curtainMs, run.signal);
     await openCamera(run);
     run.cameraReady = true;
     el.stagePlaceholder.hidden = true;
+    syncPixelPreview();
     setStatus(""); // the permission prompt is over
     if (navigator.wakeLock) {
       navigator.wakeLock.request("screen").then(
@@ -1315,16 +1105,17 @@ async function shoot() {
     if (run.stream) stopStream(run.stream);
     if (run.wakeLock) run.wakeLock.release().catch(() => {});
     el.camera.srcObject = null;
+    el.stagePlaceholder.classList.remove("is-open"); // closed again, on every ending
     state.run = null;
   }
 
   if (!failure) {
-    setStatus("done");
     showResult(shots, new Date());
     return;
   }
 
   syncControls();
+  el.startButton.focus({ preventScroll: true }); // Cancel is gone; the booth stays on screen
   if (run.signal.aborted) {
     setStatus(run.message);
   } else if (failure instanceof BoothError) {
@@ -1333,6 +1124,17 @@ async function shoot() {
     console.error(failure);
     setStatus("shootFailed", {}, "error");
   }
+}
+
+// Retake brings the booth back with closed curtains and the Shoot button. It does
+// not start a shoot: the visitor presses Shoot again.
+function retake() {
+  if (state.run) return;
+  state.onBooth = true;
+  setStatus("");
+  syncControls();
+  window.scrollTo?.({ top: 0, behavior: "auto" }); // the booth fits the screen; go back to its top
+  el.startButton.focus({ preventScroll: true });
 }
 
 // ---- Downloads and sharing ----
@@ -1460,7 +1262,7 @@ async function encodePhotos(entry) {
 }
 
 // Cached PNGs of the individual cuts. They depend only on the cuts and the
-// filter, so frame and background changes keep them.
+// filter, so background changes keep them.
 function photoFiles() {
   const { shots, filter, photos } = state;
   if (photos && photos.shots === shots && photos.filter === filter) return photos;
@@ -1534,7 +1336,13 @@ function init() {
   el.langEn.addEventListener("click", () => chooseLanguage("en"));
   el.langKo.addEventListener("click", () => chooseLanguage("ko"));
 
-  createFramePicker();
+  // The booth is fixed on the screen: it cannot be dragged or pulled around
+  el.booth.addEventListener("dragstart", (event) => event.preventDefault());
+  el.booth.addEventListener("touchmove", (event) => event.preventDefault(), { passive: false });
+  const previewBlock = 4; // canvas pixels per mosaic block
+  el.pixelPreview.width = FILTERS.pixel.pixelate * previewBlock;
+  el.pixelPreview.height = Math.round((FILTERS.pixel.pixelate * 3 * previewBlock) / 4);
+
   createPicker(
     el.resultFilterPicker,
     Object.keys(FILTERS).map((id) => ({ value: id, labelKey: `filter.${id}` })),
@@ -1552,7 +1360,7 @@ function init() {
   el.cancelButton.addEventListener("click", () => {
     if (state.run) cancelRun(state.run, "shootCancelled");
   });
-  el.retakeButton.addEventListener("click", () => shoot());
+  el.retakeButton.addEventListener("click", () => retake());
 
   onSaveClick(el.shareButton, shareStrip);
   onSaveClick(el.downloadStripButton, downloadStrip);

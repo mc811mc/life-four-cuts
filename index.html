@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ko">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -25,24 +25,30 @@
   <header class="app-header">
     <h1>Photoria</h1>
     <div class="language" role="group" aria-label="Language" data-i18n-label="language">
-      <button id="langEn" type="button" lang="en" aria-pressed="true">EN</button>
+      <button id="langEn" type="button" lang="en" aria-pressed="false">EN</button>
       <span aria-hidden="true">|</span>
-      <button id="langKo" type="button" lang="ko" aria-pressed="false">한국어</button>
+      <button id="langKo" type="button" lang="ko" aria-pressed="true">한국어</button>
     </div>
   </header>
 
   <main>
-    <!-- Booth: the camera sits in the calm centre of the painting, in a gilt frame.
-         Hidden once the photos are taken; the result replaces it. -->
+    <!-- Booth: a dark walnut cafe frame with a cranberry awning and brass trim, around
+         the camera. The closed stage is hidden behind red velvet curtains with the
+         Shoot button on them. Hidden once the photos are taken; the result replaces it. -->
     <section id="booth" class="hero" aria-label="Photo booth" data-i18n-label="booth">
-      <div id="boothFrame" class="booth-frame">
+      <div class="booth-frame">
         <div class="booth">
-          <div class="arch">
-            <div class="arch-body">
+          <div class="walnut">
+            <div class="awning" aria-hidden="true"></div>
+            <div class="walnut-body">
               <div id="stage" class="stage">
                 <video id="camera" autoplay playsinline muted></video>
-                <!-- Closed stage: the Shoot button sits where the name used to be -->
+                <!-- The live pixelated preview, drawn over the video; see app.js -->
+                <canvas id="pixelPreview" class="pixel-preview" aria-hidden="true" hidden></canvas>
+                <!-- Closed stage: red velvet curtains, with the Shoot button in the middle -->
                 <div id="stagePlaceholder" class="stage-placeholder">
+                  <div class="curtain curtain-left" aria-hidden="true"></div>
+                  <div class="curtain curtain-right" aria-hidden="true"></div>
                   <button id="startButton" class="btn btn-primary stage-start" type="button" data-i18n="start">Shoot</button>
                 </div>
                 <div id="countdown" class="countdown" hidden aria-live="assertive"></div>
@@ -50,10 +56,17 @@
                 <!-- Never hidden: live regions that appear with their text are often not announced -->
                 <div id="poseLive" class="visually-hidden" aria-live="assertive"></div>
               </div>
+              <!-- Warm fairy lights along the inner edge of the wood -->
+              <div class="lights" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
             </div>
-            <div class="arch-sill">
-              <div id="progressDots" class="progress-dots"></div>
-            </div>
+            <span class="brass brass-tl" aria-hidden="true"></span>
+            <span class="brass brass-tr" aria-hidden="true"></span>
+            <span class="brass brass-bl" aria-hidden="true"></span>
+            <span class="brass brass-br" aria-hidden="true"></span>
+          </div>
+          <!-- Banner under the frame: one brass light per cut -->
+          <div class="banner">
+            <div id="progressDots" class="progress-dots"></div>
           </div>
           <!-- The pose phrase, plain text under the camera. Screen readers get it from #poseLive. -->
           <p id="poseGuide" class="pose-line" aria-hidden="true">
@@ -64,7 +77,7 @@
 
       <p id="statusMessage" class="status" role="status"></p>
 
-      <!-- Shooting only: pinned to the bottom of the screen so it stays reachable -->
+      <!-- Shooting only: kept on screen so it stays reachable -->
       <button id="cancelButton" class="btn btn-primary is-cancel" type="button" data-i18n="cancel" hidden>Cancel</button>
     </section>
 
@@ -85,10 +98,6 @@
           <div class="option-row">
             <h3 class="option-label" data-i18n="background">Background</h3>
             <div id="resultBackgroundPicker" class="swatch-row" role="radiogroup" aria-label="Background" data-i18n-label="background"></div>
-          </div>
-          <div class="option-row">
-            <h3 class="option-label" data-i18n="frame">Frame</h3>
-            <div id="framePicker" class="frame-row" role="radiogroup" aria-label="Frame" data-i18n-label="frame"></div>
           </div>
           <div class="option-row">
             <button id="retakeButton" class="btn" type="button" data-i18n="retakePhotos">Retake photos</button>
