@@ -1,56 +1,49 @@
-/* Photoria (포토리아) — an opulent opera-house Christmas. Mobile first.
+/* Photoria — a Christmas evening in Paris, after a winter painting.
 
-   One AI-generated backdrop (assets/backdrop.js) is the whole room: gold
-   proscenium, a crystal chandelier, red velvet, garlands with lights, and a dark
-   stage opening where the camera sits. The page is UI laid over it: transparent
-   gold header, dark glass plaques and panels with hairline gold edges, and a
-   gold double frame around the camera. Each theme changes only its colour
-   variables below and a filter on the backdrop layer. The frames of the strip are
-   painted on canvas in app.js. Only opacity and filter animate, and motion stops
-   when the device asks for reduced motion. */
+   One painterly backdrop (assets/backdrop.js) is the whole room: a snowy street at
+   dusk, lit cafés, garland with lights across the top, the Eiffel Tower faint in the
+   sky and a Christmas tree on the right. Its calm blue-grey centre, from about 30%
+   to 72% of the height, holds the camera in a warm gilt frame. The page is UI laid
+   over the painting: a transparent header with the name and the language toggle,
+   dark blue-grey glass panels with gold hairlines, and the phrase as plain text
+   under the camera on a glass pill. The frames of the strip are painted on canvas
+   in app.js. Only opacity and filter animate, and motion stops when the device asks
+   for reduced motion. */
 
-/* ---- Themes ----
-   --bg, --sky, --wall, --stone      the night behind the backdrop, and the stage plate
-   --gold, --gold-soft, --gold-dim   hairlines, rules and small type
-   --gold-hair                       the finest rules and panel edges
-   --glow-in, --glow, --glow-out     the lit window, from the middle to the edge
-   --bulb, --halo, --spark           tiny light points, their soft glow, and sparkles
-   --glow-spill                      warm light spilling from the stage
-   --velvet…                         the closed stage
-   --ink, --muted                    type
-   --panel                           dark glass behind the controls
-   --action-a, --action-b, --action-ink   the primary button
-   --sign, --sign-ink, --sign-accent the phrase plaque
+/* ---- Palette ----
+   --bg, --sky, --wall, --stone       the night behind the painting, and the sill
+   --gold, --gold-soft, --gold-dim    hairlines, rules and small type (warm amber, cream)
+   --gold-hair                        the finest rules and panel edges
+   --bulb, --halo, --spark            tiny light points, their soft glow, and sparkles
+   --velvet…                          the closed stage (cranberry)
+   --ink, --muted                     type (cream)
+   --panel                            dark blue-grey glass behind the controls
+   --action-a, --action-b, --action-ink   the primary button (cranberry red)
+   --sign, --sign-ink, --sign-accent  the phrase pill
    --frame, the paper of the chosen strip frame, is set on <body> by app.js. */
 :root {
-  /* Christmas: deep green-black night, champagne gold, ivory, crimson velvet */
-  --bg: #07100c;
-  --sky: #030604;
-  --wall: #0e1d16;
-  --stone: #16291f;
-  --gold: #d4b273;
-  --gold-soft: #f1dfb0;
-  --gold-dim: rgba(212, 178, 115, 0.55);
-  --gold-hair: rgba(212, 178, 115, 0.3);
-  --glow-in: #fff1d2;
-  --glow: #ffc978;
-  --glow-out: #5c3212;
-  --bulb: #ffe9b8;
-  --halo: rgba(255, 196, 110, 0.26);
-  --spark: rgba(255, 228, 170, 0.95);
-  --glow-spill: rgba(255, 180, 90, 0.16);
-  --velvet: #5a0f1d;
-  --velvet-light: #8a2233;
-  --velvet-dark: #1f0408;
-  --ink: #f6eedc;
-  --muted: #dccfae;
-  --line: var(--gold-dim);
-  --panel: rgba(6, 10, 8, 0.74);
-  --sign: rgba(8, 12, 10, 0.8);
-  --sign-ink: #f6eedc;
-  --sign-accent: #d4b273;
+  --bg: #111b2b;
+  --sky: #070c15;
+  --wall: #1b2740;
+  --stone: #25344f;
+  --gold: #d9b06a;
+  --gold-soft: #f6e6bd;
+  --gold-dim: rgba(217, 176, 106, 0.55);
+  --gold-hair: rgba(217, 176, 106, 0.3);
+  --bulb: #ffe2a0;
+  --halo: rgba(255, 186, 96, 0.26);
+  --spark: rgba(255, 236, 196, 0.9);
+  --velvet: #6a1828;
+  --velvet-light: #92283d;
+  --velvet-dark: #230910;
+  --ink: #f7f0e0;
+  --muted: #d8d3c4;
+  --panel: rgba(12, 19, 31, 0.78);
+  --sign: rgba(10, 16, 27, 0.8);
+  --sign-ink: #f7f0e0;
+  --sign-accent: #e9c77f;
   --action-a: #8e2236;
-  --action-b: #500c1c;
+  --action-b: #54101f;
   --action-ink: #fbf3e2;
 
   color-scheme: dark;
@@ -58,104 +51,8 @@
     "Noto Sans KR", "Malgun Gothic", serif;
   --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Apple SD Gothic Neo", "Noto Sans KR",
     "Malgun Gothic", sans-serif;
-  --header: calc(92px + env(safe-area-inset-top));
+  --header: calc(60px + env(safe-area-inset-top));
   --header-offset: var(--header); /* how much of the screen the sticky header covers */
-}
-
-/* New Year's: midnight navy, champagne points */
-body[data-theme="newyear"] {
-  --bg: #080b17;
-  --sky: #03050d;
-  --wall: #111830;
-  --stone: #1d2748;
-  --gold: #d9c088;
-  --gold-soft: #f3e6c0;
-  --gold-dim: rgba(217, 192, 136, 0.55);
-  --gold-hair: rgba(217, 192, 136, 0.3);
-  --glow-in: #fffaea;
-  --glow: #f0d89e;
-  --glow-out: #4d3c1c;
-  --bulb: #fff6dc;
-  --halo: rgba(255, 230, 170, 0.22);
-  --spark: rgba(255, 240, 200, 0.95);
-  --glow-spill: rgba(170, 180, 230, 0.14);
-  --velvet: #1d2858;
-  --velvet-light: #2f3f7e;
-  --velvet-dark: #0a0e26;
-  --ink: #f6eedc;
-  --muted: #d6d0bc;
-  --line: var(--gold-dim);
-  --panel: rgba(8, 11, 24, 0.76);
-  --sign: rgba(10, 13, 28, 0.82);
-  --sign-ink: #f6eedc;
-  --sign-accent: #d9c088;
-  --action-a: #2f3c7a;
-  --action-b: #151d45;
-  --action-ink: #f6eedc;
-}
-
-/* B/W: charcoal and black, silver hairlines, white light points */
-body[data-theme="bw"] {
-  --bg: #0a0a0b;
-  --sky: #000000;
-  --wall: #161618;
-  --stone: #2a2a2d;
-  --gold: #d6d6dc;
-  --gold-soft: #f0f0f4;
-  --gold-dim: rgba(214, 214, 220, 0.5);
-  --gold-hair: rgba(214, 214, 220, 0.28);
-  --glow-in: #ffffff;
-  --glow: #dcdce0;
-  --glow-out: #4a4a4e;
-  --bulb: #ffffff;
-  --halo: rgba(255, 255, 255, 0.18);
-  --spark: rgba(255, 255, 255, 0.9);
-  --glow-spill: rgba(255, 255, 255, 0.08);
-  --velvet: #1e1e21;
-  --velvet-light: #404046;
-  --velvet-dark: #040405;
-  --ink: #f3f1ec;
-  --muted: #c8c8cd;
-  --line: var(--gold-dim);
-  --panel: rgba(12, 12, 14, 0.78);
-  --sign: rgba(12, 12, 14, 0.82);
-  --sign-ink: #f3f1ec;
-  --sign-accent: #d6d6dc;
-  --action-a: #4a4a50;
-  --action-b: #222226;
-  --action-ink: #f5f5f5;
-}
-
-/* Fujifilm: warm cinema, deep green-black, amber light */
-body[data-theme="fujifilm"] {
-  --bg: #0a1811;
-  --sky: #040d08;
-  --wall: #16321f;
-  --stone: #24492f;
-  --gold: #e0ab68;
-  --gold-soft: #f5d9a6;
-  --gold-dim: rgba(224, 171, 104, 0.55);
-  --gold-hair: rgba(224, 171, 104, 0.3);
-  --glow-in: #ffe7b4;
-  --glow: #f7b14f;
-  --glow-out: #6b3a10;
-  --bulb: #ffdc9a;
-  --halo: rgba(255, 170, 70, 0.24);
-  --spark: rgba(255, 200, 120, 0.95);
-  --glow-spill: rgba(240, 150, 60, 0.16);
-  --velvet: #14402e;
-  --velvet-light: #22654a;
-  --velvet-dark: #05180f;
-  --ink: #f6eedc;
-  --muted: #d9cda8;
-  --line: var(--gold-dim);
-  --panel: rgba(8, 22, 14, 0.76);
-  --sign: rgba(8, 22, 14, 0.82);
-  --sign-ink: #f6eedc;
-  --sign-accent: #e0ab68;
-  --action-a: #d19a5c;
-  --action-b: #a87238;
-  --action-ink: #0d1a13;
 }
 
 /* ---- Base ---- */
@@ -189,13 +86,13 @@ button:disabled { opacity: 0.5; cursor: default; }
 /* Focused by script after a shoot; the section scrolling into view is cue enough */
 .result:focus { outline: none; }
 
-main { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
+main:has(.result:not([hidden])) { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
 
-/* ---- Backdrop: the room, fixed behind every screen ----
+/* ---- Backdrop: the painting, fixed behind every screen ----
    The art is set from assets/backdrop.js by app.js. Portrait screens cover it,
-   centred a little above the middle, so the chandelier, the garlands and the
-   stage opening all read. Wide screens show the whole picture at full height,
-   over a blurred copy of itself. The theme filters the art only. */
+   centred a little above the middle, so the garland, the tower and the calm centre
+   all read. Wide screens show the whole painting at full height, over a blurred
+   copy of itself. */
 .backdrop {
   position: fixed; inset: 0; z-index: -2; overflow: hidden; pointer-events: none;
   background: var(--sky);
@@ -205,23 +102,20 @@ main { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
   background-repeat: no-repeat; background-size: cover; background-position: center 35%;
 }
 .backdrop-fill { display: none; }
-body[data-theme="newyear"] .backdrop-art { filter: sepia(0.2) hue-rotate(185deg) saturate(0.9) brightness(0.88) contrast(1.05); }
-body[data-theme="bw"] .backdrop-art { filter: grayscale(1) contrast(1.12) brightness(0.95); }
-body[data-theme="fujifilm"] .backdrop-art { filter: sepia(0.3) hue-rotate(-8deg) saturate(1.12) contrast(0.96) brightness(0.95); }
 
 /* Gentle darkening only where the header and the bottom edge carry text */
 .backdrop::before {
   content: ""; position: absolute; inset: 0; z-index: 1;
-  background: linear-gradient(180deg, rgba(3, 6, 4, 0.7), rgba(3, 6, 4, 0.1) 18%, transparent 30%, transparent 80%, rgba(3, 6, 4, 0.55));
+  background: linear-gradient(180deg, rgba(7, 12, 21, 0.6), rgba(7, 12, 21, 0.08) 16%, transparent 28%, transparent 82%, rgba(7, 12, 21, 0.5));
 }
-/* On the result the room steps back a little, so the strip reads first */
+/* On the result the painting steps back a little, so the strip reads first */
 .backdrop::after {
   content: ""; position: absolute; inset: 0; z-index: 2; background: rgba(0, 0, 0, 0);
   transition: background-color 0.6s ease;
 }
-body:has(.result:not([hidden])) .backdrop::after { background: rgba(0, 0, 0, 0.3); }
+body:has(.result:not([hidden])) .backdrop::after { background: rgba(4, 8, 14, 0.36); }
 
-/* A few sparkles over the room, drifting on opacity only */
+/* A few sparkles over the snow, drifting on opacity only */
 .sparkles {
   position: absolute; inset: 0; opacity: 0.8;
   background:
@@ -239,30 +133,26 @@ body:has(.result:not([hidden])) .backdrop::after { background: rgba(0, 0, 0, 0.3
   to { opacity: 0.35; }
 }
 
-/* ---- Header: the name in gold on the room, the controls on dark glass ---- */
+/* ---- Header: transparent over the top of the painting; the name in cream and gold,
+   the language toggle on one dark glass pill ---- */
 .app-header {
   position: sticky; top: 0; z-index: 10;
-  display: grid; justify-items: center; align-content: center; row-gap: 8px;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
   height: var(--header);
   padding: env(safe-area-inset-top) max(14px, env(safe-area-inset-right)) 0 max(14px, env(safe-area-inset-left));
-  background: linear-gradient(180deg, rgba(3, 6, 4, 0.5), rgba(3, 6, 4, 0.12) 80%, transparent);
 }
-body:has(.result:not([hidden])) .app-header { background: var(--bg); }
 .app-header h1 {
   margin: 0; font-family: var(--serif); font-size: 1rem; font-weight: 400; line-height: 1.2;
   letter-spacing: 0.12em; color: var(--gold-soft); text-align: center; white-space: nowrap; word-break: keep-all;
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85), 0 0 18px rgba(0, 0, 0, 0.7);
 }
 html:lang(ko) .app-header h1 { letter-spacing: 0.04em; }
-.header-controls { display: flex; align-items: center; justify-content: center; gap: 10px; min-width: 0; }
-.language, .theme-menu {
-  min-height: 40px; border: 1px solid var(--gold-dim); border-radius: 999px;
-  background: rgba(6, 10, 8, 0.66);
+.language {
+  flex: none; display: flex; align-items: center; min-height: 40px; padding: 0 6px;
+  border: 1px solid var(--gold-dim); border-radius: 999px;
+  background: rgba(10, 16, 27, 0.66);
   -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
-}
-.language {
-  flex: none; display: flex; align-items: center; padding: 0 6px;
   color: var(--muted); font-size: 0.75rem; letter-spacing: 0.1em;
 }
 .language > span { opacity: 0.5; }
@@ -274,84 +164,37 @@ html:lang(ko) .app-header h1 { letter-spacing: 0.04em; }
   color: var(--gold-soft); text-decoration: underline; text-decoration-color: var(--gold);
   text-decoration-thickness: 1px; text-underline-offset: 7px;
 }
-.theme-menu {
-  display: flex; align-items: center; gap: 8px; min-width: 0; padding-left: 12px;
-}
-.theme-menu label { color: var(--muted); font-size: 0.6875rem; letter-spacing: 0.16em; text-transform: uppercase; }
-#themeSelect {
-  appearance: none; -webkit-appearance: none;
-  width: 150px; min-width: 0; min-height: 38px; padding: 0 22px 0 2px;
-  border: 0; border-radius: 0; background-color: transparent;
-  /* The arrow is two hairline chevrons in gold */
-  background-image:
-    linear-gradient(45deg, transparent 50%, var(--gold) 50%),
-    linear-gradient(-45deg, transparent 50%, var(--gold) 50%);
-  background-position: right 9px center, right 3px center;
-  background-size: 4px 4px, 4px 4px;
-  background-repeat: no-repeat;
-  font-size: 1rem; /* iOS zooms in on anything smaller */
-  letter-spacing: 0.02em;
-  text-overflow: ellipsis; white-space: nowrap; cursor: pointer;
-}
-#themeSelect option { background: var(--bg); color: var(--ink); }
 
-/* ---- Stage ----
-   No transform, filter or containment on .hero or .actions: the cancel button
-   inside them is fixed to the screen. */
+/* ---- Booth ----
+   The camera sits in the calm centre of the painting, from 30% of the screen down.
+   The header takes the first --header of that. No transform, filter or containment
+   on .hero or .actions: the cancel button inside them is fixed to the screen. */
 .hero {
   position: relative; display: flex; flex-direction: column; align-items: center;
-  /* The camera's top edge lands at 33% of the screen, the top of the stage opening
-     in the backdrop; the header takes the first --header of that. */
-  padding: max(40px, calc(33vh - var(--header))) 12px 24px; overflow-x: clip;
+  padding: max(40px, calc(30vh - var(--header))) 12px 24px; overflow-x: clip;
 }
 
 .booth-frame { position: relative; scroll-margin-top: calc(var(--header-offset) + 14px); }
-/* The height limits keep the camera and the pinned cancel button on screen
-   together while shooting. The plaque is always the left column. */
+/* The height limit keeps the camera, the phrase and the pinned cancel button on
+   screen together while shooting. The camera is full width of the booth. */
 .booth {
-  display: grid; grid-template-columns: 30% 70%; align-items: center;
-  width: max(272px, min(100vw - 24px, 780px, (100vh - 330px) * 1.5));
+  display: flex; flex-direction: column; align-items: stretch;
+  width: max(272px, min(100vw - 24px, 760px, (70vh - 218px) / 0.69));
 }
 
-/* The phrase, on a dark glass plaque with one gold hairline edge */
-.pose-card {
-  position: relative; z-index: 1; grid-column: 1; grid-row: 1; min-width: 0; margin-right: -1px;
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
-  min-height: 104px; padding: 14px 10px 16px; container-type: inline-size; text-align: center;
-  color: var(--sign-ink);
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.05), transparent 45%), var(--sign);
-  border: 1px solid var(--gold-dim); border-radius: 2px;
-  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45), 0 0 24px var(--halo);
-  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
-}
-.pose-number {
-  padding-bottom: 6px; border-bottom: 1px solid var(--gold-hair);
-  color: var(--sign-accent); font-size: 0.6875rem; font-weight: 500; letter-spacing: 0.2em; line-height: 1;
-  font-variant-numeric: tabular-nums;
-}
-.pose-phrase {
-  width: 100%; font-family: var(--serif); font-weight: 400; line-height: 1.22; letter-spacing: 0.01em;
-  font-size: 1rem; font-size: clamp(1rem, 16cqw, 2.25rem);
-  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.6);
-  animation: phrase 0.45s ease-out both;
-}
-@keyframes phrase {
-  from { opacity: 0; transform: translateY(6px); }
-  to { opacity: 1; transform: none; }
-}
-
-/* The camera in the stage opening: a dark stage inside a gold double frame with a
-   warm glow. Its sides are 4% wide. */
-.arch { position: relative; grid-column: 2; min-width: 0; container-type: inline-size; }
+/* The camera in the calm centre: a dark stage inside a warm gilt frame with a glow.
+   The sides of the stage are 4% wide. */
+.arch { position: relative; min-width: 0; container-type: inline-size; }
 .arch-body {
   position: relative; padding: 0 4%;
   background: #050807;
   box-shadow:
-    0 0 0 1px var(--gold),
-    0 0 0 4px var(--bg),
-    0 0 0 5px var(--gold-dim),
+    0 0 0 1px var(--gold-soft),
+    0 0 0 5px var(--gold),
+    0 0 0 7px var(--wall),
+    0 0 0 8px var(--gold-dim),
     0 0 70px -4px var(--halo),
-    0 30px 60px rgba(0, 0, 0, 0.6);
+    0 30px 60px rgba(0, 0, 0, 0.55);
 }
 .arch-sill {
   position: relative; display: flex; align-items: center; justify-content: center; height: 28px; margin: 14px -2.5% 0;
@@ -365,6 +208,31 @@ html:lang(ko) .app-header h1 { letter-spacing: 0.04em; }
 .dot.done { background: var(--bulb); box-shadow: 0 0 8px 2px var(--halo); }
 .dot.current { background: var(--gold); outline: 1px solid var(--gold-soft); outline-offset: 3px; }
 
+/* The phrase under the camera: plain text on a small glass pill, the number small
+   and the phrase large */
+.pose-line {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 12px;
+  margin: 18px auto 0; max-width: 100%; min-height: 44px; padding: 8px 18px;
+  color: var(--sign-ink); text-align: center;
+  background: var(--sign); border: 1px solid var(--gold-dim); border-radius: 999px;
+  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35);
+}
+.pose-number {
+  color: var(--sign-accent); font-size: 0.75rem; font-weight: 500; letter-spacing: 0.16em; line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.pose-phrase {
+  font-family: var(--serif); font-weight: 400; line-height: 1.2; letter-spacing: 0.01em;
+  font-size: clamp(1.05rem, 4.2vw, 1.5rem);
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.6);
+  animation: phrase 0.45s ease-out both;
+}
+@keyframes phrase {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+
 .stage {
   position: relative; aspect-ratio: 4 / 3; overflow: hidden;
   background: #0b0908; container-type: inline-size; box-shadow: inset 0 0 0 1px var(--gold-hair);
@@ -375,13 +243,7 @@ html:lang(ko) .app-header h1 { letter-spacing: 0.04em; }
   visibility: hidden;
 }
 .stage.is-live video { visibility: visible; }
-/* Live version of the glow in renderFiltered(): a blurred copy blended over the
-   sharp picture at the opacity set by applyFilter(). */
-.soft-glow {
-  position: absolute; inset: 0; pointer-events: none;
-  -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px);
-}
-/* The stage is closed until the camera starts: dark velvet folds inside the frame */
+/* The stage is closed until the camera starts: velvet folds inside the frame */
 .stage-placeholder {
   position: absolute; inset: 0; display: flex; flex-wrap: wrap; align-content: center; justify-content: center; gap: 0 0.3em;
   padding: 10px; text-align: center;
@@ -420,8 +282,9 @@ html:lang(ko) .app-header h1 { letter-spacing: 0.04em; }
 
 /* ---- Status ---- */
 .status { margin: 18px 0 14px; max-width: min(46ch, 100%); min-height: 1.5em; text-align: center; font-size: 0.875rem; letter-spacing: 0.02em; }
+.hero .status:empty { margin: 10px 0; min-height: 0; }
 .hero .status { position: relative; margin: 16px 0 12px; }
-/* Under the booth: plain ivory text between two gold rules, with a soft shadow */
+/* Under the booth: plain cream text between two gold rules, with a soft shadow */
 .hero .status:not(:empty) {
   color: var(--ink); font-size: 0.75rem; letter-spacing: 0.16em;
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9), 0 0 14px rgba(0, 0, 0, 0.8);
@@ -437,12 +300,12 @@ html:lang(ko) .hero .status:not(:empty) { font-size: 0.8125rem; letter-spacing: 
 .result-status { margin: 0; max-width: none; color: var(--gold-soft); text-align: left; }
 .result-status:empty { display: none; }
 
-/* ---- Buttons: dark glass with a gold hairline; the primary one is a crimson velvet gradient ---- */
+/* ---- Buttons: dark glass with a gold hairline; the primary one is a cranberry gradient ---- */
 .actions { display: flex; flex-wrap: wrap; gap: 10px; }
 .hero .actions { position: relative; justify-content: center; }
 .btn {
   min-height: 44px; padding: 8px 20px; border: 1px solid var(--gold-dim); border-radius: 2px;
-  background: rgba(6, 10, 8, 0.6); color: var(--ink); font-size: 0.75rem; font-weight: 500;
+  background: rgba(10, 16, 27, 0.6); color: var(--ink); font-size: 0.75rem; font-weight: 500;
   letter-spacing: 0.18em; text-transform: uppercase; white-space: nowrap;
   -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
 }
@@ -450,7 +313,7 @@ html:lang(ko) .btn { letter-spacing: 0.04em; font-size: 0.8125rem; }
 .btn-primary {
   border-color: var(--gold); color: var(--action-ink);
   background: linear-gradient(180deg, var(--action-a), var(--action-b));
-  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.45), 0 6px 22px rgba(255, 176, 90, 0.3);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.45), 0 6px 22px rgba(255, 176, 90, 0.26);
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
 }
 .hero .btn { min-height: 50px; padding: 10px 36px; }
@@ -465,7 +328,7 @@ html:lang(ko) .btn { letter-spacing: 0.04em; font-size: 0.8125rem; }
   letter-spacing: 0.06em; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 6px;
 }
 
-/* ---- Panels: dark translucent glass with gold hairline edges ---- */
+/* ---- Panels: dark blue-grey glass with gold hairline edges ---- */
 .panel {
   position: relative; background: var(--panel); border: 1px solid var(--gold-hair); border-radius: 2px;
   -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
@@ -483,19 +346,13 @@ html:lang(ko) .btn { letter-spacing: 0.04em; font-size: 0.8125rem; }
 html:lang(ko) .option-label { letter-spacing: 0.06em; font-size: 0.75rem; }
 .hint { margin: 0; color: var(--muted); font-size: 0.8125rem; }
 
-.setup {
-  display: flex; align-items: center; justify-content: center; gap: 22px;
-  width: fit-content; margin: 22px auto 0; padding: 14px 26px;
-}
-
-/* Cut selector: ivory numerals with a gold hairline under the chosen one */
+/* Filter chips: ivory labels with a gold hairline under the chosen one */
 .chip-row { display: flex; flex-wrap: wrap; gap: 6px 10px; }
 .chip {
   min-width: 44px; min-height: 44px; padding: 0 10px; border: 0; border-radius: 0;
   border-bottom: 1px solid transparent; background: none; color: var(--muted);
   letter-spacing: 0.06em; font-variant-numeric: tabular-nums;
 }
-.setup .chip { padding: 0 4px; font-size: 1.125rem; font-family: var(--serif); }
 .chip[aria-checked="true"] { border-bottom-color: var(--gold); color: var(--ink); font-weight: 600; }
 
 .toggle { display: flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; letter-spacing: 0.02em; }
@@ -518,7 +375,7 @@ html:lang(ko) .option-label { letter-spacing: 0.06em; font-size: 0.75rem; }
   min-width: 0; min-height: 44px; padding: 4px 0; border: 0; background: none; color: var(--muted);
   font-size: 0.6875rem; line-height: 1.25; letter-spacing: 0.02em;
 }
-/* --swatch is set by app.js from BACKGROUNDS */
+/* --swatch is set by app.js from BACKGROUNDS; the paper swatch shows --frame */
 .swatch::before {
   content: ""; width: 28px; height: 28px; border: 1px solid var(--gold-dim); border-radius: 50%; background: var(--swatch);
 }
@@ -534,7 +391,7 @@ html:lang(ko) .option-label { letter-spacing: 0.06em; font-size: 0.75rem; }
 
 /* ---- Result ---- */
 .result {
-  width: min(980px, 100% - 24px); margin: 48px auto 0; padding: 30px 20px 26px;
+  width: min(980px, 100% - 24px); margin: var(--header-offset) auto 0; padding: 30px 20px 26px;
   scroll-margin-top: calc(var(--header-offset) + 12px);
 }
 .result-title {
@@ -560,9 +417,6 @@ html:lang(ko) .option-label { letter-spacing: 0.06em; font-size: 0.75rem; }
     0 0 60px 4px var(--halo),
     0 26px 60px rgba(0, 0, 0, 0.6);
 }
-/* Longer strips get more height so that the photos stay readable */
-#stripCanvas[data-cuts="6"] { max-height: 88vh; }
-#stripCanvas[data-cuts="8"] { max-height: 106vh; }
 
 /* Starts as blank paper; same length as CONFIG.developMs in app.js */
 .developing { display: none; }
@@ -601,69 +455,57 @@ html:lang(ko) .option-label { letter-spacing: 0.06em; font-size: 0.75rem; }
 }
 
 /* ---- Screen sizes ---- */
-@media (max-width: 560px) {
-  .theme-menu label {
-    position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
-  }
-  .theme-menu { padding-left: 4px; }
-  #themeSelect { width: 140px; }
-}
 @media (max-width: 359px) {
   .hero { padding-bottom: 12px; }
-  .setup { margin-top: 6px; }
   .app-header { padding-left: 12px; padding-right: 12px; }
   .app-header h1 { font-size: 0.875rem; letter-spacing: 0.08em; }
-  .header-controls { gap: 6px; }
   .language button { padding: 0 4px; }
-  #themeSelect { width: 124px; padding-left: 2px; }
-}
-@media (min-width: 700px) and (min-height: 501px) {
-  /* Offset the plaque so the camera stays centered beneath the chandelier. */
-  .booth { width: min(74vw, 56vh, 780px); position: relative; left: -15%; }
 }
 @media (min-width: 700px) {
   :root { --header: calc(72px + env(safe-area-inset-top)); }
-  /* One row: the name on the left, the controls on the right */
+  /* One row: the name on the left, the language toggle on the right */
   .app-header {
-    display: flex; align-items: center; justify-content: space-between; gap: 16px;
     padding-left: max(28px, env(safe-area-inset-left)); padding-right: max(28px, env(safe-area-inset-right));
   }
   .app-header h1 { font-size: 1.2rem; text-align: left; }
-  .pose-card { gap: 14px; min-height: 164px; margin-right: -14px; padding: 20px 12px 22px; }
-  .pose-number { font-size: 0.75rem; padding-bottom: 9px; }
+  .pose-number { font-size: 0.75rem; }
+  .pose-phrase { font-size: clamp(1.25rem, 2.4vw, 1.75rem); }
   .arch-sill { height: 34px; }
   .dot { width: 7px; height: 7px; }
   .result { padding: 44px 40px 36px; }
   .result-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 48px; align-items: start; }
   .result-strip { position: sticky; top: calc(var(--header-offset) + 28px); }
   .result-side { margin-top: 0; }
-  #stripCanvas[data-cuts] { max-height: calc(100vh - var(--header-offset) - 56px); }
+  #stripCanvas { max-height: calc(100vh - var(--header-offset) - 56px); }
   .thumb-row { gap: 14px; }
-  /* Wide screens: the whole room, full height, over a blurred copy of itself */
+  /* Wide screens: the whole painting, full height, over a blurred copy of itself */
   .backdrop-fill {
     display: block; inset: -48px; filter: blur(28px) brightness(0.5) saturate(0.9);
     background-size: cover; background-position: center;
   }
   .backdrop-art { background-size: auto 100%; background-position: center top; }
 }
-/* Phones held sideways: the header scrolls away and the camera, the plaque and the
+/* Phones held sideways: the header scrolls away and the camera, the phrase and the
    cancel button fit on screen together. */
 @media (max-height: 500px) {
+  /* Leave room to scroll the pose and status above the fixed cancel button. */
+  main:has(.is-cancel) { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
   :root { --header-offset: 0px; --header: auto; }
   .app-header {
-    position: static; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    position: static;
     height: auto; padding-top: calc(8px + env(safe-area-inset-top)); padding-bottom: 8px;
   }
   .app-header h1 { font-size: 0.875rem; text-align: left; }
   .hero { padding-top: 62px; }
-  .booth { width: max(230px, min(100vw - 24px, 620px, (100vh - 126px) * 1.9)); }
+  /* The camera is 0.69 of the width tall, plus the sill and the phrase below it */
+  .booth { width: max(200px, min(100vw - 24px, 620px, (100vh - 190px) / 0.69)); }
   .arch-sill { height: 20px; margin-top: 8px; }
-  .pose-card { min-height: 100px; padding: 10px 7px 12px; }
+  .pose-line { min-height: 36px; margin-top: 10px; padding: 4px 14px; }
   .hero .status { margin: 10px 0; }
 }
 
 @media (hover: hover) {
-  .btn:not(:disabled):hover { border-color: var(--gold); background: rgba(10, 14, 12, 0.75); }
+  .btn:not(:disabled):hover { border-color: var(--gold); background: rgba(12, 18, 30, 0.75); }
   .btn-primary:not(:disabled):hover { background: var(--gold-soft); color: var(--bg); }
   .chip:not(:disabled):hover { color: var(--ink); }
   .swatch:hover, .frame-chip:hover, .language button:hover { color: var(--ink); }

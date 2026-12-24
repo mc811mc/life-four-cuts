@@ -1,4 +1,4 @@
-// Photoria (포토리아) — online photo booth
+// Photoria — online photo booth
 // Scaffold by Muse; core booth logic implemented by Claude Code,
 // reviewed and tested by Codex.
 
@@ -6,12 +6,10 @@
 
 // ---- Config ----
 const CONFIG = {
-  cutOptions: [4, 6, 8],
-  defaultCuts: 4,
+  cuts: 4, // always four
   timerSeconds: 3,
-  defaultTheme: "christmas",
   defaultFilter: "natural",
-  defaultBackground: "theme",
+  defaultBackground: "paper",
   shotWidth: 1200, // each stored cut, 4:3
   shotHeight: 900,
   developMs: 1500, // same length as the develop animation in styles.css
@@ -23,27 +21,22 @@ const LANGUAGES = ["en", "ko"];
 const LANGUAGE_KEY = "photoria-language"; // localStorage
 
 // Every text in the interface: [English, Korean]. index.html refers to these
-// keys in its data-i18n attributes; names of themes, frames, filters and
-// backgrounds are looked up as "theme.<id>", "frame.<id>" and so on.
+// keys in its data-i18n attributes; names of frames, filters and backgrounds
+// are looked up as "frame.<id>", "filter.<id>" and "background.<id>".
 const STRINGS = {
-  description: ["Online photo booth with 4, 6 or 8 cuts.", "4컷, 6컷, 8컷 온라인 포토부스."],
+  description: ["Online photo booth with 4 cuts.", "4컷 온라인 포토부스."],
 
   // Header
   language: ["Language", "언어"],
-  theme: ["Theme", "테마"],
 
   // Booth
   booth: ["Photo booth", "포토부스"],
-  start: ["Start", "촬영 시작"],
+  start: ["Shoot", "촬영"],
   cancel: ["Cancel", "취소"],
   retakeAll: ["Retake all", "전체 다시 찍기"],
   progress: ["{done} of {total} cuts done", "{total}컷 중 {done}컷 완료"],
   progressTaking: ["Taking cut {cut} of {total}", "{total}컷 중 {cut}번째 컷 촬영 중"],
   progressRetaking: ["Retaking cut {cut} of {total}", "{total}컷 중 {cut}번째 컷 다시 찍는 중"],
-
-  // Setup
-  setup: ["Setup", "촬영 설정"],
-  cuts: ["Cuts", "컷 수"],
 
   // Result
   resultTitle: ["Your strip", "완성된 사진"],
@@ -61,7 +54,6 @@ const STRINGS = {
   saveImage: ["Save image", "이미지 저장"],
   copyLink: ["Copy booth link", "링크 복사"],
   frame: ["Frame", "프레임"],
-  frameHint: ["Each theme has its own frames.", "테마마다 프레임이 달라요."],
   filter: ["Filter", "필터"],
   background: ["Background", "배경"],
   caption: ["Caption", "문구"],
@@ -72,15 +64,13 @@ const STRINGS = {
   retakeCut: ["Retake cut {cut}", "{cut}번째 컷 다시 찍기"],
   shareCut: ["Share", "공유"],
   shareCutLabel: ["Share photo {cut}", "{cut}번째 사진 공유"],
-  stripLabel: ["{theme} strip, {cuts} cuts", "{theme} {cuts}컷 사진"],
-  stripLabelPhrases: ["{theme} strip, {cuts} cuts, with pose phrases", "{theme} {cuts}컷 사진, 포즈 문구 포함"],
+  stripLabel: ["Photo strip, {cuts} cuts", "{cuts}컷 사진"],
+  stripLabelPhrases: ["Photo strip, {cuts} cuts, with pose phrases", "{cuts}컷 사진, 포즈 문구 포함"],
 
   // Status messages
-  ready: ["Ready", "준비 완료"],
   startingCamera: ["Allow the camera if asked", "카메라를 허용해 주세요"],
   shooting: ["Shooting… {cut}/{total}", "촬영 중… {cut}/{total}"],
   done: ["Done", "완료"],
-  nextCuts: ["Next strip: {cuts} cuts", "다음 촬영: {cuts}컷"],
   shootCancelled: ["Cancelled", "취소됨"],
   shootStopped: ["Stopped", "중단됨"],
   shootHidden: ["Stopped because you left the page.", "페이지를 벗어나 중단됐어요."],
@@ -94,7 +84,7 @@ const STRINGS = {
     "여기서는 공유할 수 없어 {cut}번째 사진을 저장했어요.",
   ],
   textFallback: ["Strip saved. Attach it to your text message.", "사진을 저장했어요. 문자에 첨부해 주세요."],
-  textBody: ["Photoria photo booth: {link}", "포토리아 포토부스: {link}"],
+  textBody: ["Photoria photo booth: {link}", "Photoria 포토부스: {link}"],
   linkCopied: ["Link copied", "링크 복사 완료"],
   copyThisLink: ["Copy this link: {link}", "이 링크를 복사하세요: {link}"],
 
@@ -114,35 +104,16 @@ const STRINGS = {
   renderFailed: ["The strip couldn’t be drawn. Close other tabs, then pick a frame again.", "사진을 만들지 못했어요. 다른 탭을 닫고 프레임을 다시 골라 주세요."],
   actionFailed: ["That didn’t work. Try again.", "실패했어요. 다시 시도해 주세요."],
 
-  "theme.christmas": ["Christmas", "크리스마스"],
-  "theme.newyear": ["New Year's", "새해"],
-  "theme.bw": ["B/W", "흑백"],
-  "theme.fujifilm": ["Fujifilm Camera Aesthetic", "후지필름 감성"],
-
-  // Short labels for the phone header.
-  "menu.newyear": ["New Year", "새해"],
-  "menu.fujifilm": ["Fujifilm", "후지필름"],
-
   "frame.facadearch": ["Facade Arch", "파사드 아치"],
   "frame.garland": ["Garland", "갈런드"],
   "frame.marquee": ["Marquee Lights", "전구 장식"],
-  "frame.champagnelights": ["Champagne Lights", "샴페인 전구"],
-  "frame.midnightarch": ["Midnight Arch", "미드나이트 아치"],
-  "frame.goldgarland": ["Gold Garland", "골드 갈런드"],
-  "frame.silverscreen": ["Silver Screen", "실버 스크린"],
-  "frame.blackcurtain": ["Black Curtain", "블랙 커튼"],
-  "frame.contactsheet": ["Contact Sheet", "밀착 인화"],
-  "frame.cinemalights": ["Cinema Lights", "시네마 전구"],
-  "frame.filmedge": ["Film Edge", "필름 테두리"],
-  "frame.datestamp": ["Date Stamp", "날짜 스탬프"],
 
-  "filter.natural": ["Natural", "내추럴"],
-  "filter.soft": ["Soft", "소프트"],
-  "filter.vivid": ["Vivid", "선명하게"],
-  "filter.film": ["Warm Film", "따뜻한 필름"],
-  "filter.mono": ["B/W", "흑백"],
+  "filter.natural": ["Normal", "일반"],
+  "filter.fuji": ["Fujifilm", "후지 필름"],
+  "filter.mono": ["B/W", "B/W"],
+  "filter.paint": ["Painting", "그림 스타일"],
 
-  "background.theme": ["Theme", "테마색"],
+  "background.paper": ["Frame paper", "프레임 색"],
   "background.cream": ["Cream", "크림"],
   "background.white": ["White", "화이트"],
   "background.stone": ["Stone", "스톤"],
@@ -207,8 +178,8 @@ function detectLanguage() {
 
 // ---- Strip geometry and type ----
 
-// Strip geometry in canvas pixels. The version with a phrase column uses smaller
-// cells, which keeps eight cuts well below the iOS canvas limit of 16.7 megapixels.
+// Strip geometry in canvas pixels, for four cuts. The version with a phrase column
+// uses smaller cells, which keeps the canvas well below iOS's 16.7-megapixel limit.
 const STRIP = { margin: 66, gap: 24, cellW: 948, cellH: 711, footer: 240, phraseW: 0 };
 const STRIP_WITH_PHRASES = { margin: 54, gap: 20, cellW: 720, cellH: 540, footer: 240, phraseW: 380 };
 
@@ -216,7 +187,7 @@ const STRIP_WITH_PHRASES = { margin: 54, gap: 20, cellW: 720, cellH: 540, footer
 // room for lights along the bottom edge.
 const FOOTER_ROWS = { mark: 54, caption: 106, date: 150, dateAlone: 122, wordmark: 186 };
 
-const WORDMARK = "PHOTORIA (포토리아)";
+const WORDMARK = "PHOTORIA";
 
 const HANGUL = '"Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic"';
 const SERIF = `Didot, "Bodoni 72", Georgia, "Times New Roman", "AppleMyungjo", "Nanum Myeongjo", "Noto Serif KR", Batang, ${HANGUL}, serif`;
@@ -311,16 +282,9 @@ function drawBulb(ctx, x, y, r, ink) {
   fillCircle(ctx, x, y, r, ink.bulb);
 }
 
-// ---- Themes ----
-// Each theme has three frames. A frame inherits everything from its theme and
-// overrides what differs; the first one is the default.
-//   frame       paper color, replaced when the user picks a background. That is
-//               why every theme has inks for light and for dark paper.
-//   arch        optional, true shows the photos as arched windows
-//   underlay()  optional, paints on the paper, below the photos
-//   decorate()  paints above the photos, including one motif over the footer text
-// Every photo gets a gold (or silver) double line; see paintFrame(). L comes
-// from stripLayout().
+// ---- Frame ornaments ----
+// The painters used by FRAMES below. Every photo gets a gold double line; see
+// paintFrame(). L comes from stripLayout().
 
 const ARCH_RISE = 0.2; // of the picture height
 
@@ -404,7 +368,6 @@ function drawCornerScrolls(ctx, L, ink) {
 
 // Greenery is a dark mass with warm lights on it: no outlines, no bows
 const EVERGREEN = { leaves: ["#0b2418", "#1d4a33"], lights: "#ffe6a6" };
-const TINSEL = { leaves: ["#5e4820", "#a88a52"], lights: "#fff3cf" };
 
 // One restrained swag along the top margin
 function drawGarland(ctx, L, ink, { leaves, lights }) {
@@ -435,33 +398,6 @@ function drawGarland(ctx, L, ink, { leaves, lights }) {
   }
 }
 
-// Velvet folds down both margins, with a light edge towards the photos
-function drawCurtains(ctx, L, ink) {
-  const width = L.margin * 0.72;
-  const fold = width / 3;
-  for (const start of [0, L.width - width]) {
-    for (let i = 0; i < 3; i++) {
-      const x = start + i * fold;
-      const gradient = ctx.createLinearGradient(x, 0, x + fold, 0);
-      gradient.addColorStop(0, "#0b0b0c");
-      gradient.addColorStop(0.5, "#2c2c31");
-      gradient.addColorStop(1, "#0b0b0c");
-      ctx.fillStyle = gradient;
-      ctx.fillRect(x, 0, fold + 0.5, L.height);
-    }
-    ctx.fillStyle = ink.line;
-    ctx.fillRect(start ? start - 2 : width, 0, 2, L.height);
-  }
-}
-
-// Sprocket holes down both margins
-function drawSprockets(ctx, L, ink) {
-  ctx.fillStyle = ink.line;
-  for (const x of [L.margin * 0.42, L.width - L.margin * 0.42]) {
-    for (let y = 26; y + 22 < L.height; y += 54) ctx.fillRect(x - 6, y, 12, 22);
-  }
-}
-
 // A star between two fine rules
 function drawStarMark(ctx, L, ink) {
   const x = L.width / 2;
@@ -471,129 +407,44 @@ function drawStarMark(ctx, L, ink) {
   ctx.fillRect(x + 36, y - 0.6, 84, 1.2);
 }
 
-function drawYear(ctx, L, ink, date) {
-  drawText(ctx, String(newYearFor(date)), L.width / 2, L.footerY + FOOTER_ROWS.mark, 46, ink.sub, 200, 700, SERIF);
-}
-
-// Small numbers in the right margin, like on a contact sheet
-function drawCutNumbers(ctx, L, ink) {
-  L.cells.forEach((cell, i) => {
-    drawText(ctx, twoDigits(i + 1), L.width - L.margin / 2, cell.y + 14, 22, ink.sub, L.margin, 400, MONO);
-  });
-}
-
-// Burned-in date, on the photos only
-function drawDateStamps(ctx, L, date) {
-  const stamp = `'${formatDate(date, " ").slice(2)}`;
-  for (const cell of L.cells) {
-    const size = Math.round(cell.h * 0.05);
-    ctx.save();
-    ctx.font = `700 ${size}px ${MONO}`;
-    ctx.textAlign = "right";
-    ctx.textBaseline = "alphabetic";
-    ctx.fillStyle = "#f08a3c";
-    ctx.fillText(stamp, cell.x + cell.w - size, cell.y + cell.h - size);
-    ctx.restore();
-  }
-}
-
-const THEMES = {
-  christmas: {
-    metaColor: "#07100c", filter: "natural", frame: "#0a1d14", dark: true,
-    inks: {
-      dark: { ink: "#f6eedc", sub: "#e4c98e", line: "#d4b273", bulb: "#ffe9b8", halo: "rgba(255, 196, 110, 0.24)" },
-      light: { ink: "#2a0b10", sub: "#5e1220", line: "#9c7a3e", bulb: "#d9a94e", halo: "rgba(190, 140, 60, 0.2)" },
-    },
-    frames: [
-      {
-        id: "facadearch", arch: true, decorate: drawWindowMark,
-        underlay(ctx, L, ink) {
-          drawColumns(ctx, L, ink);
-          drawGiltFrame(ctx, L, ink);
-          drawCornerScrolls(ctx, L, ink);
-        },
-      },
-      {
-        id: "garland", frame: "#f5ecd8", dark: false,
-        underlay(ctx, L, ink) {
-          drawGiltFrame(ctx, L, ink);
-          drawCornerScrolls(ctx, L, ink);
-        },
-        decorate(ctx, L, ink) {
-          drawGarland(ctx, L, ink, EVERGREEN);
-          drawStarMark(ctx, L, ink);
-        },
-      },
-      {
-        id: "marquee", frame: "#4a0c19", decorate: drawStarMark,
-        underlay(ctx, L, ink) {
-          drawLightBorder(ctx, L, ink);
-          drawCornerScrolls(ctx, L, ink);
-        },
-      },
-    ],
-  },
-
-  newyear: {
-    metaColor: "#080b17", filter: "natural", frame: "#0a0d1c", dark: true,
-    inks: {
-      dark: { ink: "#f3ead8", sub: "#d9c48e", line: "#c9b070", bulb: "#fff6dc", halo: "rgba(255, 230, 170, 0.18)" },
-      light: { ink: "#141a33", sub: "#5f4a1c", line: "#9a7730", bulb: "#d9b25a", halo: "rgba(196, 154, 66, 0.2)" },
-    },
-    frames: [
-      { id: "champagnelights", underlay: drawLightBorder, decorate: drawYear },
-      { id: "midnightarch", frame: "#080a14", arch: true, underlay: drawColumns, decorate: drawYear },
-      {
-        id: "goldgarland", frame: "#efe5cc", dark: false,
-        decorate(ctx, L, ink, date) {
-          drawGarland(ctx, L, ink, TINSEL);
-          drawYear(ctx, L, ink, date);
-        },
-      },
-    ],
-  },
-
-  bw: {
-    metaColor: "#0a0a0b", filter: "mono", frame: "#0e0e10", dark: true,
-    inks: {
-      dark: { ink: "#f3f1ec", sub: "#cfcdc8", line: "#bdbdc2", bulb: "#ffffff", halo: "rgba(255, 255, 255, 0.14)" },
-      light: { ink: "#111112", sub: "#48484b", line: "#2b2b2d", bulb: "#8d8d92", halo: "rgba(60, 60, 66, 0.12)" },
-    },
-    frames: [
-      { id: "silverscreen", underlay: drawLightBorder, decorate: drawStarMark },
-      { id: "blackcurtain", frame: "#161618", underlay: drawCurtains, decorate: drawStarMark },
-      {
-        id: "contactsheet", frame: "#ffffff", dark: false,
-        decorate(ctx, L, ink) {
-          drawCutNumbers(ctx, L, ink);
-          drawStarMark(ctx, L, ink);
-        },
-      },
-    ],
-  },
-
-  fujifilm: {
-    metaColor: "#0a1811", filter: "film", frame: "#0d1f17", dark: true,
-    inks: {
-      dark: { ink: "#f3ead8", sub: "#e0b57a", line: "#c9914a", bulb: "#ffd58f", halo: "rgba(255, 170, 70, 0.2)" },
-      light: { ink: "#12392b", sub: "#3a5546", line: "#1c5a41", bulb: "#e09a3a", halo: "rgba(214, 136, 40, 0.2)" },
-    },
-    frames: [
-      { id: "cinemalights", underlay: drawLightBorder, decorate: drawStarMark },
-      { id: "filmedge", frame: "#0b1712", underlay: drawSprockets, decorate: drawStarMark },
-      {
-        id: "datestamp", frame: "#f6f0e2", dark: false,
-        decorate(ctx, L, ink, date) {
-          drawDateStamps(ctx, L, date);
-          drawStarMark(ctx, L, ink);
-        },
-      },
-    ],
-  },
+// The three frames, all in one Christmas look. Each has its paper color, whether
+// its ink is for dark or light paper, and optionally arch, underlay() and decorate().
+const INKS = {
+  dark: { ink: "#f6eedc", sub: "#e4c98e", line: "#d4b273", bulb: "#ffe9b8", halo: "rgba(255, 196, 110, 0.24)" },
+  light: { ink: "#2a0b10", sub: "#5e1220", line: "#9c7a3e", bulb: "#d9a94e", halo: "rgba(190, 140, 60, 0.2)" },
 };
 
+const FRAMES = [
+  {
+    id: "facadearch", frame: "#16202f", dark: true, arch: true, decorate: drawWindowMark,
+    underlay(ctx, L, ink) {
+      drawColumns(ctx, L, ink);
+      drawGiltFrame(ctx, L, ink);
+      drawCornerScrolls(ctx, L, ink);
+    },
+  },
+  {
+    id: "garland", frame: "#f4ead3", dark: false,
+    underlay(ctx, L, ink) {
+      drawGiltFrame(ctx, L, ink);
+      drawCornerScrolls(ctx, L, ink);
+    },
+    decorate(ctx, L, ink) {
+      drawGarland(ctx, L, ink, EVERGREEN);
+      drawStarMark(ctx, L, ink);
+    },
+  },
+  {
+    id: "marquee", frame: "#5a1424", dark: true, decorate: drawStarMark,
+    underlay(ctx, L, ink) {
+      drawLightBorder(ctx, L, ink);
+      drawCornerScrolls(ctx, L, ink);
+    },
+  },
+];
+
 const BACKGROUNDS = {
-  theme: {}, // the frame's own paper color
+  paper: {}, // the frame's own paper color
   cream: { color: "#f4ecda", dark: false },
   white: { color: "#ffffff", dark: false },
   stone: { color: "#d8d2c6", dark: false },
@@ -605,20 +456,63 @@ const BACKGROUNDS = {
   black: { color: "#161412", dark: true },
 };
 
-// The year being welcomed: the next one from July on, otherwise this one.
-const newYearFor = (date) => date.getFullYear() + (date.getMonth() >= 6 ? 1 : 0);
-
 // ---- Filters ----
-// One list of operations drives the CSS preview, ctx.filter, and the pixel fallback.
+// Four looks, in the order of the picker. Each has:
+//   ops      CSS-style operations. The live camera preview uses them as CSS
+//            filters; the capture uses ctx.filter, or the pixel fallback.
+//   soften   (optional) shrink factor: the picture is shrunk by it and drawn
+//            back up, which blurs the detail before the other steps.
+//   pixels   (optional) a pass over the captured pixels, see fujiPixels and paintPixels.
+// Filtered cuts are cached per cut and filter (filteredCell), so the pixel passes
+// run once per change, not on every frame.
 const FILTERS = {
   natural: { ops: [] },
-  soft: { ops: [["brightness", 1.08], ["contrast", 0.94], ["saturate", 1.08]], glow: 0.38 },
-  vivid: { ops: [["contrast", 1.14], ["saturate", 1.35], ["brightness", 1.03]] },
-  film: { ops: [["sepia", 0.24], ["saturate", 1.16], ["contrast", 0.94], ["brightness", 1.05]] },
+  fuji: { ops: [["contrast", 0.92], ["saturate", 1.08], ["brightness", 1.03]], pixels: fujiPixels },
   mono: { ops: [["saturate", 0], ["contrast", 1.12], ["brightness", 1.04]] },
+  paint: {
+    ops: [["saturate", 1.4], ["contrast", 1.06], ["sepia", 0.22], ["brightness", 1.02]],
+    soften: 5,
+    pixels: paintPixels,
+  },
 };
 
 const filterCss = (filter) => filter.ops.map(([name, k]) => `${name}(${k})`).join(" ") || "none";
+
+// Fujifilm: cool green-teal shadows, warm highlights and fine grain.
+function fujiPixels(data) {
+  for (let i = 0; i < data.length; i += 4) {
+    const lum = (0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2]) / 255;
+    const shadow = 1 - lum;
+    const grain = (Math.random() - 0.5) * 8; // typed arrays clamp and round the result
+    data[i] += 5 * lum - 3 * shadow + grain;
+    data[i + 1] += 4 * shadow + grain;
+    data[i + 2] += 3 * shadow - 4 * lum + grain;
+  }
+}
+
+// Painting: colours reduced to six steps per channel (blended 75% with the
+// original so it stays soft), a warm amber cast and a gentle vignette. The
+// softening comes from FILTERS.paint.soften in renderFiltered().
+function paintPixels(data, width, height) {
+  const step = 255 / 5;
+  const cx = (width - 1) / 2;
+  const cy = (height - 1) / 2;
+  const far = cx * cx + cy * cy || 1; // squared distance from centre to a corner
+  for (let p = 0, i = 0; i < data.length; p++, i += 4) {
+    const x = p % width;
+    const y = (p - x) / width;
+    const edge = ((x - cx) ** 2 + (y - cy) ** 2) / far; // 0 at the centre, 1 at a corner
+    const vignette = 1 - 0.3 * edge;
+    for (let c = 0; c < 3; c++) {
+      const v = data[i + c];
+      const posterized = Math.round(v / step) * step;
+      data[i + c] = (v * 0.25 + posterized * 0.75) * vignette;
+    }
+    data[i] += 10;
+    data[i + 1] += 4;
+    data[i + 2] -= 12;
+  }
+}
 
 function makeCanvas(width, height) {
   const canvas = document.createElement("canvas");
@@ -700,9 +594,18 @@ function renderFiltered(shot, filterId, width, height) {
   try {
     const ctx = context2d(canvas);
     ctx.imageSmoothingQuality = "high";
+    let source = shot;
+    if (filter.soften) {
+      // Shrink and let the picture grow back: the detail goes soft, as in a painting.
+      small = makeCanvas(Math.max(1, Math.round(width / filter.soften)), Math.max(1, Math.round(height / filter.soften)));
+      const smallCtx = context2d(small);
+      smallCtx.imageSmoothingQuality = "high";
+      smallCtx.drawImage(shot, 0, 0, small.width, small.height);
+      source = small;
+    }
     const native = filter.ops.length > 0 && supportsCanvasFilter();
     if (native) ctx.filter = filterCss(filter);
-    ctx.drawImage(shot, 0, 0, width, height);
+    ctx.drawImage(source, 0, 0, width, height);
     if (native) {
       ctx.filter = "none";
     } else if (filter.ops.length) {
@@ -710,17 +613,10 @@ function renderFiltered(shot, filterId, width, height) {
       applyOpsToPixels(image.data, filter.ops);
       ctx.putImageData(image, 0, 0);
     }
-    if (filter.glow) {
-      // Blur by shrinking and enlarging, which works without ctx.filter. The
-      // fixed small size gives every output size the same relative blur;
-      // .soft-glow in styles.css is the live-preview equivalent.
-      small = makeCanvas(80, 60);
-      const smallCtx = context2d(small);
-      smallCtx.imageSmoothingQuality = "high";
-      smallCtx.drawImage(canvas, 0, 0, small.width, small.height);
-      ctx.globalAlpha = filter.glow;
-      ctx.drawImage(small, 0, 0, width, height);
-      ctx.globalAlpha = 1;
+    if (filter.pixels) {
+      const image = ctx.getImageData(0, 0, width, height);
+      filter.pixels(image.data, width, height);
+      ctx.putImageData(image, 0, 0);
     }
     return canvas;
   } catch (error) {
@@ -754,8 +650,9 @@ function releaseShot(shot) {
 // ---- Strip compositing ----
 
 // One row per cut. With phrases there are two columns: the pose phrases on the
-// left (phraseCells), the photos on the right (cells).
-function stripLayout(cuts, withPhrases = false) {
+// left (phraseCells), the photos on the right (cells). cuts is CONFIG.cuts,
+// except for the two-cut frame picker miniatures.
+function stripLayout(withPhrases = false, cuts = CONFIG.cuts) {
   const { margin, gap, cellW, cellH, footer, phraseW } = withPhrases ? STRIP_WITH_PHRASES : STRIP;
   const column = (x, w) =>
     Array.from({ length: cuts }, (_, i) => ({ x, y: margin + i * (cellH + gap), w, h: cellH }));
@@ -770,9 +667,6 @@ function stripLayout(cuts, withPhrases = false) {
     phraseCells: withPhrases ? column(margin, phraseW) : [],
   };
 }
-
-// The theme with the overrides of one of its frames
-const frameStyle = (themeId, frameIndex) => ({ ...THEMES[themeId], ...THEMES[themeId].frames[frameIndex] });
 
 // The pose phrases in their column, each beside its photo
 function drawPhrases(ctx, L, ink, phrases) {
@@ -793,11 +687,11 @@ function drawPhrases(ctx, L, ink, phrases) {
 
 // Everything on a strip except the pictures. paintCell(cell, i) adds those,
 // clipped to the shape of the frame.
-function paintFrame(ctx, L, { themeId, frameIndex, backgroundId, caption, phrases, date }, paintCell) {
-  const style = frameStyle(themeId, frameIndex);
+function paintFrame(ctx, L, { frameIndex, backgroundId, caption, phrases, date }, paintCell) {
+  const style = FRAMES[frameIndex];
   const background = BACKGROUNDS[backgroundId];
   const dark = background.color ? background.dark : style.dark;
-  const ink = style.inks[dark ? "dark" : "light"];
+  const ink = INKS[dark ? "dark" : "light"];
 
   ctx.fillStyle = background.color || style.frame;
   ctx.fillRect(0, 0, L.width, L.height);
@@ -836,10 +730,10 @@ function paintFrame(ctx, L, { themeId, frameIndex, backgroundId, caption, phrase
   drawText(ctx, WORDMARK, cx, L.footerY + FOOTER_ROWS.wordmark, 24, ink.ink, maxWidth, 700, SERIF);
 }
 
-// look: the theme, frame, background, caption, phrases and date for
-// paintFrame(). phrases are in cut order, or null for the plain strip.
+// look: the frame, background, caption, phrases and date for paintFrame().
+// phrases are in cut order, or null for the plain strip.
 function drawStrip(canvas, { shots, filterId, ...look }) {
-  const L = stripLayout(shots.length, Boolean(look.phrases));
+  const L = stripLayout(Boolean(look.phrases));
   canvas.width = L.width; // also clears and resets the context
   canvas.height = L.height;
   const ctx = context2d(canvas);
@@ -852,7 +746,7 @@ function drawStrip(canvas, { shots, filterId, ...look }) {
 // A two-cut miniature with blank pictures, for the frame picker
 function drawFramePreview(canvas, look) {
   const scale = 0.2;
-  const L = stripLayout(2);
+  const L = stripLayout(false, 2);
   canvas.width = L.width * scale;
   canvas.height = L.height * scale;
   const ctx = context2d(canvas);
@@ -881,14 +775,11 @@ const $ = (id) => document.getElementById(id);
 const el = {
   langEn: $("langEn"),
   langKo: $("langKo"),
-  themeSelect: $("themeSelect"),
-  cutsPicker: $("cutsPicker"),
   boothFrame: $("boothFrame"),
   poseNumber: $("poseNumber"),
   posePhrase: $("posePhrase"),
   stage: $("stage"),
   camera: $("camera"),
-  softGlow: $("softGlow"),
   stagePlaceholder: $("stagePlaceholder"),
   countdown: $("countdown"),
   flash: $("flash"),
@@ -919,13 +810,10 @@ const el = {
 const state = {
   language: detectLanguage(),
   status: { key: "", params: {}, tone: "info" }, // see setStatus()
-  progress: { total: CONFIG.defaultCuts, done: 0, current: -1, retaking: false }, // see setProgress()
-  cuts: CONFIG.defaultCuts, // for the next strip; the current one has shots.length
-  theme: CONFIG.defaultTheme,
-  frames: {}, // theme -> index of the frame picked for it, see frameIndex()
+  progress: { done: 0, current: -1, retaking: false }, // see setProgress()
+  frame: 0, // index into FRAMES
   background: CONFIG.defaultBackground,
   filter: CONFIG.defaultFilter,
-  filterChosen: false, // picked by hand, so themes stop suggesting one
   poses: [], // indices into POSES for the next strip, one per cut
   includePhrases: false, // pose phrases beside the photos on the strip
   shots: [], // raw, unfiltered 4:3 canvases of the finished strip
@@ -938,8 +826,6 @@ const state = {
   stripEncoded: false, // stripBlob has resolved
   photos: null, // encoded individual cuts, see photoFiles()
 };
-
-const frameIndex = () => state.frames[state.theme] || 0;
 
 const isIOS =
   /iP(hone|ad|od)/.test(navigator.userAgent) ||
@@ -1022,21 +908,20 @@ const syncPickers = () => pickers.forEach((picker) => picker.sync());
 let framePreviews = []; // the canvas and name on each chip
 
 function labelFrames() {
-  THEMES[state.theme].frames.forEach(({ id }, i) => {
+  FRAMES.forEach(({ id }, i) => {
     framePreviews[i].name.textContent = t(`frame.${id}`);
   });
 }
 
-// Shows the frames of the current theme, on the chosen background
+// Shows the three frames, on the chosen background
 function renderFramePicker() {
-  // Colors the "Theme" background swatch
-  document.body.style.cssText = `--frame: ${frameStyle(state.theme, frameIndex()).frame}`;
+  // Colors the "Frame paper" background swatch
+  document.body.style.setProperty("--frame", FRAMES[state.frame].frame);
   labelFrames();
   if (!state.shots.length) return; // not on screen yet
   framePreviews.forEach(({ canvas }, i) => {
     try {
       drawFramePreview(canvas, {
-        themeId: state.theme,
         frameIndex: i,
         backgroundId: state.background,
         date: state.shotDate,
@@ -1048,8 +933,7 @@ function renderFramePicker() {
 }
 
 function createFramePicker() {
-  const slots = THEMES[CONFIG.defaultTheme].frames; // every theme has the same number
-  createPicker(el.framePicker, slots.map((_, i) => ({ value: i })), frameIndex, applyFrame);
+  createPicker(el.framePicker, FRAMES.map((_, i) => ({ value: i })), () => state.frame, applyFrame);
   framePreviews = Array.from(el.framePicker.children, (chip) => {
     const canvas = document.createElement("canvas");
     canvas.setAttribute("aria-hidden", "true");
@@ -1061,24 +945,8 @@ function createFramePicker() {
 }
 
 function applyFrame(index) {
-  state.frames[state.theme] = index;
+  state.frame = index;
   renderFramePicker();
-  syncPickers();
-  renderStrip();
-}
-
-function applyTheme(themeId) {
-  const theme = THEMES[themeId];
-  state.theme = themeId;
-  el.themeSelect.value = themeId;
-  document.body.dataset.theme = themeId;
-  document.querySelector('meta[name="theme-color"]').content = theme.metaColor;
-  renderFramePicker();
-  // Each theme suggests a filter until the user picks one.
-  if (!state.filterChosen && theme.filter !== state.filter) {
-    applyFilter(theme.filter);
-    return;
-  }
   syncPickers();
   renderStrip();
 }
@@ -1094,24 +962,8 @@ function applyFilter(filterId) {
   state.filter = filterId;
   const filter = FILTERS[filterId];
   el.camera.style.filter = filterCss(filter);
-  el.softGlow.hidden = !filter.glow;
-  el.softGlow.style.opacity = String(filter.glow || 0);
   syncPickers();
   renderResult();
-}
-
-function chooseFilter(filterId) {
-  state.filterChosen = true;
-  applyFilter(filterId);
-}
-
-function applyCuts(cuts) {
-  if (state.run || cuts === state.cuts) return;
-  state.cuts = cuts;
-  state.poses = pickPoses(cuts, state.poses);
-  syncPickers();
-  syncControls();
-  if (state.shots.length) setStatus("nextCuts", { cuts });
 }
 
 // ---- Language switch ----
@@ -1142,10 +994,6 @@ function applyLanguage() {
   // On iOS only the share sheet can save to the Photos app.
   el.shareButton.textContent = t(state.canShare && isIOS ? "shareIOS" : "share");
 
-  for (const option of el.themeSelect.children) {
-    const key = `menu.${option.value}`;
-    option.textContent = t(STRINGS[key] ? key : `theme.${option.value}`);
-  }
   pickers.forEach((picker) => picker.relabel());
   labelFrames();
   labelThumbs();
@@ -1175,12 +1023,12 @@ function pickPoses(count, exclude = []) {
   return shuffled(POSES.map((_, i) => i).filter((i) => !exclude.includes(i))).slice(0, count);
 }
 
-// The phrase card beside the camera: the current cut while shooting, otherwise
-// the first cut of the next strip.
+// The phrase under the camera: the current cut while shooting, otherwise the
+// first cut of the next strip.
 function updateGuide() {
   const { run } = state;
   const phrase = poseName(run ? run.pose : state.poses[0]);
-  el.poseNumber.textContent = `${twoDigits(run ? run.index + 1 : 1)}/${twoDigits(run ? run.total : state.cuts)}`;
+  el.poseNumber.textContent = `${twoDigits(run ? run.index + 1 : 1)}/${twoDigits(CONFIG.cuts)}`;
   el.posePhrase.textContent = phrase;
   el.poseLive.textContent = run ? phrase : ""; // the card itself is hidden from screen readers
 }
@@ -1188,14 +1036,15 @@ function updateGuide() {
 // ---- UI sync ----
 
 // retaking: every cut but the current one is already finished.
-function setProgress(total, done, current = -1, retaking = false) {
-  state.progress = { total, done, current, retaking };
+function setProgress(done, current = -1, retaking = false) {
+  state.progress = { done, current, retaking };
   renderProgress();
 }
 
 // One bulb per cut, lit once the cut is done
 function renderProgress() {
-  const { total, done, current, retaking } = state.progress;
+  const { done, current, retaking } = state.progress;
+  const total = CONFIG.cuts;
   const cut = current + 1;
   el.progressDots.replaceChildren(
     ...Array.from({ length: total }, (_, i) => {
@@ -1227,8 +1076,6 @@ function syncControls() {
   const shooting = Boolean(state.run);
   const hasResult = state.shots.length > 0;
 
-  cutsPicker.setDisabled(shooting);
-
   el.startButton.textContent = t(shooting ? "cancel" : "start");
   el.startButton.classList.toggle("is-cancel", shooting);
   el.startButton.hidden = hasResult && !shooting;
@@ -1241,7 +1088,7 @@ function syncControls() {
   updateGuide();
   if (!shooting) {
     el.countdown.hidden = true;
-    setProgress(state.shots.length || state.cuts, state.shots.length);
+    setProgress(state.shots.length);
   }
 }
 
@@ -1261,8 +1108,7 @@ function paintStrip() {
     drawStrip(el.stripCanvas, {
       shots: state.shots,
       phrases: state.includePhrases ? state.shotPoses.map(poseName) : null,
-      themeId: state.theme,
-      frameIndex: frameIndex(),
+      frameIndex: state.frame,
       backgroundId: state.background,
       filterId: state.filter,
       caption: el.captionInput.value.trim(),
@@ -1273,7 +1119,6 @@ function paintStrip() {
     throw error;
   }
   state.stripReady = true;
-  el.stripCanvas.dataset.cuts = String(state.shots.length);
   labelStrip();
 }
 
@@ -1282,10 +1127,7 @@ function labelStrip() {
   el.stripCanvas.setAttribute("role", "img");
   el.stripCanvas.setAttribute(
     "aria-label",
-    t(state.includePhrases ? "stripLabelPhrases" : "stripLabel", {
-      theme: t(`theme.${state.theme}`),
-      cuts: state.shots.length,
-    })
+    t(state.includePhrases ? "stripLabelPhrases" : "stripLabel", { cuts: state.shots.length })
   );
 }
 
@@ -1554,14 +1396,14 @@ function cancelRun(run, message) {
 async function shoot(indices, baseShots) {
   if (state.run) return;
   const retaking = indices.length === 1;
-  const total = retaking ? baseShots.length : indices.length;
+  const total = CONFIG.cuts;
   let poses = state.poses;
   if (retaking) {
     // A new pose for this cut, different from all the others on the strip
     poses = state.shotPoses.slice();
     [poses[indices[0]]] = pickPoses(1, state.shotPoses);
   } else {
-    state.poses = pickPoses(state.cuts, poses); // already the set after this one
+    state.poses = pickPoses(CONFIG.cuts, poses); // already the set after this one
   }
   const shots = baseShots.slice();
   const controller = new AbortController();
@@ -1573,15 +1415,14 @@ async function shoot(indices, baseShots) {
     message: "",
     pose: poses[indices[0]], // of the current cut, also shown while the camera starts
     index: indices[0],
-    total,
   };
   let failure = null;
 
   state.run = run;
   unlockAudio();
   syncControls();
-  if (retaking) setProgress(total, total - 1, indices[0], true);
-  else setProgress(total, 0);
+  if (retaking) setProgress(total - 1, indices[0], true);
+  else setProgress(0);
   setStatus("startingCamera");
   scrollToElement(el.boothFrame, "start");
 
@@ -1599,7 +1440,7 @@ async function shoot(indices, baseShots) {
       );
     }
     for (const [n, index] of indices.entries()) {
-      setProgress(total, retaking ? total - 1 : n, index, retaking);
+      setProgress(retaking ? total - 1 : n, index, retaking);
       setStatus("shooting", { cut: index + 1, total });
       shots[index] = await shootCut(index, poses[index], run);
     }
@@ -1631,7 +1472,7 @@ async function shoot(indices, baseShots) {
 }
 
 function startShoot() {
-  shoot(Array.from({ length: state.cuts }, (_, i) => i), []);
+  shoot(Array.from({ length: CONFIG.cuts }, (_, i) => i), []);
 }
 
 function retakeCut(index) {
@@ -1783,7 +1624,7 @@ async function encodePhotos(entry) {
 }
 
 // Cached PNGs of the individual cuts. They depend only on the cuts and the
-// filter, so theme, frame, background and caption changes keep them.
+// filter, so frame, background and caption changes keep them.
 function photoFiles() {
   const { shots, filter, photos } = state;
   if (photos && photos.shots === shots && photos.filter === filter) return photos;
@@ -1858,26 +1699,13 @@ function onSaveClick(button, action) {
 
 // ---- Wire up ----
 
-const cutsPicker = createPicker(
-  el.cutsPicker,
-  CONFIG.cutOptions.map((value) => ({ value, text: String(value) })),
-  () => state.cuts,
-  applyCuts
-);
-
 function init() {
-  // The room behind the booth: assets/backdrop.js is loaded before this file
+  // The painting behind the booth: assets/backdrop.js is loaded before this file
   if (window.PHOTORIA_BACKDROP) {
     const art = `url("${window.PHOTORIA_BACKDROP}")`;
     $("backdropArt").style.backgroundImage = art;
     $("backdropFill").style.backgroundImage = art;
   }
-  for (const themeId of Object.keys(THEMES)) {
-    const option = document.createElement("option");
-    option.value = themeId;
-    el.themeSelect.append(option);
-  }
-  el.themeSelect.addEventListener("change", () => applyTheme(el.themeSelect.value));
   el.langEn.addEventListener("click", () => chooseLanguage("en"));
   el.langKo.addEventListener("click", () => chooseLanguage("ko"));
 
@@ -1886,7 +1714,7 @@ function init() {
     el.resultFilterPicker,
     Object.keys(FILTERS).map((id) => ({ value: id, labelKey: `filter.${id}` })),
     () => state.filter,
-    chooseFilter
+    applyFilter
   );
   createPicker(
     el.resultBackgroundPicker,
@@ -1935,11 +1763,9 @@ function init() {
     if (state.run) cancelRun(state.run, "shootStopped");
   });
 
-  state.poses = pickPoses(state.cuts);
-  setStatus("ready");
+  state.poses = pickPoses(CONFIG.cuts);
   applyBackground(state.background);
   applyFilter(state.filter);
-  applyTheme(state.theme);
   applyLanguage();
 }
 

@@ -3,59 +3,45 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta name="theme-color" content="#0a120e" />
-  <title>Photoria (포토리아)</title>
-  <meta name="description" content="Online photo booth with 4, 6 or 8 cuts." />
+  <meta name="theme-color" content="#16202f" />
+  <title>Photoria</title>
+  <meta name="description" content="Online photo booth with 4 cuts." />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <!-- The English text below is a default; app.js replaces everything marked with
      data-i18n (text) or data-i18n-label (aria-label) from its STRINGS table.
-     The page is painted by one AI-generated opera-theatre backdrop (assets/backdrop.js),
-     set on the fixed layer by app.js; the theme changes only its filter. -->
-<body data-theme="christmas">
-  <!-- Fixed behind everything. The art is the room; the fill only shows on wide
-       screens, where the art is contained and its sides are blurred. -->
+     The page is painted by one AI-generated painterly Paris Christmas backdrop
+     (assets/backdrop.js), set on the fixed layer by app.js. -->
+<body>
+  <!-- Fixed behind everything. The painting is the room; the fill only shows on wide
+       screens, where the painting is contained and its sides are blurred. -->
   <div class="backdrop" aria-hidden="true">
     <div id="backdropFill" class="backdrop-fill"></div>
     <div id="backdropArt" class="backdrop-art"></div>
     <div class="sparkles"></div>
   </div>
 
-  <!-- Stays on screen, so the theme can also be changed from the result -->
+  <!-- Transparent over the top of the painting: the name and the language toggle only -->
   <header class="app-header">
-    <h1>Photoria (포토리아)</h1>
-    <div class="header-controls">
-      <div class="language" role="group" aria-label="Language" data-i18n-label="language">
-        <button id="langEn" type="button" lang="en" aria-pressed="true">EN</button>
-        <span aria-hidden="true">|</span>
-        <button id="langKo" type="button" lang="ko" aria-pressed="false">한국어</button>
-      </div>
-      <div class="theme-menu">
-        <label for="themeSelect" data-i18n="theme">Theme</label>
-        <select id="themeSelect" autocomplete="off"></select>
-      </div>
+    <h1>Photoria</h1>
+    <div class="language" role="group" aria-label="Language" data-i18n-label="language">
+      <button id="langEn" type="button" lang="en" aria-pressed="true">EN</button>
+      <span aria-hidden="true">|</span>
+      <button id="langKo" type="button" lang="ko" aria-pressed="false">한국어</button>
     </div>
   </header>
 
   <main>
-    <!-- Booth: the camera sits in the dark stage of the theatre -->
+    <!-- Booth: the camera sits in the calm centre of the painting, in a gilt frame -->
     <section class="hero" aria-label="Photo booth" data-i18n-label="booth">
       <div id="boothFrame" class="booth-frame">
         <div class="booth">
-          <!-- The pose phrase, on a plaque to the left of the camera.
-               Screen readers get it from #poseLive. -->
-          <div id="poseGuide" class="pose-card" aria-hidden="true">
-            <span id="poseNumber" class="pose-number">01/04</span>
-            <span id="posePhrase" class="pose-phrase"></span>
-          </div>
-          <!-- The camera picture itself stays an uncovered 4:3. -->
           <div class="arch">
             <div class="arch-body">
               <div id="stage" class="stage">
                 <video id="camera" autoplay playsinline muted></video>
-                <div id="softGlow" class="soft-glow" hidden></div>
                 <div id="stagePlaceholder" class="stage-placeholder" aria-hidden="true">
-                  <span>Photoria</span> <span>(포토리아)</span>
+                  <span>Photoria</span>
                 </div>
                 <div id="countdown" class="countdown" hidden aria-live="assertive"></div>
                 <div id="flash" class="flash" hidden></div>
@@ -67,21 +53,20 @@
               <div id="progressDots" class="progress-dots"></div>
             </div>
           </div>
+          <!-- The pose phrase, plain text under the camera. Screen readers get it from #poseLive. -->
+          <p id="poseGuide" class="pose-line" aria-hidden="true">
+            <span id="poseNumber" class="pose-number">01/04</span>
+            <span id="posePhrase" class="pose-phrase"></span>
+          </p>
         </div>
       </div>
 
       <p id="statusMessage" class="status" role="status"></p>
 
       <div class="actions">
-        <button id="startButton" class="btn btn-primary" type="button">Start</button>
+        <button id="startButton" class="btn btn-primary" type="button" data-i18n="start">Shoot</button>
         <button id="retakeButton" class="btn" type="button" data-i18n="retakeAll" hidden>Retake all</button>
       </div>
-    </section>
-
-    <!-- Setup -->
-    <section class="setup panel" aria-label="Setup" data-i18n-label="setup">
-      <h2 class="option-label" data-i18n="cuts">Cuts</h2>
-      <div id="cutsPicker" class="chip-row" role="radiogroup" aria-label="Cuts" data-i18n-label="cuts"></div>
     </section>
 
     <!-- Result -->
@@ -116,7 +101,6 @@
           <div class="option-row">
             <h3 class="option-label" data-i18n="frame">Frame</h3>
             <div id="framePicker" class="frame-row" role="radiogroup" aria-label="Frame" data-i18n-label="frame"></div>
-            <p class="hint" data-i18n="frameHint">Each theme has its own frames.</p>
           </div>
           <div class="option-row">
             <h3 class="option-label" data-i18n="filter">Filter</h3>
