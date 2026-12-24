@@ -6,14 +6,12 @@ const vm = require('node:vm');
 
 const read = name => readFileSync(join(__dirname, '..', name), 'utf8');
 const js = read('app.js'), html = read('index.html'), css = read('styles.css');
-const poseImages = Array.from({ length: 8 }, (_, i) =>
-  'data:image/jpeg;base64,' + Buffer.from('pose-' + i).toString('base64'));
 const themes = ['christmas', 'newyear', 'bw', 'fujifilm'];
 const noop = () => {};
 const tick = () => new Promise(resolve => setImmediate(resolve));
 
 // Run the unmodified script, including init. Record canvas calls without rasterizing.
-function booth(userAgent = '', logger = console, { random = Math.random, failed = new Set(), language = "en", storage = new Map(), canShare = true } = {}) {
+function booth(userAgent = '', logger = console, { random = Math.random, language = "en", storage = new Map(), canShare = true } = {}) {
   const ids = new Map(), downloads = [], revoked = [], shares = [], links = [];
   function element(tag) {
     const calls = [];
@@ -62,18 +60,13 @@ function booth(userAgent = '', logger = console, { random = Math.random, failed 
       return ids.get(id);
     },
   };
-  const window = { ...element(), POSE_IMAGES: [...poseImages], location: { href: 'https://example.test/booth#result' }, isSecureContext: true, matchMedia: () => ({ matches: true }) };
+  const window = { ...element(), location: { href: 'https://example.test/booth#result' }, isSecureContext: true, matchMedia: () => ({ matches: true }) };
   const navigator = { userAgent, language, mediaDevices: {}, canShare: () => canShare,
     share: async ({ files }) => shares.push(files) };
   const api = vm.runInNewContext(js + '\n;({ el, state, CONFIG, THEMES, POSES, poseName, STRINGS, newYearFor, stripLayout, cropToShot, renderFiltered, shoot, photoSaves })', {
     localStorage: { getItem: k => storage.get(k), setItem: (k, v) => storage.set(k, v) },
     document, window, navigator, AbortController, Blob, File, console: logger,
     Math: Object.assign(Object.create(Math), { random }),
-    Image: class {
-      naturalWidth = 900;
-      naturalHeight = 1200;
-      async decode() { if (failed.has(this.src)) throw new Error('decode failed'); }
-    },
     URL: { createObjectURL: file => file, revokeObjectURL: url => revoked.push(url) },
     setTimeout: setImmediate, clearTimeout: clearImmediate,
   });
@@ -120,10 +113,10 @@ test('dropdown repaints results and remembers each theme’s frame', async () =>
   assert.equal(chips.length, 3);
   const selected = () => chips.map(chip => chip['aria-checked']);
   const labels = {
-    christmas: ['Cream Card', 'Pinstripe', 'Evergreen'],
-    newyear: ['Gold Rule', 'Midnight', 'Champagne'],
-    bw: ['Contact Sheet', 'Noir', 'Newsprint'],
-    fujifilm: ['Film Edge', 'Deep Green', 'Date Stamp'],
+    christmas: ['Facade Arch', 'Garland', 'Marquee Lights'],
+    newyear: ['Champagne Lights', 'Midnight Arch', 'Gold Garland'],
+    bw: ['Silver Screen', 'Black Curtain', 'Contact Sheet'],
+    fujifilm: ['Cinema Lights', 'Film Edge', 'Date Stamp'],
   };
   for (const theme of themes) {
     const previous = state.stripBlob;
@@ -270,7 +263,7 @@ test('live result edits repaint the frame, filtered photos and caption', async (
   const photo = () => calls.findLast(([op]) => op === 'drawImage')[1];
   const original = photo();
   selectTheme(el, 'bw');
-  assert.equal(frame(), '#ffffff');
+  assert.equal(frame(), '#0f0f10');
   assert.equal(state.filter, 'mono');
   assert.notEqual(photo(), original);
   el.resultBackgroundPicker.children[4].click();
@@ -331,13 +324,13 @@ test('retake all captures four timed poses and releases camera', async () => {
   const old = state.shots;
   const countdown = [], poses = [];
   Object.defineProperty(el.countdown, 'textContent', { set: value => countdown.push(value) });
-  Object.defineProperty(el.posePrompt, 'textContent', { set: value => poses.push(value) });
+  Object.defineProperty(el.posePhrase, 'textContent', { set: value => poses.push(value) });
   el.retakeButton.click();
   for (let i = 0; state.run && i < 100; i++) await tick();
   assert.equal(app.constraints.video.width.ideal, 1920);
   assert.equal(app.constraints.video.height.ideal, 1440);
   assert.deepEqual(countdown, Array(4).fill(['3', '2', '1']).flat());
-  assert.deepEqual(poses, Array.from(state.shotPoses, i => app.poseName(i)));
+  assert.deepEqual(poses.slice(1, -1), Array.from(state.shotPoses, i => app.poseName(i)));
   assert.equal(state.shots.length, 4);
   assert.ok(state.shots.every(s => !old.includes(s) && s.width === 1200 && s.height === 900));
   assert.equal(track.stopped, true);
@@ -356,7 +349,7 @@ test('camera thumbnail retakes only the fourth cut', async () => {
   for (let i = 0; state.run && i < 100; i++) await tick();
   assert.equal(state.shots.length, 4);
   old.forEach((shot, i) => assert.equal(state.shots[i] === shot, i !== 3));
-  assert.equal(el.posePrompt.textContent, app.poseName(state.shotPoses[3]));
+  assert.equal(el.posePhrase.textContent, app.poseName(state.poses[0]));
 });
 
 test('backgrounding during countdown preserves old strip and releases camera', async () => {
@@ -381,6 +374,7 @@ for (const action of ['cancel', 'background']) test(action + ' before permission
   let grant;
   app.navigator.mediaDevices.getUserMedia = () => new Promise(resolve => { grant = resolve; });
   const result = app.shoot([0, 1, 2, 3], []);
+  assert.equal(app.el.stagePlaceholder.hidden, false);
   if (action === 'cancel') app.el.startButton.click();
   else {
     app.document.hidden = true;
@@ -410,7 +404,7 @@ test('muting during the second pose aborts before capture and clears live prompt
   await tick();
   assert.match(html, /id="poseLive"[^>]*aria-live="assertive"/);
   assert.ok(el.poseLive.textContent);
-  assert.equal(el.poseLive.textContent, el.posePrompt.textContent);
+  assert.equal(el.poseLive.textContent, el.posePhrase.textContent);
   track.muted = true;
   await done;
   assert.equal(state.shots, old);
@@ -418,7 +412,7 @@ test('muting during the second pose aborts before capture and clears live prompt
   assert.equal(el.camera.srcObject, null);
   assert.equal(el.poseLive.textContent, '');
   assert.equal(el.retakeButton.disabled, false);
-  assert.match(el.statusMessage.textContent, /camera picture froze/);
+  assert.match(el.statusMessage.textContent, /camera froze/);
 });
 
 test('strip context failure restores controls and save retries drawing', async () => {
@@ -523,131 +517,81 @@ test('English defaults, exact picker options, no ribbon or retired themes', () =
   assert.doesNotMatch(html + css + js, /ribbon|seoul|hanok|pastel/i);
   const { el } = booth();
   const labels = picker => picker.children.map(c => c.textContent);
-  assert.deepEqual(labels(el.themeSelect), ['Christmas', "New Year's", 'B/W', 'Fujifilm Camera Aesthetic']);
+  assert.deepEqual(labels(el.themeSelect), ['Christmas', 'New Year', 'B/W', 'Fujifilm']);
   assert.deepEqual(labels(el.resultBackgroundPicker), ['Theme', 'Cream', 'White', 'Stone', 'Sand',
       'Dusty Rose', 'Sage', 'Slate Blue', 'Burgundy', 'Black']);
 });
 
-test('embedded JPEG poses load before the app', () => {
-  const scripts = Array.from(html.matchAll(/<script\b[^>]*\bsrc=["']([^"']+)["']/gi), match => match[1]);
-  const poses = scripts.indexOf('assets/poses.js');
-  assert.ok(poses >= 0 && poses < scripts.indexOf('app.js'));
-
-  const window = {};
-  vm.runInNewContext(read('assets/poses.js'), { window });
-  assert.equal(window.POSE_IMAGES.length, 8);
-  for (const src of window.POSE_IMAGES) {
-    assert.match(src, /^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/);
-    assert.equal(Buffer.from(src.split(',')[1], 'base64').readUInt16BE(), 0xffd8);
+test('32 distinct bilingual phrases, short labels and no photo guide controls', () => {
+  const { POSES, STRINGS } = booth();
+  assert.equal(POSES.length, 32);
+  for (const lang of [0, 1]) {
+    const names = POSES.map(pair => pair[lang]);
+    assert.equal(new Set(names).size, 32);
+    names.forEach(name => assert.match(name, lang ? /[가-힣]/ : /[a-z]/i));
   }
+  assert.doesNotMatch(html, /poses\.js|poseImage|posePrompt|shuffleButton|poseList|guideToggle|referenceToggle/);
+  assert.doesNotMatch(html + js, /strike a pose|포즈를 준비하세요/i);
+  assert.deepEqual([...STRINGS.phrases], ['Pose phrases', '포즈 문구']);
+  assert.deepEqual([...STRINGS.ready], ['Ready', '준비 완료']);
 });
 
-test('random pose selection, expansion without repeats and shuffle', async () => {
-  let sample = 0;
-  const { el, state, POSES, poseName } = booth('', console, { random: () => sample });
-  await tick();
-  assert.deepEqual(Array.from(POSES, (_, i) => poseName(i)), [
-    'Cup your cheeks', 'Silly faces', 'Kissy face', 'Tongues out',
-    'Heart frame', 'Peace and wink', 'Peace over one eye', 'Double thumbs up',
-  ]);
-  POSES.forEach(({ src, status }, i) => {
-    assert.equal(src, poseImages[i]);
-    assert.equal(status, 'ready');
-  });
-  const first = [...state.poses];
-  sample = 0.999;
-  assert.notDeepEqual([...booth('', console, { random: () => sample }).state.poses], first);
-  for (const [i, count] of [4, 6, 8].entries()) {
-    el.cutsPicker.children[i].click();
-    assert.deepEqual([...state.poses.slice(0, 4)], first);
-    assert.equal(new Set(state.poses).size, count);
-    assert.deepEqual(el.poseList.children.map(li => li.children[0].src),
-      Array.from(state.poses, index => POSES[index].src));
-  }
-  const before = [...state.poses];
-  el.shuffleButton.click();
-  assert.notDeepEqual([...state.poses], before);
-  assert.equal(new Set(state.poses).size, 8);
-});
-
-test('guide precedes camera, follows current pose and can be hidden during capture', async () => {
-  assert.match(html, /id="poseGuide"[^]*id="camera"/);
-  const app = booth();
-  const { el, state, POSES } = app;
-  camera(app);
-  await tick();
-  assert.equal(el.poseGuide.hidden, false);
-  assert.equal(el.poseImage.src, POSES[state.poses[0]].src);
-  const done = app.shoot([0, 1, 2, 3], []);
-  await tick();
-  assert.equal(el.poseGuide.hidden, false);
-  assert.equal(el.poseImage.src, POSES[state.poses[0]].src);
-  assert.ok(el.cutsPicker.children.every(chip => chip.disabled));
-  assert.equal(el.shuffleButton.disabled, true);
-  el.guideToggle.checked = false;
-  el.guideToggle.events.change();
-  assert.equal(el.poseGuide.hidden, true);
-  assert.match(el.poseLive.textContent, /your own pose/);
-  await done;
-  assert.equal(state.shots.length, 4);
-});
-
-test('failed pose decode leaves text prompts and plain export, shuffle retries', async () => {
-  const failed = new Set(poseImages);
-  const app = booth('', console, { failed });
+test('cut changes and consecutive shoots refresh the phrase set', async () => {
+  const app = booth('', console, { random: () => 0.25 });
   const { el, state } = app;
-  camera(app);
-  await tick();
-  const done = app.shoot([0, 1, 2, 3], []);
-  await tick();
-  assert.equal(el.poseGuide.hidden, true);
-  assert.equal(el.posePrompt.hidden, false);
-  assert.equal(el.posePrompt.textContent, app.poseName(state.poses[0]));
-  await done;
-  assert.equal(el.referenceToggle.disabled, true);
-  assert.match(el.referenceHint.textContent, /couldn’t be loaded/);
-  await el.downloadStripButton.click();
-  assert.equal(app.downloads.length, 1);
-  failed.clear();
-  el.shuffleButton.click();
-  await tick();
-  assert.equal(el.referenceToggle.disabled, false);
+  for (const index of [1, 0, 2]) {
+    const previous = state.poses;
+    el.cutsPicker.children[index].click();
+    assert.ok(state.poses.every(i => !previous.includes(i)));
+    assert.equal(new Set(state.poses).size, [4, 6, 8][index]);
+  }
+  const first = state.poses;
+  await capture(app);
+  assert.deepEqual(state.shotPoses, first);
+  await capture(app);
+  assert.ok(state.shotPoses.every(i => !first.includes(i)));
 });
 
-for (const [index, cuts] of [4, 6, 8].entries()) test(cuts + ' cuts preserve finished references on the left', async () => {
+for (const [index, cuts] of [4, 6, 8].entries()) test(cuts + ' cuts preserve finished phrases on the left', async () => {
   const app = booth();
   const { el, state, POSES, stripLayout } = app;
   el.cutsPicker.children[index].click();
   const loading = capture(app);
   assert.ok(el.cutsPicker.children.every(c => c.disabled));
   await loading;
-  const saved = [...state.poses];
+  const saved = [...state.shotPoses];
+  assert.equal(state.includePhrases, false);
   assert.equal(state.shots.length, cuts);
   const canvas = el.stripCanvas;
   assert.deepEqual([canvas.width, canvas.height], [1080, [3222, 4692, 6162][index]]);
-  el.shuffleButton.click();
   el.cutsPicker.children[(index + 1) % 3].click();
   await app.shoot([cuts - 1], state.shots);
+  assert.ok(!saved.includes(state.shotPoses[cuts - 1]));
+  saved[cuts - 1] = state.shotPoses[cuts - 1];
   assert.deepEqual([...state.shotPoses], saved);
   assert.equal(state.shots.length, cuts);
   canvas.calls.length = 0;
-  el.referenceToggle.checked = true;
-  el.referenceToggle.events.change();
-  assert.deepEqual([canvas.width, canvas.height], [1568, [2514, 3634, 4754][index]]);
-  const { cells, referenceCells } = stripLayout(cuts, true);
+  el.phraseToggle.checked = true;
+  el.phraseToggle.events.change();
+  assert.deepEqual([canvas.width, canvas.height], [1228, [2514, 3634, 4754][index]]);
+  const { cells, phraseCells } = stripLayout(cuts, true);
   const draws = canvas.calls.filter(([op]) => op === 'drawImage');
-  assert.equal(draws.length, cuts * 2);
+  assert.equal(draws.length, cuts);
   saved.forEach((pose, i) => {
-    const ref = referenceCells[i], photo = cells[i];
+    const ref = phraseCells[i], photo = cells[i];
     assert.ok(ref.x + ref.w < photo.x);
     assert.equal(photo.y, 54 + i * 560);
     assert.equal(ref.y, photo.y);
-    assert.ok(draws.some(([, image, x, y]) => image === POSES[pose].image && x === ref.x && y === ref.y));
+    assert.ok(canvas.calls.some(([op, text, x, y]) => op === 'fillText' && text === POSES[pose][0]
+      && x === ref.x + ref.w / 2 && y > ref.y && y < ref.y + ref.h));
     assert.ok(draws.some(([, image, x, y]) => image.calls?.some(c => c[1] === state.shots[i])
       && x === photo.x && y === photo.y));
   });
-  el.referenceToggle.checked = false;
-  el.referenceToggle.events.change();
+  canvas.calls.length = 0;
+  el.langKo.click();
+  saved.forEach(pose => assert.ok(canvas.calls.some(([op, text]) => op === 'fillText' && text === POSES[pose][1])));
+  el.phraseToggle.checked = false;
+  el.phraseToggle.events.change();
   assert.equal(canvas.width, 1080);
 });
 
@@ -658,14 +602,14 @@ test('New Year switches in July and Fujifilm dates only the photo column', async
     assert.equal(newYearFor(new Date(2026, month, 1)), month < 6 ? 2026 : 2027);
   await capture(app);
   state.shotDate = new Date(2026, 11, 24);
-  el.referenceToggle.checked = true;
-  el.referenceToggle.events.change();
+  el.phraseToggle.checked = true;
+  el.phraseToggle.events.change();
   el.stripCanvas.calls.length = 0;
   selectTheme(el, 'fujifilm');
   el.framePicker.children[2].click();
   const stamps = el.stripCanvas.calls.filter(([op, text]) => op === 'fillText' && text === "'26 12 24");
   assert.equal(stamps.length, 4);
-  assert.ok(stamps.every(([, , x]) => x > 784 && x < 1514));
+  assert.ok(stamps.every(([, , x]) => x > 454 && x < 1174));
 });
 
 test('unsupported sharing offers strip download, booth link and single photo download', async () => {
@@ -717,7 +661,7 @@ test('iOS prompts for a fresh tap when caption encoding outlives activation', as
   el.captionInput.value = 'Latest';
   el.captionInput.events.input();
   await el.shareButton.click();
-  assert.match(el.statusMessage.textContent, /Tap the button once more/);
+  assert.match(el.statusMessage.textContent, /Tap again/);
   navigator.share = share;
   await el.shareButton.click();
   assert.equal(shares.length, 1);
@@ -725,7 +669,7 @@ test('iOS prompts for a fresh tap when caption encoding outlives activation', as
 
 test('narrow booth keeps the guide in the left column', () => {
   assert.match(html, /id="poseGuide"[^]*id="camera"/);
-  assert.match(css, /\.booth\.has-guide\s*\{[^}]*grid-template-columns:\s*30%\s+70%/);
+  assert.match(css, /\.booth\s*\{[^}]*grid-template-columns:\s*30%\s+70%/);
   assert.match(css, /\.is-cancel\s*\{[^}]*position: fixed;[^}]*bottom:/);
 });
 
@@ -802,7 +746,7 @@ test('browser locale, saved preference and translated HTML labels', () => {
   }
   el.langEn.click();
   assert.equal(document.documentElement.lang, 'en');
-  assert.equal(el.textButton.textContent, 'Text to a phone');
+  assert.equal(el.textButton.textContent, 'Text to phone');
   assert.equal(booth('', console, { language: 'ko', storage }).state.language, 'en');
   el.langKo.click();
   assert.equal(booth('', console, { language: 'en-US', storage }).state.language, 'ko');
@@ -812,12 +756,12 @@ test('Korean theme and frame labels, filter, paper and poses', () => {
   const { el, poseName } = booth();
   el.langKo.click();
   const labels = picker => picker.children.map(c => c.textContent);
-  assert.deepEqual(labels(el.themeSelect), ['크리스마스', '새해', '흑백', '후지필름 감성']);
+  assert.deepEqual(labels(el.themeSelect), ['크리스마스', '새해', '흑백', '후지필름']);
   const frames = [
-    ['크림 카드', '핀스트라이프', '에버그린'],
-    ['골드 라인', '미드나이트', '샴페인'],
-    ['밀착 인화', '누아르', '신문지'],
-    ['필름 테두리', '딥 그린', '날짜 스탬프'],
+    ['파사드 아치', '갈런드', '전구 장식'],
+    ['샴페인 전구', '미드나이트 아치', '골드 갈런드'],
+    ['실버 스크린', '블랙 커튼', '밀착 인화'],
+    ['시네마 전구', '필름 테두리', '날짜 스탬프'],
   ];
   themes.forEach((theme, i) => {
     selectTheme(el, theme);
@@ -841,9 +785,9 @@ test('switching language during countdown and after editing preserves the sessio
   assert.equal(el.countdown.hidden, false);
   assert.equal(el.startButton.textContent, '취소');
   assert.equal(el.poseLive.textContent, app.poseName(run.pose));
-  assert.match(el.statusMessage.textContent, /4컷 중 1/);
+  assert.match(el.statusMessage.textContent, /촬영 중… 1\/4/);
   await shooting;
-  assert.equal(el.stripCanvas['aria-label'], '크리스마스 테마 4컷 사진');
+  assert.equal(el.stripCanvas['aria-label'], '크리스마스 4컷 사진');
   assert.equal(el.thumbRow.children[0].children[0]['aria-label'], '1번째 컷 다시 찍기');
   selectTheme(el, 'bw');
   el.framePicker.children[1].click();
@@ -851,15 +795,15 @@ test('switching language during countdown and after editing preserves the sessio
   el.resultBackgroundPicker.children[8].click();
   el.captionInput.value = '서울';
   el.captionInput.events.input();
-  el.referenceToggle.checked = true;
-  el.referenceToggle.events.change();
+  el.phraseToggle.checked = true;
+  el.phraseToggle.events.change();
   const { shots, stripBlob, shotPoses } = state;
   el.langEn.click();
   assert.equal(state.shots, shots);
   assert.equal(state.shotPoses, shotPoses);
-  assert.equal(state.stripBlob, stripBlob);
+  assert.notEqual(state.stripBlob, stripBlob);
   assert.equal(el.captionInput.value, '서울');
-  assert.equal(el.referenceToggle.checked, true);
+  assert.equal(el.phraseToggle.checked, true);
   assert.equal(el.framePicker.children[1]['aria-checked'], 'true');
   assert.deepEqual([state.theme, state.filter, state.background], ['bw', 'vivid', 'burgundy']);
   assert.match(el.stripCanvas['aria-label'], /B\/W/);
@@ -917,9 +861,54 @@ for (const ua of ['', 'Android']) test('text fallback downloads and opens locali
   assert.equal(downloads.length, 1);
   assert.match(downloads[0], /^photoria-strip-\d{8}\.png$/);
   assert.equal(links.length, 1);
-  const body = ua ? '포토리아에서 사진 찍었어! 너도 찍어 봐: ' : 'I made a photo strip at Photoria! Try it too: ';
+  const body = ua ? '포토리아 포토부스: ' : 'Photoria photo booth: ';
   assert.equal(links[0].href, 'sms:?&body=' + encodeURIComponent(body + url));
   assert.equal(links[0].target, ua ? undefined : '_blank');
   if (!ua) assert.equal(links[0].rel, 'noopener');
   assert.match(el.resultStatus.textContent, ua ? /첨부/ : /Attach/);
+});
+
+test('curtain stays closed until playback and closes on cancel', async () => {
+  const app = booth();
+  camera(app);
+  const { el } = app;
+  let play;
+  el.camera.play = () => new Promise(resolve => { play = resolve; });
+  const shooting = app.shoot([0, 1, 2, 3], []);
+  await tick();
+  assert.equal(el.stagePlaceholder.hidden, false);
+  play();
+  await tick();
+  el.langKo.click();
+  assert.equal(el.stagePlaceholder.hidden, true);
+  el.startButton.click();
+  await shooting;
+  assert.equal(el.stagePlaceholder.hidden, false);
+  assert.equal(el.camera.srcObject, null);
+});
+
+test('late phrase encodes cannot replace the latest language or signal readiness', async () => {
+  const app = booth();
+  const { el, state } = app;
+  await capture(app);
+  const plain = state.stripBlob;
+  el.langKo.click();
+  assert.equal(state.stripBlob, plain);
+  const pending = [];
+  el.stripCanvas.toBlob = callback => pending.push(callback);
+  el.phraseToggle.checked = true;
+  el.phraseToggle.events.change();
+  el.langEn.click();
+  el.langKo.click();
+  const latest = state.stripBlob;
+  assert.equal(pending.length, 3);
+  pending[1](new Blob(['en']));
+  await tick();
+  assert.equal(state.stripEncoded, false);
+  pending[2](new Blob(['ko']));
+  pending[0](null);
+  await tick();
+  assert.equal(state.stripBlob, latest);
+  assert.equal(await (await latest).text(), 'ko');
+  assert.equal(state.stripEncoded, true);
 });
