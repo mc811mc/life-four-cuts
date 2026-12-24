@@ -1,4 +1,4 @@
-// Photoria — online photo booth
+// Photoria (포토리아) — online photo booth
 // Scaffold by Muse; core booth logic implemented by Claude Code,
 // reviewed and tested by Codex.
 
@@ -14,7 +14,223 @@ const CONFIG = {
   defaultBackground: "theme",
   shotWidth: 1200, // each stored cut, 4:3
   shotHeight: 900,
+  developMs: 1500, // same length as the develop animation in styles.css
 };
+
+// ---- Languages ----
+
+const LANGUAGES = ["en", "ko"];
+const LANGUAGE_KEY = "photoria-language"; // localStorage
+
+// Every text in the interface: [English, Korean]. index.html refers to these
+// keys in its data-i18n attributes; names of themes, frames, filters,
+// backgrounds and poses are looked up as "theme.<id>", "frame.<id>" and so on.
+const STRINGS = {
+  description: [
+    "Photoria is a photo booth for your phone. Follow the pose guide, then pick a frame and save, share or text your photo strip.",
+    "포토리아는 휴대폰으로 즐기는 포토부스예요. 포즈 가이드를 따라 찍고, 프레임을 골라 저장하거나 공유하고 문자로 보내 보세요.",
+  ],
+
+  // Header
+  language: ["Language", "언어"],
+  theme: ["Theme", "테마"],
+
+  // Booth
+  booth: ["Photo booth", "포토부스"],
+  placeholderTitle: ["strike a pose", "포즈를 준비하세요"],
+  placeholderText: ["Press start when ready", "준비되면 촬영 시작"],
+  start: ["Start shooting", "촬영 시작"],
+  cancel: ["Cancel", "취소"],
+  retakeAll: ["Retake all", "전체 다시 찍기"],
+  progress: ["Shooting progress: {done} of {total} cuts done", "촬영 진행: 총 {total}컷 중 {done}컷 완료"],
+  progressTaking: [
+    "Shooting progress: {done} of {total} cuts done, taking cut {cut}",
+    "촬영 진행: 총 {total}컷 중 {done}컷 완료, {cut}번째 컷 촬영 중",
+  ],
+  progressRetaking: [
+    "Shooting progress: retaking cut {cut} of {total}",
+    "촬영 진행: 총 {total}컷 중 {cut}번째 컷 다시 찍는 중",
+  ],
+  ownPose: ["Cut {cut}: your own pose", "{cut}번째 컷: 자유 포즈"],
+
+  // Setup
+  setup: ["Strip setup", "촬영 설정"],
+  cuts: ["Cuts", "컷 수"],
+  cutsLabel: ["Number of cuts", "컷 수 선택"],
+  poses: ["Poses", "포즈"],
+  shuffle: ["Shuffle poses", "포즈 섞기"],
+  guideToggle: ["Show the pose guide beside the camera", "카메라 옆에 포즈 가이드 보기"],
+
+  // Result
+  result: ["Your finished strip", "완성된 사진"],
+  resultTitle: ["Your strip", "완성된 사진"],
+  developing: ["developing…", "인화 중…"],
+  save: ["Save & send", "저장 · 보내기"],
+  share: ["Share", "공유하기"],
+  shareIOS: ["Share or save to Photos", "공유 또는 사진 앱에 저장"],
+  textToPhone: ["Text to a phone", "문자로 보내기"],
+  downloadStrip: ["Download strip", "사진 저장"],
+  downloadPhotos: ["Download photos", "한 컷씩 저장"],
+  shareFallback: [
+    "This browser can’t share images directly. Save the strip to send it yourself, or copy a link to the booth. The link does not include your photos.",
+    "이 브라우저에서는 이미지를 바로 공유할 수 없어요. 사진을 저장해서 직접 보내거나 포토부스 링크를 복사해 주세요. 링크에는 사진이 포함되지 않아요.",
+  ],
+  saveImage: ["Save image", "이미지 저장"],
+  copyLink: ["Copy booth link", "포토부스 링크 복사"],
+  frame: ["Frame", "프레임"],
+  frameLabel: ["Strip frame", "프레임 선택"],
+  frameHint: ["For more frames, change the theme at the top of the page.", "맨 위에서 테마를 바꾸면 다른 프레임도 볼 수 있어요."],
+  filter: ["Filter", "필터"],
+  filterLabel: ["Photo filter", "사진 필터 선택"],
+  background: ["Background", "배경"],
+  backgroundLabel: ["Strip background color", "사진 배경색 선택"],
+  caption: ["Caption", "문구"],
+  captionPlaceholder: ["Optional", "넣고 싶은 문구 (선택)"],
+  references: ["Include pose references", "포즈 사진도 함께 넣기"],
+  referencesReady: ["Poses on the left, your photos on the right.", "왼쪽에는 포즈 사진, 오른쪽에는 내 사진이 들어가요."],
+  referencesFailed: ["The pose pictures couldn’t be loaded.", "포즈 사진을 불러오지 못했어요."],
+  referencesLoading: ["Loading the pose pictures…", "포즈 사진을 불러오는 중…"],
+  photos: ["Photos", "컷별 사진"],
+  photosHint: ["Tap a photo to retake just that cut.", "사진을 누르면 그 컷만 다시 찍을 수 있어요."],
+  retakeCut: ["Retake cut {cut}", "{cut}번째 컷 다시 찍기"],
+  shareCut: ["Share", "공유"],
+  shareCutLabel: ["Share photo {cut}", "{cut}번째 사진 공유하기"],
+  stripLabel: ["{theme} photo strip, {cuts} cuts", "{theme} 테마 {cuts}컷 사진"],
+  stripLabelReferences: [
+    "{theme} photo strip, {cuts} cuts with pose references",
+    "{theme} 테마 {cuts}컷 사진, 포즈 사진 포함",
+  ],
+
+  // Status messages
+  startingCamera: [
+    "Starting the camera. If your browser asks, choose Allow.",
+    "카메라를 켜고 있어요. 권한 요청이 뜨면 ‘허용’을 눌러 주세요.",
+  ],
+  cutOf: ["Cut {cut} of {total}", "총 {total}컷 중 {cut}번째 컷"],
+  retakingCut: ["Retaking cut {cut}", "{cut}번째 컷 다시 찍는 중"],
+  done: ["All done. Now pick a frame, filter and background.", "촬영이 끝났어요! 프레임, 필터, 배경을 골라 보세요."],
+  nextCuts: ["Your next strip will have {cuts} cuts. Retake all to use it.", "다음 촬영은 {cuts}컷이에요. ‘전체 다시 찍기’를 누르면 적용돼요."],
+  shootCancelled: ["Shooting cancelled.", "촬영을 취소했어요."],
+  shootStopped: ["Shooting stopped.", "촬영이 중단됐어요."],
+  shootHidden: [
+    "Shooting stopped because you left the page. Start again when you’re ready.",
+    "페이지를 벗어나서 촬영이 중단됐어요. 준비되면 다시 시작해 주세요.",
+  ],
+  preparing: ["Preparing your photos…", "사진을 준비하고 있어요…"],
+  tapAgain: ["Your photos are ready. Tap the button once more.", "사진이 준비됐어요. 버튼을 한 번 더 눌러 주세요."],
+  stripDownloaded: ["Strip downloaded.", "사진을 저장했어요."],
+  photosDownloaded: ["{count} photos downloaded.", "사진 {count}장을 저장했어요."],
+  shareUnavailable: [
+    "Sharing isn’t available here. Save the image or copy the booth link instead.",
+    "여기서는 바로 공유할 수 없어요. 이미지를 저장하거나 포토부스 링크를 복사해 주세요.",
+  ],
+  photoDownloadedInstead: [
+    "Sharing isn’t available here, so photo {cut} was downloaded instead.",
+    "여기서는 바로 공유할 수 없어서 {cut}번째 사진을 저장했어요.",
+  ],
+  textFallback: [
+    "Strip downloaded. Attach it to the text message that opens. If nothing opens, send the saved image from your phone.",
+    "사진을 저장했어요. 문자 창이 열리면 저장된 사진을 첨부해 주세요. 창이 열리지 않으면 휴대폰에서 직접 보내 주세요.",
+  ],
+  textBody: ["I made a photo strip at Photoria! Try it too: {link}", "포토리아에서 사진 찍었어! 너도 찍어 봐: {link}"],
+  linkCopied: ["Booth link copied.", "포토부스 링크를 복사했어요."],
+  copyThisLink: ["Copy this link: {link}", "이 링크를 복사해 주세요: {link}"],
+
+  // Errors
+  cameraDenied: [
+    "Camera access is off. Allow the camera for this site in your browser settings, then try again.",
+    "카메라 권한이 꺼져 있어요. 브라우저 설정에서 이 사이트의 카메라를 허용한 뒤 다시 시도해 주세요.",
+  ],
+  cameraMissing: [
+    "No usable camera was found. Connect one, or open Photoria on your phone.",
+    "사용할 수 있는 카메라가 없어요. 카메라를 연결하거나 휴대폰에서 열어 주세요.",
+  ],
+  cameraBusy: [
+    "Another app may be using the camera. Close it and try again.",
+    "다른 앱에서 카메라를 쓰고 있을 수 있어요. 그 앱을 닫고 다시 시도해 주세요.",
+  ],
+  cameraFailed: ["The camera couldn’t be started. Please try again.", "카메라를 켜지 못했어요. 다시 시도해 주세요."],
+  cameraInsecure: [
+    "The camera only works over HTTPS. Open the https:// address of this page.",
+    "카메라는 HTTPS에서만 쓸 수 있어요. https:// 주소로 접속해 주세요.",
+  ],
+  cameraUnsupported: [
+    "This browser can’t use the camera. Try Safari or Chrome.",
+    "이 브라우저에서는 카메라를 쓸 수 없어요. Safari나 Chrome에서 열어 주세요.",
+  ],
+  cameraFroze: [
+    "The camera picture froze, so the photo wasn’t taken. Please try again.",
+    "카메라 화면이 멈춰서 사진을 찍지 못했어요. 다시 시도해 주세요.",
+  ],
+  cameraDisconnected: ["Shooting stopped because the camera disconnected.", "카메라 연결이 끊겨서 촬영이 중단됐어요."],
+  shootFailed: ["Something went wrong while shooting. Please try again.", "촬영 중 문제가 생겼어요. 다시 시도해 주세요."],
+  renderFailed: [
+    "The strip couldn’t be drawn. Close other apps or tabs, then pick a frame or filter again.",
+    "사진을 완성하지 못했어요. 다른 앱이나 탭을 닫고 프레임이나 필터를 다시 골라 주세요.",
+  ],
+  actionFailed: ["That didn’t work. Please try again.", "잘 안 됐어요. 다시 시도해 주세요."],
+
+  "theme.christmas": ["Christmas", "크리스마스"],
+  "theme.newyear": ["New Year's", "새해"],
+  "theme.bw": ["B/W", "흑백"],
+  "theme.fujifilm": ["Fujifilm Camera Aesthetic", "후지필름 감성"],
+
+  "frame.creamcard": ["Cream Card", "크림 카드"],
+  "frame.pinstripe": ["Pinstripe", "핀스트라이프"],
+  "frame.evergreen": ["Evergreen", "에버그린"],
+  "frame.goldrule": ["Gold Rule", "골드 라인"],
+  "frame.midnight": ["Midnight", "미드나이트"],
+  "frame.champagne": ["Champagne", "샴페인"],
+  "frame.contactsheet": ["Contact Sheet", "밀착 인화"],
+  "frame.noir": ["Noir", "누아르"],
+  "frame.newsprint": ["Newsprint", "신문지"],
+  "frame.filmedge": ["Film Edge", "필름 테두리"],
+  "frame.deepgreen": ["Deep Green", "딥 그린"],
+  "frame.datestamp": ["Date Stamp", "날짜 스탬프"],
+
+  "filter.natural": ["Natural", "내추럴"],
+  "filter.soft": ["Soft", "소프트"],
+  "filter.vivid": ["Vivid", "선명하게"],
+  "filter.film": ["Warm Film", "따뜻한 필름"],
+  "filter.mono": ["B/W", "흑백"],
+
+  "background.theme": ["Theme", "테마색"],
+  "background.cream": ["Cream", "크림"],
+  "background.white": ["White", "화이트"],
+  "background.stone": ["Stone", "스톤"],
+  "background.sand": ["Sand", "샌드"],
+  "background.rose": ["Dusty Rose", "더스티 로즈"],
+  "background.sage": ["Sage", "세이지"],
+  "background.slate": ["Slate Blue", "슬레이트 블루"],
+  "background.burgundy": ["Burgundy", "버건디"],
+  "background.black": ["Black", "블랙"],
+
+  "pose.cheeks": ["Cup your cheeks", "꽃받침"],
+  "pose.silly": ["Silly faces", "웃긴 표정"],
+  "pose.kissy": ["Kissy face", "뽀뽀 입술"],
+  "pose.tongues": ["Tongues out", "메롱"],
+  "pose.heart": ["Heart frame", "손으로 하트"],
+  "pose.peacewink": ["Peace and wink", "브이하고 윙크"],
+  "pose.peaceeye": ["Peace over one eye", "한쪽 눈에 브이"],
+  "pose.thumbs": ["Double thumbs up", "쌍따봉"],
+};
+
+function t(key, params = {}) {
+  return STRINGS[key][LANGUAGES.indexOf(state.language)].replace(/\{(\w+)\}/g, (_, name) => params[name]);
+}
+
+// localStorage throws where the browser blocks site data.
+function detectLanguage() {
+  try {
+    const saved = localStorage.getItem(LANGUAGE_KEY);
+    if (LANGUAGES.includes(saved)) return saved;
+  } catch {
+    // fall through to the browser language
+  }
+  return /^ko\b/i.test(navigator.language || "") ? "ko" : "en";
+}
+
+// ---- Strip geometry and type ----
 
 // Strip geometry in canvas pixels. The two-column version uses smaller cells,
 // which keeps eight cuts well below the iOS canvas limit of 16.7 megapixels.
@@ -22,42 +238,24 @@ const STRIP = { margin: 66, gap: 24, cellW: 948, cellH: 711, footer: 240 };
 const STRIP_WITH_REFERENCES = { margin: 54, gap: 20, cellW: 720, cellH: 540, footer: 240 };
 
 // Footer text centres, measured down from the end of the last cut.
-const FOOTER_ROWS = { mark: 60, caption: 110, date: 156, dateAlone: 130, wordmark: 197 };
+const FOOTER_ROWS = { mark: 58, caption: 110, date: 158, dateAlone: 124, wordmark: 200 };
 
-const SANS = '"Helvetica Neue", "Segoe UI", Roboto, Arial, sans-serif';
-const SERIF = '"Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif';
-const MONO = '"Courier New", Courier, monospace';
+const WORDMARK = "PHOTORIA (포토리아)";
 
-// Metallic and multicolor runs for gradients, glitter and trims
-const GOLD = ["#fff3b0", "#f0b429", "#b9770e", "#ffe58a", "#d99a1c"];
-const CHROME = ["#ffffff", "#8d8d8d", "#3a3a3a", "#e9e9e9", "#6f6f6f"];
-const HOLO = ["#7df9ff", "#b78bff", "#ff7ad9", "#ffe66d", "#7dffb2"];
-const SUNSET = ["#ffcf3d", "#ff7a2f", "#f0386b", "#8a2be2"];
+const HANGUL = '"Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic"';
+const SANS = `"Helvetica Neue", Helvetica, Arial, ${HANGUL}, sans-serif`;
+const SERIF = `Georgia, "Times New Roman", ${HANGUL}, serif`;
+const MONO = `ui-monospace, Menlo, Consolas, "Courier New", ${HANGUL}, monospace`;
 
 // Reference photos, 800 x 600. status: idle, loading, ready or failed.
-const POSES = [
-  "Cup your cheeks",
-  "Silly faces",
-  "Kissy face",
-  "Tongues out",
-  "Heart frame",
-  "Peace and wink",
-  "Peace over one eye",
-  "Double thumbs up",
-].map((name, i) => ({ name, src: (window.POSE_IMAGES || [])[i] || "", status: "idle", image: null }));
+const POSES = ["cheeks", "silly", "kissy", "tongues", "heart", "peacewink", "peaceeye", "thumbs"].map((id, i) => ({
+  id,
+  src: (window.POSE_IMAGES || [])[i] || "",
+  status: "idle",
+  image: null,
+}));
 
 // ---- Canvas drawing helpers ----
-
-// Seeded so decorations stay put when the strip re-renders.
-function seededRandom(seed) {
-  let a = seed;
-  return () => {
-    a = (a + 0x6d2b79f5) | 0;
-    let t = Math.imul(a ^ (a >>> 15), 1 | a);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
 
 function strokeBox(ctx, x, y, w, h, color, lineWidth) {
   ctx.strokeStyle = color;
@@ -78,179 +276,19 @@ function fillCircle(ctx, x, y, r, color) {
   ctx.fill();
 }
 
-// Straight gradient through evenly spaced colors
-function blend(ctx, x0, y0, x1, y1, colors) {
-  const gradient = ctx.createLinearGradient(x0, y0, x1, y1);
-  colors.forEach((color, i) => gradient.addColorStop(i / (colors.length - 1), color));
-  return gradient;
-}
-
-// Slim four-pointed sparkle by default; five points and a wide waist make a
-// classic star, twelve or more a comic burst.
-function traceStar(ctx, x, y, r, points = 4, waist = 0.2) {
+function drawStar(ctx, x, y, r, color) {
+  ctx.fillStyle = color;
   ctx.beginPath();
-  for (let i = 0; i < points * 2; i++) {
-    const radius = i % 2 ? r * waist : r;
-    const angle = (Math.PI * i) / points - Math.PI / 2;
+  for (let i = 0; i < 10; i++) {
+    const radius = i % 2 ? r * 0.4 : r;
+    const angle = (Math.PI * i) / 5 - Math.PI / 2;
     ctx.lineTo(x + Math.cos(angle) * radius, y + Math.sin(angle) * radius);
   }
   ctx.closePath();
-}
-function drawStar(ctx, x, y, r, color, points, waist) {
-  ctx.fillStyle = color;
-  traceStar(ctx, x, y, r, points, waist);
   ctx.fill();
 }
 
-// Star with a thick outline, like a sticker
-function drawSticker(ctx, x, y, r, fill, outline, points = 5, waist = 0.45) {
-  traceStar(ctx, x, y, r, points, waist);
-  ctx.lineJoin = "round";
-  ctx.strokeStyle = outline;
-  ctx.lineWidth = r * 0.2;
-  ctx.stroke();
-  ctx.fillStyle = fill;
-  ctx.fill();
-}
-
-// Sparkle with a halo and a white core
-function drawGlint(ctx, x, y, r, color) {
-  ctx.save();
-  ctx.globalAlpha = 0.22;
-  fillCircle(ctx, x, y, r * 0.62, color);
-  fillCircle(ctx, x, y, r * 0.38, color);
-  ctx.restore();
-  drawStar(ctx, x, y, r, color);
-  drawStar(ctx, x, y, r * 0.6, "#ffffff");
-}
-
-// Glowing tube along the path that trace() builds. Layered strokes instead of
-// shadowBlur, which ignores the canvas scale and would differ in the previews.
-function drawNeon(ctx, color, width, trace) {
-  ctx.save();
-  ctx.lineCap = "round";
-  ctx.lineJoin = "round";
-  for (const [spread, alpha, tint] of [[5, 0.14, color], [3, 0.24, color], [1.7, 0.95, color], [0.6, 1, "#ffffff"]]) {
-    ctx.globalAlpha = alpha;
-    ctx.strokeStyle = tint;
-    ctx.lineWidth = width * spread;
-    ctx.beginPath();
-    trace();
-    ctx.stroke();
-  }
-  ctx.restore();
-}
-
-// Layered rays, one ring per color, with a dot at the end of each
-function drawFirework(ctx, x, y, r, colors) {
-  const rays = 18;
-  ctx.lineCap = "round";
-  colors.forEach((color, ring) => {
-    const reach = r * (1 - ring * 0.27);
-    const at = (i, d) => {
-      const angle = (Math.PI * 2 * (i + ring / 2)) / rays;
-      return [x + Math.cos(angle) * d, y + Math.sin(angle) * d];
-    };
-    ctx.strokeStyle = color;
-    ctx.lineWidth = Math.max(2.5, r * 0.04);
-    ctx.beginPath();
-    for (let i = 0; i < rays; i++) {
-      ctx.moveTo(...at(i, reach * 0.4));
-      ctx.lineTo(...at(i, reach * 0.84));
-    }
-    ctx.stroke();
-    for (let i = 0; i < rays; i++) fillCircle(ctx, ...at(i, reach), Math.max(2.5, r * 0.04), color);
-  });
-  drawStar(ctx, x, y, r * 0.3, "#ffffff");
-}
-
-// Glass ornament; shades run from lit to shadow
-function drawBauble(ctx, x, y, r, shades) {
-  ctx.strokeStyle = GOLD[1];
-  ctx.lineWidth = r * 0.07;
-  ctx.beginPath();
-  ctx.moveTo(x, y - r * 1.2);
-  ctx.lineTo(x, y - r * 1.9);
-  ctx.stroke();
-  fillCircle(ctx, x, y, r, blend(ctx, x - r, y - r, x + r, y + r, shades));
-  ctx.strokeStyle = GOLD[0];
-  ctx.lineWidth = r * 0.12;
-  ctx.lineJoin = "round";
-  ctx.beginPath();
-  for (let i = 0; i < 9; i++) ctx.lineTo(x + r * (i * 0.21 - 0.84), y + r * (i % 2 ? -0.02 : 0.28));
-  ctx.stroke();
-  ctx.fillStyle = blend(ctx, x - r * 0.2, y, x + r * 0.2, y, GOLD);
-  ctx.fillRect(x - r * 0.2, y - r * 1.22, r * 0.4, r * 0.28);
-  fillCircle(ctx, x - r * 0.38, y - r * 0.42, r * 0.17, "rgba(255, 255, 255, 0.8)");
-}
-
-// Mirror tiles that narrow towards the rim of the ball
-function drawDiscoBall(ctx, x, y, r, colors) {
-  const random = seededRandom(54);
-  const step = Math.PI / 10;
-  ctx.strokeStyle = CHROME[1];
-  ctx.lineWidth = 4;
-  ctx.beginPath();
-  ctx.moveTo(x, y - r);
-  ctx.lineTo(x, y - r * 1.5);
-  ctx.stroke();
-  fillCircle(ctx, x, y, r * 1.03, "#1b1240");
-  for (let row = -5; row < 5; row++) {
-    const top = r * Math.sin(row * step);
-    const bottom = r * Math.sin((row + 1) * step);
-    const half = r * Math.cos((row + 0.5) * step);
-    for (let column = -5; column < 5; column++) {
-      const left = half * Math.sin(column * step);
-      const right = half * Math.sin((column + 1) * step);
-      ctx.fillStyle = colors[Math.floor(random() * colors.length)];
-      ctx.fillRect(x + left, y + top, Math.max(1, right - left - 2), Math.max(1, bottom - top - 2));
-    }
-  }
-  drawGlint(ctx, x - r * 0.4, y - r * 0.42, r * 0.5, "#ffffff");
-}
-
-// Champagne flute; tilt in radians
-function drawFlute(ctx, x, y, s, tilt, outline) {
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.rotate(tilt);
-  ctx.lineCap = "round";
-  ctx.lineJoin = "round";
-  ctx.beginPath();
-  ctx.moveTo(-s * 0.25, -s);
-  ctx.lineTo(s * 0.25, -s);
-  ctx.quadraticCurveTo(s * 0.26, s * 0.1, 0, s * 0.22);
-  ctx.quadraticCurveTo(-s * 0.26, s * 0.1, -s * 0.25, -s);
-  ctx.closePath();
-  ctx.fillStyle = blend(ctx, 0, -s, 0, s * 0.22, ["#fff6cf", "#ffc93c", "#ff8a1f"]);
-  ctx.fill();
-  ctx.strokeStyle = outline;
-  ctx.lineWidth = s * 0.06;
-  ctx.moveTo(0, s * 0.22);
-  ctx.lineTo(0, s * 0.85);
-  ctx.moveTo(-s * 0.26, s * 0.85);
-  ctx.lineTo(s * 0.26, s * 0.85);
-  ctx.stroke();
-  for (const [bx, by, br] of [[-0.08, -0.2, 0.04], [0.07, -0.45, 0.05], [-0.05, -0.7, 0.045]]) {
-    fillCircle(ctx, s * bx, s * by, s * br, "#ffffff");
-  }
-  ctx.restore();
-}
-
-// Seventies sun: rays around rings that go from dark to light
-function drawSun(ctx, x, y, r, colors) {
-  drawStar(ctx, x, y, r, colors[0], 16, 0.72);
-  colors.forEach((color, i) => fillCircle(ctx, x, y, r * 0.7 * (1 - i / colors.length), color));
-}
-
-function traceTree(ctx, x, y, s) {
-  const side = [[0.36, -0.4], [0.18, -0.4], [0.56, 0.12], [0.3, 0.12], [0.76, 0.66], [0.13, 0.66], [0.13, 0.94]];
-  ctx.moveTo(x, y - s);
-  for (const [dx, dy] of side) ctx.lineTo(x + dx * s, y + dy * s);
-  for (const [dx, dy] of side.reverse()) ctx.lineTo(x - dx * s, y + dy * s);
-  ctx.closePath();
-}
-
+// weight may include a style, as in "italic 400"
 function drawText(ctx, text, x, y, size, color, maxWidth, weight, family) {
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
@@ -261,541 +299,157 @@ function drawText(ctx, text, x, y, size, color, maxWidth, weight, family) {
   ctx.fillText(text, x, y);
 }
 
-// Six-armed snowflake
-function drawFlake(ctx, x, y, r, color) {
-  ctx.strokeStyle = color;
-  ctx.lineWidth = Math.max(2.5, r * 0.13);
-  ctx.lineCap = "round";
-  ctx.beginPath();
-  for (let i = 0; i < 6; i++) {
-    const angle = (Math.PI * i) / 3 - Math.PI / 2;
-    const at = (a, d) => [x + Math.cos(a) * d, y + Math.sin(a) * d];
-    ctx.moveTo(x, y);
-    ctx.lineTo(...at(angle, r));
-    ctx.moveTo(...at(angle - 0.36, r * 0.86));
-    ctx.lineTo(...at(angle, r * 0.56));
-    ctx.lineTo(...at(angle + 0.36, r * 0.86));
-  }
-  ctx.stroke();
-}
-
-// Well inside a picture, so nothing painted below the photos would show there
-const underPhoto = (L, x, y) =>
-  [...L.cells, ...L.referenceCells].some(
-    (cell) => x > cell.x + 26 && x < cell.x + cell.w - 26 && y > cell.y + 26 && y < cell.y + cell.h - 26
-  );
-
-// Random spots all over the visible paper
-function scatter(L, seed, spacing, place) {
-  const random = seededRandom(seed);
-  for (let n = Math.round((L.width * L.height) / (spacing * spacing)); n > 0; n--) {
-    const x = random() * L.width;
-    const y = random() * L.height;
-    if (!underPhoto(L, x, y)) place(x, y, random);
-  }
-}
-
-// Sparkles and dots in random colors
-function drawGlitter(ctx, L, seed, spacing, colors) {
-  scatter(L, seed, spacing, (x, y, random) => {
-    const color = colors[Math.floor(random() * colors.length)];
-    if (random() < 0.4) drawStar(ctx, x, y, 9 + random() * 16, color);
-    else fillCircle(ctx, x, y, 2 + random() * 4, color);
-  });
-}
-
-// Diagonal stripes over the whole strip
-function drawStripes(ctx, L, color, width, period, shift = 0) {
-  ctx.fillStyle = color;
-  ctx.beginPath();
-  for (let x = shift - L.height; x < L.width; x += period) {
-    ctx.moveTo(x, L.height);
-    ctx.lineTo(x + width, L.height);
-    ctx.lineTo(x + width + L.height, 0);
-    ctx.lineTo(x + L.height, 0);
-    ctx.closePath();
-  }
-  ctx.fill();
-}
-
-// Black film edges with punched holes down both sides
-function drawSprockets(ctx, L, hole) {
-  const band = L.margin * 0.74;
-  for (const left of [0, L.width - band]) {
-    ctx.fillStyle = blend(ctx, left, 0, left + band, 0, ["#140a12", "#2a1a26", "#140a12"]);
-    ctx.fillRect(left, 0, band, L.height);
-    ctx.fillStyle = hole;
-    for (let y = 22; y + 34 < L.height; y += 62) ctx.fillRect(left + band / 2 - 12, y, 24, 34);
-  }
-}
-
-// Outer edge of the strip at the two top corners and beside every gap. Motifs
-// here overlap the photos a little, at the corners only.
-function edgeSpots(L) {
-  const rows = [L.margin * 0.7, ...L.cells.slice(1).map((cell) => cell.y - 11)];
-  return rows.flatMap((y, row) =>
-    [L.margin * 0.55, L.width - L.margin * 0.55].map((x, side) => ({ x, y, n: row * 2 + side }))
-  );
-}
-
-// The free areas to the left and right of the footer text
-const PLATE = { halfWidth: 310, top: 20, height: 202 };
-function footerSpots(L) {
-  const offset = (PLATE.halfWidth + L.width / 2) / 2;
-  return [-1, 1].map((side) => ({ x: L.width / 2 + side * offset, y: L.footerY + 121, side }));
-}
-
-// Solid paper behind the footer text, so it stays readable on every pattern
-function drawPlate(ctx, L, paper, trim) {
-  const { halfWidth, top, height } = PLATE;
-  const left = L.width / 2 - halfWidth;
-  const right = L.width / 2 + halfWidth;
-  const y = L.footerY + top;
-  const r = 26;
-  ctx.beginPath();
-  ctx.moveTo(left + r, y);
-  ctx.arcTo(right, y, right, y + height, r);
-  ctx.arcTo(right, y + height, left, y + height, r);
-  ctx.arcTo(left, y + height, left, y, r);
-  ctx.arcTo(left, y, right, y, r);
-  ctx.closePath();
-  ctx.fillStyle = paper;
-  ctx.fill();
-  ctx.strokeStyle = trim;
-  ctx.lineWidth = 7;
-  ctx.stroke();
-}
-
-// Set letter by letter, because ctx.letterSpacing is missing in older Safari
-function drawWordmark(ctx, L, color) {
-  [..."PHOTORIA"].forEach((letter, i) => {
-    drawText(ctx, letter, L.width / 2 + (i - 3.5) * 22, L.footerY + FOOTER_ROWS.wordmark, 17, color, 40, 700, SANS);
-  });
-}
-
-// Repeating textures, each drawn once on a small canvas. They only lighten and
-// darken, so they work on any paper color.
-const TEXTURES = {
-  grain: {
-    width: 256, height: 256,
-    draw(ctx) {
-      const random = seededRandom(400);
-      for (let y = 0; y < 256; y += 2) {
-        for (let x = 0; x < 256; x += 2) {
-          const n = random();
-          if (n > 0.5) continue;
-          ctx.fillStyle = n > 0.25 ? "rgba(255, 250, 235, 0.09)" : "rgba(40, 28, 16, 0.08)";
-          ctx.fillRect(x, y, 2, 2);
-        }
-      }
-    },
-  },
-};
-const textureTiles = new Map();
-function drawTexture(ctx, L, name) {
-  let tile = textureTiles.get(name);
-  if (!tile) {
-    const { width, height, draw } = TEXTURES[name];
-    tile = makeCanvas(width, height);
-    draw(context2d(tile));
-    textureTiles.set(name, tile);
-  }
-  ctx.fillStyle = ctx.createPattern(tile, "repeat");
-  ctx.fillRect(0, 0, L.width, L.height);
-}
-
 // ---- Themes ----
 // Each theme has three frames. A frame inherits everything from its theme and
 // overrides what differs; the first one is the default.
 //   frame       paper color, replaced when the user picks a background. That is
-//               why every theme has inks for light and for dark paper. The
-//               footer text always sits on this plain color, see drawPlate().
-//   gradient    optional colors painted over the paper, unless a background
-//               color is picked
-//   trim        colors of the shiny edges around photos and footer text
-//   underlay()  paints on the paper, below the photos and the footer plate
-//   decorate()  paints above the photos
-//   footerDate  optional { size, weight, family, separator } for the footer
-// L comes from stripLayout().
+//               why every theme has inks for light and for dark paper.
+//   underlay()  optional, paints on the paper, below the photos
+//   decorate()  paints above the photos: one small motif over the footer text
+// Dark paper gets a cream border around each photo, light paper a hairline; see
+// paintFrame(). L comes from stripLayout().
 
-function drawYear(ctx, L, ink, date) {
-  const y = L.footerY + FOOTER_ROWS.mark;
-  drawText(ctx, String(newYearFor(date)), L.width / 2, y, 46, ink.ink, 200, 800, SANS);
-  for (const side of [-1, 1]) {
-    drawStar(ctx, L.width / 2 + side * 92, y, 22, ink.line);
-    drawStar(ctx, L.width / 2 + side * 128, y, 13, ink.line);
+const CREAM = "#f6f0e2";
+
+function drawPinstripes(ctx, L, ink) {
+  ctx.fillStyle = ink.stripe;
+  for (let x = 9; x < L.width; x += 18) ctx.fillRect(x, 0, 2, L.height);
+}
+
+// A hairline just inside the edge of the paper
+function drawInnerBorder(ctx, L, ink) {
+  const inset = L.margin * 0.38;
+  strokeBox(ctx, inset, inset, L.width - inset * 2, L.height - inset * 2, ink.line, 2.5);
+}
+
+// Sprocket holes down both margins
+function drawSprockets(ctx, L, ink) {
+  ctx.fillStyle = ink.line;
+  for (const x of [L.margin / 2, L.width - L.margin / 2]) {
+    for (let y = 26; y + 26 < L.height; y += 54) ctx.fillRect(x - 8, y, 16, 26);
   }
 }
 
-// Star between two sparkles, above the caption
-function drawMark(ctx, L, ink) {
-  const y = L.footerY + FOOTER_ROWS.mark;
-  drawStar(ctx, L.width / 2, y, 24, ink.line, 5, 0.45);
-  for (const side of [-1, 1]) drawStar(ctx, L.width / 2 + side * 56, y, 16, ink.line);
+function drawStarMark(ctx, L, ink) {
+  drawStar(ctx, L.width / 2, L.footerY + FOOTER_ROWS.mark, 17, ink.line);
 }
 
-// Burned-in date, on the photos only. scale is relative to the photo height.
-function drawDateStamps(ctx, L, date, scale) {
+function drawRuleMark(ctx, L, ink) {
+  ctx.fillStyle = ink.line;
+  ctx.fillRect(L.width / 2 - 60, L.footerY + FOOTER_ROWS.mark, 120, 3);
+}
+
+// Thick and thin rule across the strip, like the top of a newspaper page
+function drawDoubleRule(ctx, L, ink) {
+  const y = L.footerY + FOOTER_ROWS.mark - 18;
+  ctx.fillStyle = ink.line;
+  ctx.fillRect(L.margin, y, L.width - L.margin * 2, 8);
+  ctx.fillRect(L.margin, y + 14, L.width - L.margin * 2, 2);
+}
+
+function drawYear(ctx, L, ink, date) {
+  drawText(ctx, String(newYearFor(date)), L.width / 2, L.footerY + FOOTER_ROWS.mark, 44, ink.line, 200, 700, SANS);
+}
+
+// Small numbers in the right margin, like on a contact sheet
+function drawCutNumbers(ctx, L, ink) {
+  L.cells.forEach((cell, i) => {
+    drawText(ctx, twoDigits(i + 1), L.width - L.margin / 2, cell.y + 14, 22, ink.sub, L.margin, 400, MONO);
+  });
+}
+
+// Burned-in date, on the photos only
+function drawDateStamps(ctx, L, date) {
   const stamp = `'${formatDate(date, " ").slice(2)}`;
   for (const cell of L.cells) {
-    const size = Math.round(cell.h * scale);
+    const size = Math.round(cell.h * 0.05);
     ctx.save();
     ctx.font = `700 ${size}px ${MONO}`;
     ctx.textAlign = "right";
     ctx.textBaseline = "alphabetic";
-    ctx.fillStyle = "#ff8a1f";
-    ctx.shadowColor = "rgba(214, 40, 0, 0.95)";
-    ctx.shadowBlur = 12 * (L.scale || 1); // shadows ignore the canvas scale
+    ctx.fillStyle = "#f08a3c";
     ctx.fillText(stamp, cell.x + cell.w - size, cell.y + cell.h - size);
     ctx.restore();
   }
 }
 
-// Colored bars, like the stripes on a film box
-function drawFilmBars(ctx, L, colors) {
-  const width = 44;
-  const left = L.width / 2 - (colors.length * width) / 2;
-  colors.forEach((color, i) => {
-    ctx.fillStyle = color;
-    ctx.fillRect(left + i * width, L.footerY + FOOTER_ROWS.mark - 8, width - 4, 14);
-  });
-}
-
-// Warm glow spilling into the photos from alternating sides
-function drawLightLeaks(ctx, L) {
-  L.cells.forEach(({ x, y, w, h }, i) => {
-    const reach = w * 0.24;
-    const [from, to] = i % 2 ? [x + w, x + w - reach] : [x, x + reach];
-    ctx.fillStyle = blend(ctx, from, 0, to, 0, ["rgba(255, 92, 20, 0.62)", "rgba(255, 176, 46, 0.26)", "rgba(255, 200, 80, 0)"]);
-    ctx.fillRect(Math.min(from, to), y, reach, h);
-  });
-}
-
-const BAUBLES = [
-  ["#ffe58a", "#f0a81c", "#8f5200"],
-  ["#7dffb0", "#0fa35a", "#04502a"],
-  ["#8fe3ff", "#1683e0", "#0a3a8a"],
-  ["#ff9ad5", "#e0218a", "#7a0a4a"],
-];
-const LIGHTS = ["#ff3b4e", "#ffd23f", "#2bff88", "#35c9ff", "#ff5fd2"];
-
 const THEMES = {
   christmas: {
-    label: "Christmas", metaColor: "#0b3d24", font: SERIF, filter: "natural",
-    frame: "#c8102e", dark: true, trim: GOLD,
+    metaColor: "#8c1620", filter: "natural", frame: CREAM, dark: false,
     inks: {
-      dark: { ink: "#fff8e7", sub: "#ffe9b0", line: "#ffd24a", stripe: "#ffffff" },
-      light: { ink: "#8a0f24", sub: "#0d4a2b", line: "#c8102e", stripe: "#d8102f" },
+      dark: { ink: CREAM, sub: "#ecd9c6", line: CREAM, stripe: "rgba(246, 240, 226, 0.16)" },
+      light: { ink: "#1d1715", sub: "#7a1a22", line: "#8c1620", stripe: "rgba(140, 22, 32, 0.14)" },
     },
     frames: [
-      {
-        label: "Candy Cane",
-        underlay(ctx, L, ink) {
-          drawStripes(ctx, L, ink.stripe, 40, 96);
-          drawStripes(ctx, L, "#0a7a3f", 8, 96, 64); // thin green line between the wide ones
-          drawGlitter(ctx, L, 24, 52, GOLD);
-        },
-        decorate(ctx, L, ink) {
-          for (const { x, y, n } of edgeSpots(L)) drawBauble(ctx, x, y, 42, BAUBLES[n % 4]);
-          for (const { x, y, side } of footerSpots(L)) drawBauble(ctx, x, y + 24, 78, BAUBLES[side < 0 ? 1 : 0]);
-          drawMark(ctx, L, ink);
-        },
-      },
-      {
-        label: "Neon Noel", frame: "#06140f", gradient: ["#0b4a2c", "#06140f", "#5a0a22", "#06140f", "#0b4a2c"],
-        trim: ["#ff3b4e", "#ff8fa0", "#2bff88", "#b6ffd6"],
-        underlay(ctx, L) {
-          drawGlitter(ctx, L, 25, 46, LIGHTS);
-        },
-        decorate(ctx, L, ink) {
-          // A string of lights down both sides
-          for (const [edge, inward] of [[L.margin * 0.42, 1], [L.width - L.margin * 0.42, -1]]) {
-            ctx.strokeStyle = "#0fa35a";
-            ctx.lineWidth = 5;
-            ctx.beginPath();
-            for (let y = 0; y <= L.height; y += 12) ctx.lineTo(edge + Math.sin(y / 30) * 9, y);
-            ctx.stroke();
-            let n = 0;
-            for (let y = 40; y < L.height - 20; y += 94) {
-              const color = LIGHTS[n++ % LIGHTS.length];
-              const x = edge + inward * 6;
-              ctx.save();
-              ctx.globalAlpha = 0.25;
-              fillCircle(ctx, x, y, 34, color);
-              fillCircle(ctx, x, y, 25, color);
-              ctx.restore();
-              fillCircle(ctx, x, y, 16, color);
-              fillCircle(ctx, x - 4, y - 5, 5, "#ffffff");
-            }
-          }
-          for (const { x, y, side } of footerSpots(L)) {
-            drawNeon(ctx, side < 0 ? "#2bff88" : "#ff3b6b", 6, () => traceTree(ctx, x - side * 14, y + 8, 78));
-            drawGlint(ctx, x - side * 14, y - 72, 26, "#ffd23f");
-          }
-          drawMark(ctx, L, ink);
-        },
-      },
-      {
-        label: "Glitter Blizzard", frame: "#0a3d91", gradient: ["#0a3d91", "#12a5e8", "#7b3ff2", "#12a5e8", "#0a3d91"],
-        trim: ["#ffffff", "#7df9ff", "#b8d8ff", "#ffffff", "#c9a8ff"],
-        underlay(ctx, L, ink) {
-          drawGlitter(ctx, L, 1225, 34, [ink.ink, ink.ink, "#7df9ff", "#ffd24a"]);
-        },
-        decorate(ctx, L, ink) {
-          for (const { x, y, n } of edgeSpots(L)) drawFlake(ctx, x, y, n % 3 ? 52 : 68, n % 2 ? "#7df9ff" : "#ffffff");
-          for (const { x, y, side } of footerSpots(L)) {
-            drawFlake(ctx, x, y, 88, ink.ink);
-            drawGlint(ctx, x + side * 62, y - 72, 30, "#7df9ff");
-          }
-          drawMark(ctx, L, ink);
-        },
-      },
+      { id: "creamcard", decorate: drawStarMark },
+      { id: "pinstripe", frame: "#8c1620", dark: true, underlay: drawPinstripes, decorate: drawStarMark },
+      { id: "evergreen", frame: "#22392d", dark: true, decorate: drawRuleMark },
     ],
   },
 
   newyear: {
-    label: "New Year's", metaColor: "#0a0524", font: SERIF, filter: "natural",
-    frame: "#0d0b2b", dark: true, trim: HOLO,
+    metaColor: "#131210", filter: "natural", frame: "#f5eedd", dark: false,
     inks: {
-      dark: { ink: "#ffffff", sub: "#ffe6a8", line: "#ffd24a", party: ["#ffd23f", "#ff4fb8", "#35e0ff", "#a6ff4d"] },
-      light: { ink: "#1b0f52", sub: "#4a1470", line: "#c2187a", party: ["#e08a00", "#d6157f", "#0a7fd0", "#6a2be0"] },
+      dark: { ink: "#f5eedd", sub: "#cfc3a8", line: "#cda85c" },
+      light: { ink: "#171512", sub: "#5c5140", line: "#8f6a22" },
     },
     frames: [
-      {
-        label: "Holo Midnight",
-        gradient: ["#0d0b2b", "#5b1fb8", "#0c8fd6", "#e0339a", "#2a1170", "#0c8fd6", "#5b1fb8", "#0d0b2b"],
-        underlay(ctx, L, ink) {
-          drawStripes(ctx, L, "rgba(255, 255, 255, 0.2)", 46, 210);
-          drawStripes(ctx, L, "rgba(125, 249, 255, 0.28)", 14, 210, 66);
-          drawGlitter(ctx, L, 31, 38, ink.party);
-        },
-        decorate(ctx, L, ink, date) {
-          for (const { x, y, n } of edgeSpots(L)) drawGlint(ctx, x, y, 58, HOLO[n % HOLO.length]);
-          for (const { x, y } of footerSpots(L)) drawDiscoBall(ctx, x, y + 14, 80, ["#ffffff", "#d9d4ff", ...HOLO]);
-          drawYear(ctx, L, ink, date);
-        },
-      },
-      {
-        label: "Mega Fireworks", frame: "#14082e", gradient: ["#14082e", "#3b0f7a", "#14082e", "#7a0f55", "#14082e"],
-        trim: ["#ffd23f", "#ff4fb8", "#ffd23f", "#35e0ff"],
-        underlay(ctx, L, ink) {
-          drawGlitter(ctx, L, 12, 44, ink.party);
-          // Big bursts half hidden behind the photos, on alternating sides
-          L.cells.forEach((cell, i) => {
-            const x = i % 2 ? L.width - L.margin * 0.5 : L.margin * 0.5;
-            drawFirework(ctx, x, cell.y + cell.h * 0.32, 110, [ink.party[i % 4], ink.party[(i + 1) % 4]]);
-            drawFirework(ctx, L.width - x, cell.y + cell.h * 0.68, 84, [ink.party[(i + 2) % 4], ink.party[(i + 3) % 4]]);
-          });
-        },
-        decorate(ctx, L, ink, date) {
-          const { party } = ink;
-          for (const { x, y, n } of edgeSpots(L)) drawFirework(ctx, x, y, 72, [party[n % 4], party[(n + 1) % 4]]);
-          for (const { x, y, side } of footerSpots(L)) {
-            drawFirework(ctx, x, y, 98, side < 0 ? party.slice(0, 3) : party.slice(1, 4));
-          }
-          drawYear(ctx, L, ink, date);
-        },
-      },
-      {
-        label: "Champagne Pop", frame: "#fff0c2", dark: false, gradient: ["#fff0c2", "#ffc93c", "#ff8fc7", "#ffc93c", "#fff0c2"],
-        trim: GOLD,
-        underlay(ctx, L, ink) {
-          scatter(L, 2027, 38, (x, y, random) => {
-            const color = ink.party[Math.floor(random() * 4)];
-            if (random() < 0.45) {
-              // Bubble with a highlight
-              const r = 6 + random() * 13;
-              fillCircle(ctx, x, y, r, "rgba(255, 255, 255, 0.6)");
-              ctx.strokeStyle = GOLD[2];
-              ctx.lineWidth = 2.5;
-              ctx.stroke();
-              fillCircle(ctx, x - r * 0.35, y - r * 0.35, r * 0.24, "#ffffff");
-              return;
-            }
-            const length = 18 + random() * 16;
-            ctx.save();
-            ctx.translate(x, y);
-            ctx.rotate(random() * Math.PI);
-            ctx.fillStyle = color;
-            ctx.fillRect(-length / 2, -5, length, 10);
-            ctx.restore();
-          });
-        },
-        decorate(ctx, L, ink, date) {
-          for (const { x, y, n } of edgeSpots(L)) drawGlint(ctx, x, y, 56, n % 2 ? "#ff4fb8" : "#ffb300");
-          for (const { x, y, side } of footerSpots(L)) drawFlute(ctx, x, y + 4, 92, side * -0.24, ink.ink);
-          drawYear(ctx, L, ink, date);
-        },
-      },
+      { id: "goldrule", underlay: drawInnerBorder, decorate: drawYear },
+      { id: "midnight", frame: "#131210", dark: true, decorate: drawYear },
+      { id: "champagne", frame: "#e3d3b0", decorate: drawYear },
     ],
   },
 
   bw: {
-    label: "B/W", metaColor: "#111111", font: SANS, filter: "mono",
-    frame: "#ffffff", dark: false, trim: CHROME,
+    metaColor: "#f6f1e7", filter: "mono", frame: "#ffffff", dark: false,
     inks: {
-      dark: { ink: "#ffffff", sub: "#f0f0f0", line: "#ffffff" },
-      light: { ink: "#111111", sub: "#333333", line: "#111111" },
+      dark: { ink: "#ffffff", sub: "#d2cec6", line: "#ffffff" },
+      light: { ink: "#141210", sub: "#4d4841", line: "#141210" },
     },
     frames: [
       {
-        label: "Checkerboard",
-        underlay(ctx, L, ink) {
-          const size = L.width / Math.round(L.width / 40);
-          ctx.fillStyle = ink.ink;
-          for (let row = 0; row * size < L.height; row++) {
-            for (let column = (row + 1) % 2; column * size < L.width - 1; column += 2) {
-              ctx.fillRect(column * size, row * size, size, size);
-            }
-          }
-        },
+        id: "contactsheet",
         decorate(ctx, L, ink) {
-          for (const { x, y, n } of edgeSpots(L)) {
-            drawSticker(ctx, x, y, 48, n % 2 ? "#111111" : "#ffffff", n % 2 ? "#ffffff" : "#111111");
-          }
-          for (const { x, y } of footerSpots(L)) {
-            drawSticker(ctx, x, y, 92, "#ffffff", "#111111");
-            drawStar(ctx, x, y, 50, "#111111", 5, 0.45);
-          }
-          drawMark(ctx, L, ink);
+          drawCutNumbers(ctx, L, ink);
+          drawRuleMark(ctx, L, ink);
         },
       },
-      {
-        label: "Chrome Noir", frame: "#101010", dark: true,
-        gradient: ["#101010", "#f2f2f2", "#4a4a4a", "#101010", "#d8d8d8", "#101010", "#8a8a8a", "#f2f2f2", "#101010"],
-        underlay(ctx, L) {
-          // Window blind shadows with a hard sheen across them
-          drawStripes(ctx, L, "rgba(255, 255, 255, 0.5)", 30, 230);
-          drawStripes(ctx, L, "rgba(0, 0, 0, 0.55)", 60, 230, 90);
-          ctx.fillStyle = "rgba(0, 0, 0, 0.5)";
-          for (let y = 12; y < L.height; y += 30) ctx.fillRect(0, y, L.width, 9);
-        },
-        decorate(ctx, L, ink) {
-          const inset = L.margin * 0.3;
-          strokeBox(ctx, inset, inset, L.width - inset * 2, L.height - inset * 2, "#ffffff", 7);
-          for (const { x, y, n } of edgeSpots(L)) drawGlint(ctx, x, y, n % 3 ? 54 : 74, "#ffffff");
-          for (const { x, y } of footerSpots(L)) {
-            fillCircle(ctx, x, y, 84, "#050505");
-            fillCircle(ctx, x, y, 76, blend(ctx, x - 76, y - 76, x + 76, y + 76, CHROME));
-            drawGlint(ctx, x - 24, y - 26, 62, "#ffffff");
-          }
-          drawMark(ctx, L, ink);
-        },
-      },
-      {
-        label: "Pop Art", frame: "#f4f4f4",
-        underlay(ctx, L, ink) {
-          // Halftone dots that swell and shrink down the strip
-          const step = 24;
-          ctx.fillStyle = ink.ink;
-          ctx.beginPath();
-          for (let row = 0; row * step <= L.height; row++) {
-            const y = row * step;
-            const r = 3 + 9 * Math.abs(Math.sin(y / 260));
-            for (let x = row % 2 ? step / 2 : 0; x <= L.width; x += step) {
-              if (underPhoto(L, x, y)) continue;
-              ctx.moveTo(x + r, y);
-              ctx.arc(x, y, r, 0, Math.PI * 2);
-            }
-          }
-          ctx.fill();
-        },
-        decorate(ctx, L, ink) {
-          for (const { x, y, n } of edgeSpots(L)) {
-            drawSticker(ctx, x, y, 50, n % 2 ? "#ffffff" : "#111111", n % 2 ? "#111111" : "#ffffff", 12, 0.66);
-          }
-          for (const { x, y, side } of footerSpots(L)) {
-            drawSticker(ctx, x, y, 98, "#ffffff", "#111111", 14, 0.74);
-            ctx.save();
-            ctx.translate(x, y);
-            ctx.rotate(side * 0.16);
-            drawText(ctx, side < 0 ? "SNAP!" : "WOW!", 0, 0, 44, "#111111", 128, 900, SANS);
-            ctx.restore();
-          }
-          drawMark(ctx, L, ink);
-        },
-      },
+      { id: "noir", frame: "#141210", dark: true, decorate: drawStarMark },
+      { id: "newsprint", frame: "#ebe4d5", decorate: drawDoubleRule },
     ],
   },
 
   fujifilm: {
-    label: "Fujifilm Camera Aesthetic", metaColor: "#3a0f2e", font: SANS, filter: "film",
-    frame: "#ffd98a", dark: false, trim: ["#fff1b8", "#ff7a2f", "#fff1b8", "#f0386b"],
+    metaColor: "#f3eedf", filter: "film", frame: "#f6f1e2", dark: false,
     inks: {
-      dark: { ink: "#fff6e0", sub: "#ffe9c2", line: "#ffb52e", stamp: "#ffd9a0" },
-      light: { ink: "#3a1030", sub: "#6b1d3a", line: "#c93a12", stamp: "#a83200" },
+      dark: { ink: "#f6f1e2", sub: "#c9d6c6", line: "#dfe6d2" },
+      light: { ink: "#12392b", sub: "#3f5a4c", line: "#1c5a41" },
     },
     frames: [
+      { id: "filmedge", underlay: drawSprockets, decorate: drawRuleMark },
+      { id: "deepgreen", frame: "#17392c", dark: true, decorate: drawStarMark },
       {
-        label: "Sunset Burn", gradient: [...SUNSET, "#f0386b", "#ff7a2f", "#ffcf3d"],
-        underlay(ctx, L) {
-          drawStripes(ctx, L, "rgba(255, 244, 190, 0.3)", 60, 240);
-          drawGlitter(ctx, L, 400, 62, ["#fff6d0", "#ffe14d"]);
-        },
+        id: "datestamp", frame: "#fdfbf4",
         decorate(ctx, L, ink, date) {
-          drawLightLeaks(ctx, L);
-          drawTexture(ctx, L, "grain");
-          drawDateStamps(ctx, L, date, 0.07);
-          L.cells.forEach((cell, i) => {
-            // Film-edge frame number
-            const x = L.width - L.margin * 0.46;
-            const y = cell.y + cell.h / 2;
-            fillCircle(ctx, x, y, 24, "#2a0f24");
-            drawText(ctx, String(i + 1), x, y, 28, "#ffd24a", 40, 800, SANS);
-          });
-          for (const { x, y } of footerSpots(L)) drawSun(ctx, x, y, 98, ["#8a1450", "#f0386b", "#ff7a2f", "#ffcf3d", "#fff6d0"]);
-          drawFilmBars(ctx, L, ["#0b8a55", "#ff7a2f", "#f0386b"]);
-        },
-      },
-      {
-        label: "Turbo Sprockets", frame: "#08513a", dark: true, gradient: ["#00d67a", "#08513a", "#00b3a4", "#08513a", "#00d67a"],
-        trim: ["#eaff5c", "#00ff9d", "#ffffff", "#ff8a1f"],
-        underlay(ctx, L) {
-          drawStripes(ctx, L, "rgba(234, 255, 92, 0.55)", 26, 130);
-          drawSprockets(ctx, L, "#ff9a2e");
-        },
-        decorate(ctx, L, ink, date) {
-          drawLightLeaks(ctx, L);
-          drawTexture(ctx, L, "grain");
-          drawDateStamps(ctx, L, date, 0.07);
-          for (const { x, y, side } of footerSpots(L)) {
-            // Film cartridge label
-            drawSticker(ctx, x - side * 22, y, 74, "#ff7a1a", "#fff6e0", 16, 0.84);
-            drawText(ctx, side < 0 ? "400" : "ISO", x - side * 22, y, 42, "#2a0f24", 100, 900, SANS);
-          }
-          drawFilmBars(ctx, L, ["#eaff5c", "#ff8a1f", "#ffffff"]);
-        },
-      },
-      {
-        label: "Mega Date Stamp", frame: "#fff1d6",
-        footerDate: { size: 46, weight: 700, family: MONO, separator: " " },
-        underlay(ctx, L) {
-          ["#ff3d2e", "#ff8a1f", "#ffcf3d", "#0fa39a"].forEach((color, i) => drawStripes(ctx, L, color, 34, 190, i * 34));
-        },
-        decorate(ctx, L, ink, date) {
-          drawTexture(ctx, L, "grain");
-          drawDateStamps(ctx, L, date, 0.12);
-          for (const { x, y, n } of edgeSpots(L)) drawSun(ctx, x, y, 46, ["#7a1c0a", n % 2 ? "#ff3d2e" : "#0fa39a", "#ffcf3d"]);
-          for (const { x, y } of footerSpots(L)) drawSun(ctx, x, y, 98, ["#7a1c0a", "#ff3d2e", "#ff8a1f", "#ffcf3d", "#fff6d0"]);
-          drawFilmBars(ctx, L, ["#ff3d2e", "#ff8a1f", "#ffcf3d", "#0fa39a"]);
+          drawDateStamps(ctx, L, date);
+          drawRuleMark(ctx, L, ink);
         },
       },
     ],
   },
 };
 
-// Swatch and page colors live in styles.css; keep both lists in step.
 const BACKGROUNDS = {
-  theme: { label: "Theme" }, // the frame's own paper color
-  lavender: { label: "Lavender", color: "#cfc6e8", dark: false },
-  sky: { label: "Sky Blue", color: "#bcd7ea", dark: false },
-  blush: { label: "Blush Pink", color: "#f0cfd0", dark: false },
-  magenta: { label: "Magenta", color: "#b0366f", dark: true },
-  mint: { label: "Mint", color: "#c4e0d0", dark: false },
-  cream: { label: "Cream", color: "#f4ead5", dark: false },
-  gray: { label: "Gray", color: "#bdbdba", dark: false },
-  black: { label: "Black", color: "#141414", dark: true },
-  white: { label: "White", color: "#ffffff", dark: false },
+  theme: {}, // the frame's own paper color
+  cream: { color: "#f4ecda", dark: false },
+  white: { color: "#ffffff", dark: false },
+  stone: { color: "#d8d2c6", dark: false },
+  sand: { color: "#dcc9aa", dark: false },
+  rose: { color: "#dcbcb3", dark: false },
+  sage: { color: "#bdc8b1", dark: false },
+  slate: { color: "#b3c0ca", dark: false },
+  burgundy: { color: "#6b1a24", dark: true },
+  black: { color: "#161412", dark: true },
 };
 
 // The year being welcomed: the next one from July on, otherwise this one.
@@ -804,11 +458,11 @@ const newYearFor = (date) => date.getFullYear() + (date.getMonth() >= 6 ? 1 : 0)
 // ---- Filters ----
 // One list of operations drives the CSS preview, ctx.filter, and the pixel fallback.
 const FILTERS = {
-  natural: { label: "Natural", ops: [] },
-  soft: { label: "Soft", ops: [["brightness", 1.08], ["contrast", 0.94], ["saturate", 1.08]], glow: 0.38 },
-  vivid: { label: "Vivid", ops: [["contrast", 1.14], ["saturate", 1.35], ["brightness", 1.03]] },
-  film: { label: "Warm Film", ops: [["sepia", 0.24], ["saturate", 1.16], ["contrast", 0.94], ["brightness", 1.05]] },
-  mono: { label: "B/W", ops: [["saturate", 0], ["contrast", 1.12], ["brightness", 1.04]] },
+  natural: { ops: [] },
+  soft: { ops: [["brightness", 1.08], ["contrast", 0.94], ["saturate", 1.08]], glow: 0.38 },
+  vivid: { ops: [["contrast", 1.14], ["saturate", 1.35], ["brightness", 1.03]] },
+  film: { ops: [["sepia", 0.24], ["saturate", 1.16], ["contrast", 0.94], ["brightness", 1.05]] },
+  mono: { ops: [["saturate", 0], ["contrast", 1.12], ["brightness", 1.04]] },
 };
 
 const filterCss = (filter) => filter.ops.map(([name, k]) => `${name}(${k})`).join(" ") || "none";
@@ -971,40 +625,33 @@ const frameStyle = (themeId, frameIndex) => ({ ...THEMES[themeId], ...THEMES[the
 function paintFrame(ctx, L, { themeId, frameIndex, backgroundId, caption, date }, paintCells) {
   const style = frameStyle(themeId, frameIndex);
   const background = BACKGROUNDS[backgroundId];
-  const ink = style.inks[(background.color ? background.dark : style.dark) ? "dark" : "light"];
+  const dark = background.color ? background.dark : style.dark;
+  const ink = style.inks[dark ? "dark" : "light"];
+  const cells = [...L.referenceCells, ...L.cells];
 
-  const paper = background.color || style.frame;
-
-  ctx.fillStyle = paper;
+  ctx.fillStyle = background.color || style.frame;
   ctx.fillRect(0, 0, L.width, L.height);
-  if (style.gradient && !background.color) {
-    ctx.fillStyle = blend(ctx, 0, 0, L.width, L.height, style.gradient);
-    ctx.fillRect(0, 0, L.width, L.height);
+  if (style.underlay) {
+    ctx.save();
+    style.underlay(ctx, L, ink);
+    ctx.restore();
   }
-  ctx.save();
-  style.underlay(ctx, L, ink, date);
-  ctx.restore();
 
-  // Repeated, so that the metal glints several times on the way down
-  const trim = blend(ctx, 0, 0, L.width, L.height, Array(6).fill(style.trim).flat());
-  drawPlate(ctx, L, paper, trim);
+  // The photos cover the inner half of these lines
+  if (dark) for (const { x, y, w, h } of cells) strokeBox(ctx, x, y, w, h, CREAM, 18);
   paintCells();
-  for (const cell of [...L.referenceCells, ...L.cells]) strokeBox(ctx, cell.x, cell.y, cell.w, cell.h, trim, 9);
+  if (!dark) for (const { x, y, w, h } of cells) strokeBox(ctx, x, y, w, h, ink.line, 2.5);
 
   ctx.save();
   style.decorate(ctx, L, ink, date);
   ctx.restore();
 
   const cx = L.width / 2;
-  if (caption) drawText(ctx, caption, cx, L.footerY + FOOTER_ROWS.caption, 38, ink.ink, 560, 600, style.font);
+  const maxWidth = L.width - L.margin * 4;
+  if (caption) drawText(ctx, caption, cx, L.footerY + FOOTER_ROWS.caption, 42, ink.ink, maxWidth, "italic 400", SERIF);
   const dateY = L.footerY + (caption ? FOOTER_ROWS.date : FOOTER_ROWS.dateAlone);
-  const special = style.footerDate;
-  if (special) {
-    drawText(ctx, formatDate(date, special.separator), cx, dateY, special.size, ink.stamp, 560, special.weight, special.family);
-  } else {
-    drawText(ctx, formatDate(date, "."), cx, dateY, 30, ink.sub, 400, 600, style.font);
-  }
-  drawWordmark(ctx, L, ink.sub);
+  drawText(ctx, formatDate(date, "."), cx, dateY, 26, ink.sub, maxWidth, 400, MONO);
+  drawText(ctx, WORDMARK, cx, L.footerY + FOOTER_ROWS.wordmark, 24, ink.ink, maxWidth, 700, SANS);
 }
 
 // references: pose images in cut order, or null for the plain strip.
@@ -1024,17 +671,17 @@ function drawStrip(canvas, { shots, references, filterId, ...look }) {
 // A two-cut miniature with blank pictures, for the frame picker
 function drawFramePreview(canvas, look) {
   const scale = 0.2;
-  const L = { ...stripLayout(2), scale };
+  const L = stripLayout(2);
   canvas.width = L.width * scale;
   canvas.height = L.height * scale;
   const ctx = context2d(canvas);
   ctx.scale(scale, scale);
   paintFrame(ctx, L, { ...look, caption: "" }, () => {
     for (const { x, y, w, h } of L.cells) {
-      ctx.fillStyle = "#cfcac0";
+      ctx.fillStyle = "#c9c4ba";
       ctx.fillRect(x, y, w, h);
       // A simple head and shoulders
-      fillCircle(ctx, x + w / 2, y + h * 0.42, h * 0.17, "#f1eee7");
+      fillCircle(ctx, x + w / 2, y + h * 0.42, h * 0.17, "#ece8df");
       ctx.beginPath();
       ctx.arc(x + w / 2, y + h, h * 0.34, Math.PI, 0);
       ctx.fill();
@@ -1042,12 +689,10 @@ function drawFramePreview(canvas, look) {
   });
 }
 
+const twoDigits = (number) => String(number).padStart(2, "0");
+
 function formatDate(date, separator) {
-  return [
-    date.getFullYear(),
-    String(date.getMonth() + 1).padStart(2, "0"),
-    String(date.getDate()).padStart(2, "0"),
-  ].join(separator);
+  return [date.getFullYear(), twoDigits(date.getMonth() + 1), twoDigits(date.getDate())].join(separator);
 }
 
 // ---- App state and elements ----
@@ -1055,6 +700,8 @@ function formatDate(date, separator) {
 const $ = (id) => document.getElementById(id);
 
 const el = {
+  langEn: $("langEn"),
+  langKo: $("langKo"),
   themeSelect: $("themeSelect"),
   cutsPicker: $("cutsPicker"),
   shuffleButton: $("shuffleButton"),
@@ -1074,15 +721,15 @@ const el = {
   posePrompt: $("posePrompt"),
   poseLive: $("poseLive"),
   progressDots: $("progressDots"),
+  progressCount: $("progressCount"),
   statusMessage: $("statusMessage"),
   startButton: $("startButton"),
   retakeButton: $("retakeButton"),
-  uploadLabel: $("uploadLabel"),
-  uploadInput: $("uploadInput"),
-  cancelReplaceButton: $("cancelReplaceButton"),
   resultSection: $("resultSection"),
+  stripPrint: $("stripPrint"),
   stripCanvas: $("stripCanvas"),
   shareButton: $("shareButton"),
+  textButton: $("textButton"),
   downloadStripButton: $("downloadStripButton"),
   downloadPhotosButton: $("downloadPhotosButton"),
   shareFallback: $("shareFallback"),
@@ -1095,11 +742,13 @@ const el = {
   resultFilterPicker: $("resultFilterPicker"),
   resultBackgroundPicker: $("resultBackgroundPicker"),
   captionInput: $("captionInput"),
-  resultHint: $("resultHint"),
   thumbRow: $("thumbRow"),
 };
 
 const state = {
+  language: detectLanguage(),
+  status: { key: "", params: {}, tone: "info" }, // see setStatus()
+  progress: { total: CONFIG.defaultCuts, done: 0, current: -1, retaking: false }, // see setProgress()
   cuts: CONFIG.defaultCuts, // for the next strip; the current one has shots.length
   theme: CONFIG.defaultTheme,
   frames: {}, // theme -> index of the frame picked for it, see frameIndex()
@@ -1113,10 +762,6 @@ const state = {
   shotPoses: [], // poses belonging to those shots
   shotDate: new Date(),
   run: null, // active shoot: { controller, signal, stream, wakeLock, message, pose, index }
-  loading: false, // decoding uploads
-  replaceIndex: null, // cut waiting for a replacement upload
-  cameraBlocked: false, // thumbnails open the file picker directly
-  fromUpload: false, // strip was made from uploads, so thumbnails do the same
   canShare: false, // the browser can share image files
   stripReady: false, // stripCanvas holds a complete drawing of the current strip
   stripBlob: null, // promise of the PNG for the current strip
@@ -1125,11 +770,11 @@ const state = {
 };
 
 const frameIndex = () => state.frames[state.theme] || 0;
-const replacesByUpload = () => state.fromUpload || state.cameraBlocked;
 
 const isIOS =
   /iP(hone|ad|od)/.test(navigator.userAgent) ||
   (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+const isPhone = isIOS || /Android/.test(navigator.userAgent);
 
 const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -1137,25 +782,34 @@ function scrollToElement(element, block) {
   element.scrollIntoView({ behavior: reducedMotion() ? "auto" : "smooth", block });
 }
 
-function setStatus(message, tone = "info") {
+// Keeps the key rather than the text, so that a language change can redo it.
+// An empty key clears the message.
+function setStatus(key, params = {}, tone = "info") {
+  state.status = { key, params, tone };
+  renderStatus();
+}
+
+function renderStatus() {
+  const { key, params, tone } = state.status;
   for (const element of [el.statusMessage, el.resultStatus]) {
-    element.textContent = message;
+    element.textContent = key ? t(key, params) : "";
     element.dataset.tone = tone;
   }
 }
 
 // ---- Pickers ----
 
-const pickers = []; // every picker, for syncPickers()
+const pickers = []; // every picker, for syncPickers() and applyLanguage()
 
-// options: { value, label, swatch }. current() reads the selected value.
+// options: { value, text } or { value, labelKey }, plus color for a swatch.
+// current() reads the selected value.
 function createPicker(container, options, current, onSelect) {
-  const chips = options.map(({ value, label, swatch }) => {
+  const chips = options.map(({ value, text, color }) => {
     const chip = document.createElement("button");
     chip.type = "button";
-    chip.className = swatch ? "swatch" : "chip";
-    if (swatch) chip.dataset.background = value;
-    chip.textContent = label;
+    chip.className = color ? "swatch" : "chip";
+    if (color) chip.style.cssText = `--swatch: ${color}`;
+    if (text) chip.textContent = text;
     chip.setAttribute("role", "radio");
     chip.addEventListener("click", () => onSelect(value));
     container.append(chip);
@@ -1180,6 +834,11 @@ function createPicker(container, options, current, onSelect) {
         chip.tabIndex = checked ? 0 : -1;
       });
     },
+    relabel() {
+      chips.forEach((chip, i) => {
+        if (options[i].labelKey) chip.textContent = t(options[i].labelKey);
+      });
+    },
     setDisabled(disabled) {
       chips.forEach((chip) => { chip.disabled = disabled; });
     },
@@ -1190,16 +849,21 @@ function createPicker(container, options, current, onSelect) {
 
 const syncPickers = () => pickers.forEach((picker) => picker.sync());
 
+let framePreviews = []; // the canvas and name on each chip
+
+function labelFrames() {
+  THEMES[state.theme].frames.forEach(({ id }, i) => {
+    framePreviews[i].name.textContent = t(`frame.${id}`);
+  });
+}
+
 // Shows the frames of the current theme, on the chosen background
-let framePreviews = []; // one canvas per chip
 function renderFramePicker() {
   // Colors the "Theme" background swatch
-  const { frame, gradient } = frameStyle(state.theme, frameIndex());
-  document.body.style.cssText = `--frame: ${gradient ? `linear-gradient(135deg, ${gradient.join(", ")})` : frame}`;
-  THEMES[state.theme].frames.forEach(({ label }, i) => {
-    const { canvas, name } = framePreviews[i];
-    name.textContent = label;
-    if (!state.shots.length) return; // not on screen yet
+  document.body.style.cssText = `--frame: ${frameStyle(state.theme, frameIndex()).frame}`;
+  labelFrames();
+  if (!state.shots.length) return; // not on screen yet
+  framePreviews.forEach(({ canvas }, i) => {
     try {
       drawFramePreview(canvas, {
         themeId: state.theme,
@@ -1215,7 +879,7 @@ function renderFramePicker() {
 
 function createFramePicker() {
   const slots = THEMES[CONFIG.defaultTheme].frames; // every theme has the same number
-  createPicker(el.framePicker, slots.map((_, i) => ({ value: i, label: "" })), frameIndex, applyFrame);
+  createPicker(el.framePicker, slots.map((_, i) => ({ value: i })), frameIndex, applyFrame);
   framePreviews = Array.from(el.framePicker.children, (chip) => {
     const canvas = document.createElement("canvas");
     canvas.setAttribute("aria-hidden", "true");
@@ -1251,7 +915,6 @@ function applyTheme(themeId) {
 
 function applyBackground(backgroundId) {
   state.background = backgroundId;
-  document.body.dataset.background = backgroundId;
   renderFramePicker();
   syncPickers();
   renderStrip();
@@ -1273,18 +936,59 @@ function chooseFilter(filterId) {
 }
 
 function applyCuts(cuts) {
-  if (state.run || state.loading || cuts === state.cuts) return;
+  if (state.run || cuts === state.cuts) return;
   state.cuts = cuts;
   state.poses = pickPoses(cuts, state.poses.slice(0, cuts));
   syncPickers();
   renderPoseList();
   syncControls();
-  if (state.shots.length) setStatus(`Your next strip will have ${cuts} cuts. Retake all or upload to use it.`);
+  if (state.shots.length) setStatus("nextCuts", { cuts });
+}
+
+// ---- Language switch ----
+
+function chooseLanguage(language) {
+  state.language = language;
+  try {
+    localStorage.setItem(LANGUAGE_KEY, language);
+  } catch {
+    // the choice still lasts until the page is closed
+  }
+  applyLanguage();
+}
+
+// Rewrites every label from the current state, which itself stays untouched.
+// The strip needs no redraw: nothing on it depends on the language.
+function applyLanguage() {
+  document.documentElement.lang = state.language;
+  el.langEn.setAttribute("aria-pressed", String(state.language === "en"));
+  el.langKo.setAttribute("aria-pressed", String(state.language === "ko"));
+
+  for (const node of document.querySelectorAll("[data-i18n]")) node.textContent = t(node.dataset.i18n);
+  for (const node of document.querySelectorAll("[data-i18n-label]")) {
+    node.setAttribute("aria-label", t(node.dataset.i18nLabel));
+  }
+  document.querySelector('meta[name="description"]').content = t("description");
+  el.captionInput.placeholder = t("captionPlaceholder");
+  // On iOS only the share sheet can save to the Photos app.
+  el.shareButton.textContent = t(state.canShare && isIOS ? "shareIOS" : "share");
+
+  for (const option of el.themeSelect.children) option.textContent = t(`theme.${option.value}`);
+  pickers.forEach((picker) => picker.relabel());
+  labelFrames();
+  labelThumbs();
+  labelStrip();
+  renderPoseList();
+  renderProgress();
+  renderStatus();
+  syncReferenceToggle();
+  syncControls();
 }
 
 // ---- Poses ----
 
 const poseReady = (index) => POSES[index].status === "ready";
+const poseName = (index) => t(`pose.${POSES[index].id}`);
 
 function shuffled(items) {
   const result = items.slice();
@@ -1304,7 +1008,7 @@ function pickPoses(count, keep = []) {
 }
 
 function shufflePoses() {
-  if (state.run || state.loading) return;
+  if (state.run) return;
   state.poses = pickPoses(state.cuts);
   loadPoses(); // retries failed pictures
   renderPoseList();
@@ -1337,7 +1041,7 @@ function renderPoseList() {
     ...state.poses.map((index, i) => {
       const item = document.createElement("li");
       const name = document.createElement("span");
-      name.textContent = `${i + 1}. ${POSES[index].name}`;
+      name.textContent = `${i + 1}. ${poseName(index)}`;
       if (poseReady(index)) {
         const image = document.createElement("img");
         image.src = POSES[index].src;
@@ -1361,14 +1065,14 @@ function updateGuide() {
   el.booth.classList.toggle("has-guide", visible);
   if (visible) {
     el.poseImage.src = POSES[pose].src;
-    el.poseCaption.textContent = POSES[pose].name;
+    el.poseCaption.textContent = poseName(pose);
   }
   if (!run || run.index === null) {
     el.posePrompt.hidden = true;
     el.poseLive.textContent = "";
     return;
   }
-  const text = state.guide ? POSES[run.pose].name : `Cut ${run.index + 1}: your own pose`;
+  const text = state.guide ? poseName(run.pose) : t("ownPose", { cut: run.index + 1 });
   el.posePrompt.textContent = text;
   el.posePrompt.hidden = visible;
   el.poseLive.textContent = text; // always rendered, so screen readers catch the change
@@ -1382,20 +1086,21 @@ function syncReferenceToggle() {
   const failed = state.shotPoses.some((i) => POSES[i].status === "failed");
   el.referenceToggle.disabled = !ready;
   el.referenceToggle.checked = referencesOn();
-  el.referenceHint.textContent = ready
-    ? "Poses on the left, your photos on the right."
-    : failed
-      ? "The pose pictures couldn’t be loaded."
-      : "Loading the pose pictures…";
+  el.referenceHint.textContent = t(ready ? "referencesReady" : failed ? "referencesFailed" : "referencesLoading");
 }
 
 // ---- UI sync ----
 
 // retaking: every cut but the current one is already finished.
-function renderDots(total, done, current = -1, retaking = false) {
-  let label = "Shooting progress: ";
-  if (retaking) label += `retaking cut ${current + 1} of ${total}`;
-  else label += `${done} of ${total} cuts done${current >= 0 ? `, taking cut ${current + 1}` : ""}`;
+function setProgress(total, done, current = -1, retaking = false) {
+  state.progress = { total, done, current, retaking };
+  renderProgress();
+}
+
+// One tick per cut, with a "01 / 04" counter next to them
+function renderProgress() {
+  const { total, done, current, retaking } = state.progress;
+  const cut = current + 1;
   el.progressDots.replaceChildren(
     ...Array.from({ length: total }, (_, i) => {
       const dot = document.createElement("span");
@@ -1406,70 +1111,47 @@ function renderDots(total, done, current = -1, retaking = false) {
     })
   );
   el.progressDots.setAttribute("role", "img");
-  el.progressDots.setAttribute("aria-label", label);
+  el.progressDots.setAttribute(
+    "aria-label",
+    t(retaking ? "progressRetaking" : cut > 0 ? "progressTaking" : "progress", { total, done, cut })
+  );
+  el.progressCount.textContent = `${twoDigits(cut > 0 ? cut : done)} / ${twoDigits(total)}`;
 }
 
-let thumbs = []; // the retake button of each cut
-const thumbLabel = (i) => `${replacesByUpload() ? "Replace" : "Retake"} cut ${i + 1}`;
+let thumbs = []; // the retake and share buttons of each cut
+
+function labelThumbs() {
+  thumbs.forEach(({ retake, share }, i) => {
+    retake.setAttribute("aria-label", t("retakeCut", { cut: i + 1 }));
+    share.textContent = t("shareCut");
+    share.setAttribute("aria-label", t("shareCutLabel", { cut: i + 1 }));
+  });
+}
 
 function syncControls() {
   const shooting = Boolean(state.run);
-  const busy = shooting || state.loading;
   const hasResult = state.shots.length > 0;
 
-  cutsPicker.setDisabled(busy);
-  el.shuffleButton.disabled = busy;
+  cutsPicker.setDisabled(shooting);
+  el.shuffleButton.disabled = shooting;
 
-  el.startButton.textContent = shooting ? "Cancel" : "Start shooting";
+  el.startButton.textContent = t(shooting ? "cancel" : "start");
   el.startButton.classList.toggle("is-cancel", shooting);
   el.startButton.hidden = hasResult && !shooting;
-  el.startButton.disabled = state.loading;
   el.retakeButton.hidden = !hasResult || shooting;
-  el.retakeButton.disabled = busy;
 
-  thumbs.forEach((thumb, i) => {
-    thumb.disabled = busy;
-    thumb.setAttribute("aria-label", thumbLabel(i));
-  });
-  if (hasResult) {
-    el.resultHint.textContent = replacesByUpload()
-      ? "Tap a photo to replace just that cut."
-      : "Tap a photo to retake just that cut.";
-  }
-
-  el.uploadInput.disabled = busy;
-  el.uploadInput.multiple = state.replaceIndex === null;
-  el.uploadLabel.classList.toggle("is-disabled", busy);
-  el.uploadLabel.textContent =
-    state.replaceIndex === null ? `Upload ${state.cuts} photos` : `Upload cut ${state.replaceIndex + 1}`;
-  el.cancelReplaceButton.hidden = state.replaceIndex === null || busy;
+  thumbs.forEach(({ retake }) => { retake.disabled = shooting; });
 
   el.stage.classList.toggle("is-live", shooting);
   el.stagePlaceholder.hidden = shooting;
   updateGuide();
   if (!shooting) {
     el.countdown.hidden = true;
-    renderDots(state.shots.length || state.cuts, state.shots.length);
+    setProgress(state.shots.length || state.cuts, state.shots.length);
   }
 }
 
-function setReplaceIndex(index) {
-  state.replaceIndex = index;
-  syncControls();
-}
-
-function exitReplaceMode() {
-  const index = state.replaceIndex;
-  if (index === null || state.run || state.loading) return;
-  setReplaceIndex(null);
-  setStatus("Replacement cancelled. Your photo is unchanged.");
-  const thumb = thumbs[index];
-  if (thumb) thumb.focus(); // also scrolls back to the cut
-}
-
 // ---- Result ----
-
-const RENDER_ERROR = "The strip couldn’t be drawn. Close other apps or tabs, then pick a frame or filter again.";
 
 let renderTimer = 0;
 
@@ -1481,11 +1163,10 @@ function paintStrip() {
   state.stripReady = false;
   state.stripBlob = null;
   state.stripEncoded = false;
-  const withReferences = referencesOn();
   try {
     drawStrip(el.stripCanvas, {
       shots: state.shots,
-      references: withReferences ? state.shotPoses.map((i) => POSES[i].image) : null,
+      references: referencesOn() ? state.shotPoses.map((i) => POSES[i].image) : null,
       themeId: state.theme,
       frameIndex: frameIndex(),
       backgroundId: state.background,
@@ -1499,10 +1180,18 @@ function paintStrip() {
   }
   state.stripReady = true;
   el.stripCanvas.dataset.cuts = String(state.shots.length);
+  labelStrip();
+}
+
+function labelStrip() {
+  if (!state.shots.length) return;
   el.stripCanvas.setAttribute("role", "img");
   el.stripCanvas.setAttribute(
     "aria-label",
-    `${THEMES[state.theme].label} photo strip, ${state.shots.length} cuts${withReferences ? " with pose references" : ""}`
+    t(referencesOn() ? "stripLabelReferences" : "stripLabel", {
+      theme: t(`theme.${state.theme}`),
+      cuts: state.shots.length,
+    })
   );
 }
 
@@ -1512,10 +1201,10 @@ function renderStrip() {
     paintStrip();
   } catch (error) {
     console.error(error);
-    setStatus(RENDER_ERROR, "error");
+    setStatus("renderFailed", {}, "error");
     return;
   }
-  if (el.statusMessage.textContent === RENDER_ERROR) setStatus("");
+  if (state.status.key === "renderFailed") setStatus("");
   // Encode early: browsers only open the share sheet shortly after a tap.
   if (!state.canShare) return;
   const encoding = getStripBlob();
@@ -1527,10 +1216,9 @@ function renderThumbs() {
   thumbs = [];
   el.thumbRow.replaceChildren(
     ...state.shots.map((shot, i) => {
-      const button = document.createElement("button");
-      button.type = "button";
-      button.className = "thumb";
-      button.setAttribute("aria-label", thumbLabel(i));
+      const retake = document.createElement("button");
+      retake.type = "button";
+      retake.className = "thumb";
       const canvas = makeCanvas(240, 180);
       try {
         context2d(canvas).drawImage(filteredCell(shot, state.filter), 0, 0, 240, 180);
@@ -1538,31 +1226,40 @@ function renderThumbs() {
         console.error(error); // the numbered button still works without its picture
       }
       const number = document.createElement("span");
-      number.textContent = String(i + 1);
-      button.append(canvas, number);
-      button.disabled = Boolean(state.run) || state.loading;
-      button.addEventListener("click", () => retakeCut(i));
-      thumbs.push(button);
+      number.textContent = twoDigits(i + 1);
+      retake.append(canvas, number);
+      retake.disabled = Boolean(state.run);
+      retake.addEventListener("click", () => retakeCut(i));
 
       const share = document.createElement("button");
       share.type = "button";
       share.className = "share-cut";
-      share.textContent = "Share";
-      share.setAttribute("aria-label", `Share photo ${i + 1}`);
       onSaveClick(share, () => sharePhoto(i));
+      thumbs.push({ retake, share });
 
       const cut = document.createElement("div");
       cut.className = "cut";
-      cut.append(button, share);
+      cut.append(retake, share);
       return cut;
     })
   );
+  labelThumbs();
 }
 
 function renderResult() {
   if (!state.shots.length) return;
   renderStrip();
   renderThumbs();
+}
+
+// Fades the new strip in like a print in the darkroom. The canvas is already
+// complete, so saving works meanwhile.
+let developTimer = 0;
+function developStrip() {
+  if (!state.stripReady || reducedMotion()) return;
+  clearTimeout(developTimer);
+  el.stripPrint.classList.add("is-developing");
+  developTimer = setTimeout(() => el.stripPrint.classList.remove("is-developing"), CONFIG.developMs);
 }
 
 function showResult(shots, date, poses) {
@@ -1576,6 +1273,7 @@ function showResult(shots, date, poses) {
   syncReferenceToggle();
   renderFramePicker();
   renderResult();
+  developStrip();
   syncControls();
   el.resultSection.tabIndex = -1;
   el.resultSection.focus({ preventScroll: true });
@@ -1612,30 +1310,27 @@ function beep(frequency, seconds) {
 
 // ---- Camera ----
 
+// An expected problem, with the STRINGS key of its message
 class BoothError extends Error {
-  constructor(message, blocked = false) {
-    super(message);
-    this.blocked = blocked; // retrying the camera right away will not help
+  constructor(key) {
+    super(key);
+    this.key = key;
   }
 }
-
-const UPLOAD_HINT = "You can also make a strip by uploading photos below.";
-const HIDDEN_MESSAGE = "Shooting stopped because you left the page. Start again when you’re ready.";
-const DONE_MESSAGE = "All done. Now pick a frame, filter and background.";
 
 function cameraError(error) {
   switch (error && error.name) {
     case "NotAllowedError":
     case "SecurityError":
-      return new BoothError(`Camera access is off. Allow it in your browser settings. ${UPLOAD_HINT}`, true);
+      return new BoothError("cameraDenied");
     case "NotFoundError":
     case "OverconstrainedError":
-      return new BoothError(`No usable camera was found. ${UPLOAD_HINT}`, true);
+      return new BoothError("cameraMissing");
     case "NotReadableError":
     case "AbortError":
-      return new BoothError(`Another app may be using the camera. Close it and try again. ${UPLOAD_HINT}`);
+      return new BoothError("cameraBusy");
     default:
-      return new BoothError(`The camera couldn’t be started. ${UPLOAD_HINT}`);
+      return new BoothError("cameraFailed");
   }
 }
 
@@ -1655,12 +1350,8 @@ const pause = (ms, signal) => abortable(wait(ms), signal);
 const stopStream = (stream) => stream.getTracks().forEach((track) => track.stop());
 
 async function openCamera(run) {
-  if (!window.isSecureContext) {
-    throw new BoothError(`The camera only works over HTTPS. ${UPLOAD_HINT}`, true);
-  }
-  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-    throw new BoothError(`This browser can’t use the camera. Try Safari or Chrome. ${UPLOAD_HINT}`, true);
-  }
+  if (!window.isSecureContext) throw new BoothError("cameraInsecure");
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new BoothError("cameraUnsupported");
 
   const request = navigator.mediaDevices
     .getUserMedia({
@@ -1669,7 +1360,7 @@ async function openCamera(run) {
     })
     .then((stream) => {
       // Permission may be granted after the user has cancelled or left the page.
-      if (document.hidden) cancelRun(run, HIDDEN_MESSAGE);
+      if (document.hidden) cancelRun(run, "shootHidden");
       if (run.signal.aborted) stopStream(stream);
       else run.stream = stream;
     });
@@ -1677,7 +1368,7 @@ async function openCamera(run) {
   try {
     await abortable(request, run.signal);
     for (const track of run.stream.getVideoTracks()) {
-      track.addEventListener("ended", () => cancelRun(run, "Shooting stopped because the camera disconnected."));
+      track.addEventListener("ended", () => cancelRun(run, "cameraDisconnected"));
     }
     el.camera.srcObject = run.stream;
     await abortable(el.camera.play(), run.signal);
@@ -1696,13 +1387,11 @@ function assertCameraReady(run) {
   const [track] = run.stream.getVideoTracks();
   const live = track && track.readyState !== "ended" && !track.muted && track.enabled !== false;
   const { videoWidth, videoHeight, readyState, paused } = el.camera;
-  if (!live || !videoWidth || !videoHeight || readyState < 2 || paused) {
-    throw new BoothError(`The camera picture froze, so the photo wasn’t taken. Please try again. ${UPLOAD_HINT}`);
-  }
+  if (!live || !videoWidth || !videoHeight || readyState < 2 || paused) throw new BoothError("cameraFroze");
 }
 
-// Center-crops to 4:3, the same framing as the object-fit: cover preview.
-function cropToShot(source, width, height, mirror) {
+// Center-crops to 4:3 and mirrors, the same picture as the live preview.
+function cropToShot(source, width, height) {
   const { shotWidth, shotHeight } = CONFIG;
   const canvas = makeCanvas(shotWidth, shotHeight);
   try {
@@ -1711,12 +1400,8 @@ function cropToShot(source, width, height, mirror) {
     const sw = shotWidth * scale;
     const sh = shotHeight * scale;
     ctx.imageSmoothingQuality = "high";
-    ctx.fillStyle = "#ffffff"; // behind transparent uploads
-    ctx.fillRect(0, 0, shotWidth, shotHeight);
-    if (mirror) {
-      ctx.translate(shotWidth, 0);
-      ctx.scale(-1, 1);
-    }
+    ctx.translate(shotWidth, 0);
+    ctx.scale(-1, 1);
     ctx.drawImage(source, (width - sw) / 2, (height - sh) / 2, sw, sh, 0, 0, shotWidth, shotHeight);
     return canvas;
   } catch (error) {
@@ -1748,7 +1433,7 @@ async function shootCut(index, pose, run) {
   el.countdown.hidden = true;
 
   assertCameraReady(run);
-  const shot = cropToShot(el.camera, el.camera.videoWidth, el.camera.videoHeight, true);
+  const shot = cropToShot(el.camera, el.camera.videoWidth, el.camera.videoHeight);
   beep(1320, 0.16);
   el.flash.hidden = false;
   restartAnimation(el.flash);
@@ -1763,6 +1448,7 @@ async function shootCut(index, pose, run) {
   return shot;
 }
 
+// message: STRINGS key of the status to show
 function cancelRun(run, message) {
   if (state.run !== run || run.signal.aborted) return;
   run.message = message;
@@ -1772,7 +1458,7 @@ function cancelRun(run, message) {
 // Shoots the given cut positions, then swaps in the new strip. Existing shots
 // stay untouched if the shoot is cancelled or fails.
 async function shoot(indices, baseShots) {
-  if (state.run || state.loading) return;
+  if (state.run) return;
   const retaking = indices.length === 1;
   const total = retaking ? baseShots.length : indices.length;
   const poses = retaking ? state.shotPoses : state.poses.slice();
@@ -1790,17 +1476,15 @@ async function shoot(indices, baseShots) {
   let failure = null;
 
   state.run = run;
-  state.replaceIndex = null;
   unlockAudio();
   syncControls();
-  if (retaking) renderDots(total, total - 1, indices[0], true);
-  else renderDots(total, 0);
-  setStatus("Starting the camera. If your browser asks, choose Allow.");
+  if (retaking) setProgress(total, total - 1, indices[0], true);
+  else setProgress(total, 0);
+  setStatus("startingCamera");
   scrollToElement(el.boothFrame, "start");
 
   try {
     await openCamera(run);
-    state.cameraBlocked = false;
     if (navigator.wakeLock) {
       navigator.wakeLock.request("screen").then(
         (lock) => {
@@ -1811,8 +1495,8 @@ async function shoot(indices, baseShots) {
       );
     }
     for (const [n, index] of indices.entries()) {
-      renderDots(total, retaking ? total - 1 : n, index, retaking);
-      setStatus(retaking ? `Retaking cut ${index + 1}` : `Cut ${index + 1} of ${total}`);
+      setProgress(total, retaking ? total - 1 : n, index, retaking);
+      setStatus(retaking ? "retakingCut" : "cutOf", { cut: index + 1, total });
       shots[index] = await shootCut(index, poses[index], run);
     }
   } catch (error) {
@@ -1826,30 +1510,19 @@ async function shoot(indices, baseShots) {
   }
 
   if (!failure) {
-    setStatus(DONE_MESSAGE);
-    if (!retaking) state.fromUpload = false;
+    setStatus("done");
     showResult(shots, retaking ? state.shotDate : new Date(), poses);
     return;
   }
 
-  if (run.signal.aborted) {
-    syncControls();
-    setStatus(run.message);
-    return;
-  }
-  const known = failure instanceof BoothError;
-  if (!known) console.error(failure);
-  state.cameraBlocked = known && failure.blocked;
   syncControls();
-  if (retaking) {
-    setReplaceIndex(indices[0]);
-    setStatus(
-      `${known ? failure.message.replace(UPLOAD_HINT, "") : "Something went wrong while shooting. "}` +
-        `Tap “Upload cut ${indices[0] + 1}” to use a photo instead.`,
-      "error"
-    );
+  if (run.signal.aborted) {
+    setStatus(run.message);
+  } else if (failure instanceof BoothError) {
+    setStatus(failure.key, {}, "error");
   } else {
-    setStatus(known ? failure.message : `Something went wrong while shooting. Please try again. ${UPLOAD_HINT}`, "error");
+    console.error(failure);
+    setStatus("shootFailed", {}, "error");
   }
 }
 
@@ -1858,69 +1531,7 @@ function startShoot() {
 }
 
 function retakeCut(index) {
-  if (state.run || state.loading) return;
-  if (replacesByUpload()) {
-    setReplaceIndex(index);
-    setStatus(`Choose one photo to replace cut ${index + 1}, or tap “Cancel replacement”.`);
-    el.uploadInput.click();
-    // Not every browser reports a closed picker, so leave the way out in view.
-    scrollToElement(el.cancelReplaceButton, "center");
-    return;
-  }
   shoot([index], state.shots);
-}
-
-// ---- Uploads ----
-
-async function shotFromFile(file) {
-  const url = URL.createObjectURL(file);
-  try {
-    const image = new Image();
-    image.src = url;
-    await image.decode();
-    return cropToShot(image, image.naturalWidth, image.naturalHeight, false);
-  } finally {
-    URL.revokeObjectURL(url);
-  }
-}
-
-async function handleUpload() {
-  const files = Array.from(el.uploadInput.files);
-  el.uploadInput.value = ""; // allow choosing the same files again
-  if (!files.length || state.run || state.loading) return;
-
-  const replaceIndex = state.replaceIndex;
-  const replacing = replaceIndex !== null;
-  const needed = replacing ? 1 : state.cuts;
-  if (files.length !== needed) {
-    setStatus(`You chose ${files.length} photo${files.length === 1 ? "" : "s"}, but ${needed} ${needed === 1 ? "is" : "are"} needed. Please select exactly ${needed} at once.`, "error");
-    return;
-  }
-
-  state.loading = true;
-  syncControls();
-  setStatus("Loading your photos…");
-  let shots = null;
-  const loaded = [];
-  try {
-    for (const file of files) loaded.push(await shotFromFile(file)); // one at a time to save memory
-    shots = replacing ? state.shots.map((shot, i) => (i === replaceIndex ? loaded[0] : shot)) : loaded;
-  } catch (error) {
-    console.error(error);
-    loaded.forEach(releaseShot);
-  }
-  state.loading = false;
-
-  if (!shots) {
-    syncControls();
-    setStatus("One of the photos couldn’t be opened. Please choose JPG or PNG files.", "error");
-    return;
-  }
-  state.replaceIndex = null;
-  if (!replacing) state.fromUpload = true;
-  setStatus(DONE_MESSAGE);
-  if (replacing) showResult(shots, state.shotDate, state.shotPoses);
-  else showResult(shots, new Date(), state.poses.slice());
 }
 
 // ---- Downloads and sharing ----
@@ -1978,7 +1589,7 @@ async function shareFiles(files, waited = false) {
     return true;
   } catch (error) {
     if (waited && error.name === "NotAllowedError") {
-      setStatus("Your photos are ready. Tap the button once more.");
+      setStatus("tapAgain");
       return true;
     }
     return error.name === "AbortError"; // closed the sheet on purpose
@@ -1989,28 +1600,54 @@ const pngFile = (blob, name) => new File([blob], name, { type: "image/png" });
 
 async function downloadStrip() {
   downloadBlob(await getStripBlob(), fileName("strip"));
-  setStatus("Strip downloaded.");
+  setStatus("stripDownloaded");
+}
+
+// Opens the share sheet with the strip. Returns false like shareFiles().
+async function shareStripFile() {
+  if (!state.canShare) return false;
+  const waited = Boolean(renderTimer) || !state.stripEncoded;
+  const blob = await getStripBlob();
+  return shareFiles([pngFile(blob, fileName("strip"))], waited);
 }
 
 async function shareStrip() {
-  if (state.canShare) {
-    const waited = Boolean(renderTimer) || !state.stripEncoded;
-    const blob = await getStripBlob();
-    if (await shareFiles([pngFile(blob, fileName("strip"))], waited)) return;
-  }
+  if (await shareStripFile()) return;
   el.shareFallback.hidden = false;
-  setStatus("Sharing isn’t available here. Save the image or copy the booth link instead.");
+  setStatus("shareUnavailable");
   scrollToElement(el.shareFallback, "nearest");
 }
 
-// Copies the address of the booth itself; the photos exist only on this device.
+// The address of the booth itself; the photos exist only on this device.
+const boothLink = () => window.location.href.split("#")[0];
+
+// The share sheet can text the picture itself. An sms: link can only carry
+// words, so without a share sheet the strip is downloaded for the user to
+// attach to the message.
+async function textStrip() {
+  if (await shareStripFile()) return;
+  downloadBlob(await getStripBlob(), fileName("strip"));
+  setStatus("textFallback");
+  const link = document.createElement("a");
+  link.href = `sms:?&body=${encodeURIComponent(t("textBody", { link: boothLink() }))}`;
+  if (!isPhone) {
+    // Some desktop browsers show an error page when no app handles sms: links.
+    // In a tab of its own that can't replace the booth and lose the photos.
+    link.target = "_blank";
+    link.rel = "noopener";
+  }
+  document.body.append(link);
+  link.click();
+  link.remove();
+}
+
 async function copyLink() {
-  const link = window.location.href.split("#")[0];
+  const link = boothLink();
   try {
     await navigator.clipboard.writeText(link);
-    setStatus("Booth link copied.");
+    setStatus("linkCopied");
   } catch {
-    setStatus(`Copy this link: ${link}`);
+    setStatus("copyThisLink", { link });
   }
 }
 
@@ -2056,8 +1693,7 @@ function photoFiles() {
   return entry;
 }
 
-const PREPARING = "Preparing your photos…";
-const clearPreparing = () => { if (el.statusMessage.textContent === PREPARING) setStatus(""); };
+const clearPreparing = () => { if (state.status.key === "preparing") setStatus(""); };
 
 // The PNGs for the cuts and filter at the time of the tap, whatever changes
 // while they are being encoded.
@@ -2066,7 +1702,7 @@ async function photosForSave() {
   const waited = !entry.ready;
   photoSaves.add(entry);
   try {
-    if (waited) setStatus(PREPARING);
+    if (waited) setStatus("preparing");
     return { files: await entry.files, waited };
   } finally {
     photoSaves.delete(entry);
@@ -2085,7 +1721,7 @@ async function downloadPhotos() {
     downloadBlob(file, file.name);
     await wait(400); // browsers drop downloads fired back to back
   }
-  setStatus(`${files.length} photos downloaded.`);
+  setStatus("photosDownloaded", { count: files.length });
 }
 
 async function sharePhoto(index) {
@@ -2096,7 +1732,7 @@ async function sharePhoto(index) {
     return;
   }
   downloadBlob(file, file.name);
-  setStatus(`Sharing isn’t available here, so photo ${index + 1} was downloaded instead.`);
+  setStatus("photoDownloadedInstead", { cut: index + 1 });
 }
 
 function onSaveClick(button, action) {
@@ -2109,7 +1745,7 @@ function onSaveClick(button, action) {
       console.error(error);
       if (state.stripBlob === encoding) state.stripBlob = null;
       state.photos = null;
-      setStatus("That didn’t work. Please try again.", "error");
+      setStatus("actionFailed", {}, "error");
     } finally {
       button.disabled = false;
     }
@@ -2118,27 +1754,40 @@ function onSaveClick(button, action) {
 
 // ---- Wire up ----
 
-const optionsFrom = (map, swatch = false) =>
-  Object.entries(map).map(([value, { label }]) => ({ value, label, swatch }));
-
 const cutsPicker = createPicker(
   el.cutsPicker,
-  CONFIG.cutOptions.map((value) => ({ value, label: String(value) })),
+  CONFIG.cutOptions.map((value) => ({ value, text: String(value) })),
   () => state.cuts,
   applyCuts
 );
 
 function init() {
-  for (const { value, label } of optionsFrom(THEMES)) {
+  for (const themeId of Object.keys(THEMES)) {
     const option = document.createElement("option");
-    option.value = value;
-    option.textContent = label;
+    option.value = themeId;
     el.themeSelect.append(option);
   }
   el.themeSelect.addEventListener("change", () => applyTheme(el.themeSelect.value));
+  el.langEn.addEventListener("click", () => chooseLanguage("en"));
+  el.langKo.addEventListener("click", () => chooseLanguage("ko"));
+
   createFramePicker();
-  createPicker(el.resultFilterPicker, optionsFrom(FILTERS), () => state.filter, chooseFilter);
-  createPicker(el.resultBackgroundPicker, optionsFrom(BACKGROUNDS, true), () => state.background, applyBackground);
+  createPicker(
+    el.resultFilterPicker,
+    Object.keys(FILTERS).map((id) => ({ value: id, labelKey: `filter.${id}` })),
+    () => state.filter,
+    chooseFilter
+  );
+  createPicker(
+    el.resultBackgroundPicker,
+    Object.entries(BACKGROUNDS).map(([id, { color }]) => ({
+      value: id,
+      labelKey: `background.${id}`,
+      color: color || "var(--frame)",
+    })),
+    () => state.background,
+    applyBackground
+  );
 
   el.shuffleButton.addEventListener("click", shufflePoses);
   el.guideToggle.checked = state.guide; // browsers may restore an old value on reload
@@ -2160,39 +1809,33 @@ function init() {
   });
 
   el.startButton.addEventListener("click", () => {
-    if (state.run) cancelRun(state.run, "Shooting cancelled.");
+    if (state.run) cancelRun(state.run, "shootCancelled");
     else startShoot();
   });
   el.retakeButton.addEventListener("click", startShoot);
-  el.uploadInput.addEventListener("change", handleUpload);
-  el.uploadInput.addEventListener("cancel", exitReplaceMode);
-  el.cancelReplaceButton.addEventListener("click", exitReplaceMode);
 
   onSaveClick(el.shareButton, shareStrip);
+  onSaveClick(el.textButton, textStrip);
   onSaveClick(el.downloadStripButton, downloadStrip);
   onSaveClick(el.downloadPhotosButton, downloadPhotos);
   onSaveClick(el.fallbackDownloadButton, downloadStrip);
   onSaveClick(el.copyLinkButton, copyLink);
   state.canShare = typeof File === "function" && canShareFiles([pngFile(new Blob(["x"]), "test.png")]);
-  // On iOS only the share sheet can save to the Photos app.
-  if (state.canShare && isIOS) el.shareButton.textContent = "Share or save to Photos";
 
   // Phones freeze the camera in the background, so stop instead of capturing a stale frame.
   document.addEventListener("visibilitychange", () => {
-    if (document.hidden && state.run) cancelRun(state.run, HIDDEN_MESSAGE);
+    if (document.hidden && state.run) cancelRun(state.run, "shootHidden");
   });
   window.addEventListener("pagehide", () => {
-    if (state.run) cancelRun(state.run, "Shooting stopped.");
+    if (state.run) cancelRun(state.run, "shootStopped");
   });
 
   state.poses = pickPoses(state.cuts);
-  renderPoseList();
   loadPoses();
   applyBackground(state.background);
   applyFilter(state.filter);
   applyTheme(state.theme);
-  syncReferenceToggle();
-  syncControls();
+  applyLanguage();
 }
 
 init();

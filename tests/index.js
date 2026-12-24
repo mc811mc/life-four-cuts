@@ -13,8 +13,8 @@ const noop = () => {};
 const tick = () => new Promise(resolve => setImmediate(resolve));
 
 // Run the unmodified script, including init. Record canvas calls without rasterizing.
-function booth(userAgent = '', logger = console, { random = Math.random, failed = new Set(), canShare = true } = {}) {
-  const ids = new Map(), downloads = [], revoked = [], shares = [];
+function booth(userAgent = '', logger = console, { random = Math.random, failed = new Set(), language = "en", storage = new Map(), canShare = true } = {}) {
+  const ids = new Map(), downloads = [], revoked = [], shares = [], links = [];
   function element(tag) {
     const calls = [];
     const ctx = {
@@ -38,7 +38,7 @@ function booth(userAgent = '', logger = console, { random = Math.random, failed 
       append(...nodes) { this.children.push(...nodes); },
       replaceChildren(...nodes) { this.children = nodes; },
       click() {
-        if (tag === 'a') downloads.push(this.download);
+        if (tag === 'a') this.download ? downloads.push(this.download) : links.push(this);
         return this.events.click?.();
       },
       focus: noop, scrollIntoView: noop, remove: noop,
@@ -46,7 +46,16 @@ function booth(userAgent = '', logger = console, { random = Math.random, failed 
       videoWidth: 1200, videoHeight: 1600, readyState: 4, play: async () => {},
     };
   }
+  const localized = [...html.matchAll(/<[^>]*?data-i18n(-label)?="([^"]+)"[^>]*>/g)].map(([tag, label, key]) => {
+    const id = tag.match(/ id="([^"]+)"/)?.[1];
+    const node = element(id);
+    if (id) ids.set(id, node);
+    node.dataset[label ? 'i18nLabel' : 'i18n'] = key;
+    return node;
+  });
   const document = {
+    documentElement: element(),
+    querySelectorAll: selector => localized.filter(n => n.dataset[selector === '[data-i18n]' ? 'i18n' : 'i18nLabel']),
     ...element(), body: element(), createElement: element, querySelector: () => element(),
     getElementById(id) {
       if (!ids.has(id)) ids.set(id, element(id));
@@ -54,9 +63,10 @@ function booth(userAgent = '', logger = console, { random = Math.random, failed 
     },
   };
   const window = { ...element(), POSE_IMAGES: [...poseImages], location: { href: 'https://example.test/booth#result' }, isSecureContext: true, matchMedia: () => ({ matches: true }) };
-  const navigator = { userAgent, mediaDevices: {}, canShare: () => canShare,
+  const navigator = { userAgent, language, mediaDevices: {}, canShare: () => canShare,
     share: async ({ files }) => shares.push(files) };
-  const api = vm.runInNewContext(js + '\n;({ el, state, CONFIG, THEMES, POSES, newYearFor, stripLayout, cropToShot, renderFiltered, shoot, photoSaves })', {
+  const api = vm.runInNewContext(js + '\n;({ el, state, CONFIG, THEMES, POSES, poseName, STRINGS, newYearFor, stripLayout, cropToShot, renderFiltered, shoot, photoSaves })', {
+    localStorage: { getItem: k => storage.get(k), setItem: (k, v) => storage.set(k, v) },
     document, window, navigator, AbortController, Blob, File, console: logger,
     Math: Object.assign(Object.create(Math), { random }),
     Image: class {
@@ -67,7 +77,7 @@ function booth(userAgent = '', logger = console, { random = Math.random, failed 
     URL: { createObjectURL: file => file, revokeObjectURL: url => revoked.push(url) },
     setTimeout: setImmediate, clearTimeout: clearImmediate,
   });
-  return { ...api, document, navigator, downloads, revoked, shares };
+  return { ...api, window, links, document, navigator, downloads, revoked, shares };
 }
 
 test('every referenced ID exists exactly once', () => {
@@ -83,7 +93,7 @@ function selectTheme(el, theme) {
 }
 
 test('booth comes first, with a labeled header dropdown and result-only editing', () => {
-  assert.match(html, /<header[^>]*>[\s\S]*<label for="themeSelect">Theme<\/label>\s*<select id="themeSelect"[^>]*><\/select>\s*<\/div>\s*<\/header>/);
+  assert.match(html, /<header[^>]*>[\s\S]*<label for="themeSelect"[^>]*>Theme<\/label>\s*<select id="themeSelect"[^>]*><\/select>\s*<\/div>\s*<\/div>\s*<\/header>/);
   const sections = html.split('<section');
   assert.match(sections[1], /class="hero"[\s\S]*id="poseGuide"[\s\S]*id="camera"[\s\S]*id="startButton"/);
   assert.doesNotMatch(html, /id="(?:themePicker|resultThemePicker|filterPicker|backgroundPicker)"/);
@@ -94,25 +104,26 @@ test('booth comes first, with a labeled header dropdown and result-only editing'
 });
 
 test('Photoria branding across the booth and documentation', () => {
-  assert.match(html, /<title>Photoria — Online Photo Booth<\/title>/);
-  assert.match(html, /<h1>Photoria<\/h1>/);
-  assert.match(html, /class="booth-sign">Photoria</);
+  assert.match(html, /<title>Photoria \(포토리아\)<\/title>/);
+  assert.match(html, /<h1>Photoria \(포토리아\)<\/h1>/);
+  assert.doesNotMatch(html + js, /upload|type="file"|Your photos never leave this device unless you share them\./i);
   const readme = read('README.md');
   assert.match(readme, /Photoria/);
   for (const source of [html, js, css, readme]) assert.doesNotMatch(source, /life four cuts/i);
 });
 
 test('dropdown repaints results and remembers each theme’s frame', async () => {
-  const { el, state, THEMES } = booth();
-  await upload(el, [1, 2, 3, 4]);
+  const app = booth();
+  const { el, state, THEMES } = app;
+  await capture(app);
   const chips = el.framePicker.children;
   assert.equal(chips.length, 3);
   const selected = () => chips.map(chip => chip['aria-checked']);
   const labels = {
-    christmas: ['Candy Cane', 'Neon Noel', 'Glitter Blizzard'],
-    newyear: ['Holo Midnight', 'Mega Fireworks', 'Champagne Pop'],
-    bw: ['Checkerboard', 'Chrome Noir', 'Pop Art'],
-    fujifilm: ['Sunset Burn', 'Turbo Sprockets', 'Mega Date Stamp'],
+    christmas: ['Cream Card', 'Pinstripe', 'Evergreen'],
+    newyear: ['Gold Rule', 'Midnight', 'Champagne'],
+    bw: ['Contact Sheet', 'Noir', 'Newsprint'],
+    fujifilm: ['Film Edge', 'Deep Green', 'Date Stamp'],
   };
   for (const theme of themes) {
     const previous = state.stripBlob;
@@ -174,8 +185,8 @@ test('no network APIs or remote assets', () => {
 test('README covers defaults, options, local processing and static serving', () => {
   const doc = read('README.md').replaceAll('*', '');
   for (const pattern of [/4, 6 or 8 cuts/, /3-second countdown per shot, fixed/, /Christmas \(default\)/,
-    /New Year's, B\/W, and Fujifilm Camera\s+Aesthetic/, /PNG/, /Upload fallback/, /never leave the device/,
-    /HTTPS/, /localhost/, /python3 -m http.server 8000/, /No dependencies/])
+    /New Year's, B\/W, and Fujifilm Camera\s+Aesthetic/, /PNG/, /camera is the only way/, /runs locally/,
+    /HTTPS/, /localhost/, /python3 -m http.server 8000/, /No\s+dependencies/])
     assert.match(doc, pattern);
 });
 
@@ -197,15 +208,15 @@ test('four 4:3 cuts stack with symmetric margins and equal gaps', () => {
   }));
 });
 
-test('portrait camera and wide upload crop centrally, mirroring camera only', () => {
+test('portrait and landscape camera crops are centered and mirrored', () => {
   const { cropToShot } = booth();
-  const shot = cropToShot('video', 1200, 1600, true);
+  const shot = cropToShot('video', 1200, 1600);
   assert.deepEqual([shot.width, shot.height], [1200, 900]);
   assert.deepEqual(shot.calls, [
     ['translate', 1200, 0], ['scale', -1, 1], ['drawImage', 'video', 0, 350, 1200, 900, 0, 0, 1200, 900],
   ]);
-  assert.deepEqual(cropToShot('upload', 1920, 1080, false).calls, [
-    ['drawImage', 'upload', 240, 0, 1440, 1080, 0, 0, 1200, 900],
+  assert.deepEqual(cropToShot('video', 1920, 1080).calls, [
+    ['translate', 1200, 0], ['scale', -1, 1], ['drawImage', 'video', 240, 0, 1440, 1080, 0, 0, 1200, 900],
   ]);
 });
 
@@ -216,31 +227,16 @@ test('nonfunctional native filter triggers grayscale pixel fallback', () => {
   assert.equal(a, 255);
 });
 
-async function upload(el, files) {
-  el.uploadInput.files = files;
-  await el.uploadInput.events.change();
+async function capture(app) {
+  camera(app);
+  await app.shoot(Array.from({ length: app.state.cuts }, (_, i) => i), []);
+  assert.equal(app.state.shots.length, app.state.cuts);
 }
 
-test('upload, single replacement, URL cleanup and picker cancellation', async () => {
-  const { el, state, revoked } = booth();
-  await upload(el, [1, 2]);
-  assert.equal(state.shots.length, 0);
-  await upload(el, [1, 2, 3, 4]);
-  const old = state.shots;
-  state.cameraBlocked = true;
-  el.thumbRow.children[1].children[0].click();
-  assert.equal(el.uploadInput.multiple, false);
-  await upload(el, [5]);
-  assert.deepEqual(revoked, [1, 2, 3, 4, 5]);
-  old.forEach((shot, i) => assert.equal(state.shots[i] === shot, i !== 1));
-  el.thumbRow.children[0].children[0].click();
-  el.uploadInput.events.cancel();
-  assert.equal(el.uploadInput.multiple, true);
-});
-
 test('every theme draws four stacked images and centered footer rows', async () => {
-  const { el, state, stripLayout } = booth();
-  await upload(el, [1, 2, 3, 4]);
+  const app = booth();
+  const { el, state, stripLayout } = app;
+  await capture(app);
   const { cells, width, height, footerY } = stripLayout(4);
   el.captionInput.value = 'Winter';
   const { calls } = el.stripCanvas;
@@ -255,21 +251,20 @@ test('every theme draws four stacked images and centered footer rows', async () 
     const rows = calls.filter(([op, , x]) => op === 'fillText' && x === width / 2)
       .sort((a, b) => a[3] - b[3]);
     if (state.theme === 'newyear') assert.match(rows.shift()[1], /^\d{4}$/);
-    assert.equal(rows.length, 2);
+    assert.equal(rows.length, 3);
     assert.equal(rows[0][1], 'Winter');
     assert.match(rows[1][1], /^\d{4}\.\d{2}\.\d{2}$/);
-    const letters = calls.filter(([op, , , y]) => op === 'fillText' && y > rows[1][3]);
-    assert.equal(letters.map(call => call[1]).join(''), 'PHOTORIA');
-    assert.equal(letters[0][2] + letters.at(-1)[2], width);
-    assert.ok(letters.every(call => call[3] < height));
+    assert.equal(rows[2][1], 'PHOTORIA (포토리아)');
+    assert.ok(rows[2][3] > rows[1][3] && rows[2][3] < height);
     const [caption, date] = rows.map(row => row[3]);
     assert.ok(footerY < caption && caption < date && date < height);
   }
 });
 
 test('live result edits repaint the frame, filtered photos and caption', async () => {
-  const { el, state } = booth();
-  await upload(el, [1, 2, 3, 4]);
+  const app = booth();
+  const { el, state } = app;
+  await capture(app);
   const { calls } = el.stripCanvas;
   const frame = () => calls.findLast(([op]) => op === 'frame')[1];
   const photo = () => calls.findLast(([op]) => op === 'drawImage')[1];
@@ -279,13 +274,13 @@ test('live result edits repaint the frame, filtered photos and caption', async (
   assert.equal(state.filter, 'mono');
   assert.notEqual(photo(), original);
   el.resultBackgroundPicker.children[4].click();
-  assert.equal(frame(), '#b0366f');
+  assert.equal(frame(), '#dcc9aa');
   el.resultFilterPicker.children[2].click();
   const vivid = photo();
   selectTheme(el, 'fujifilm');
   assert.equal(photo(), vivid);
   assert.equal(state.filter, 'vivid');
-  assert.equal(frame(), '#b0366f');
+  assert.equal(frame(), '#dcc9aa');
   el.captionInput.value = 'Snow day';
   el.captionInput.events.input();
   await tick();
@@ -293,8 +288,9 @@ test('live result edits repaint the frame, filtered photos and caption', async (
 });
 
 test('filter and background redraw, immediate caption export, PNG downloads and share', async () => {
-  const { el, state, downloads, shares } = booth();
-  await upload(el, [1, 2, 3, 4]);
+  const app = booth();
+  const { el, state, downloads, shares } = app;
+  await capture(app);
   const raw = state.shots;
   for (const chip of [...el.resultFilterPicker.children,
     ...el.resultBackgroundPicker.children]) {
@@ -330,7 +326,7 @@ function camera(app) {
 test('retake all captures four timed poses and releases camera', async () => {
   const app = booth();
   const { el, state } = app;
-  await upload(el, [1, 2, 3, 4]);
+  await capture(app);
   const { track } = camera(app);
   const old = state.shots;
   const countdown = [], poses = [];
@@ -341,7 +337,7 @@ test('retake all captures four timed poses and releases camera', async () => {
   assert.equal(app.constraints.video.width.ideal, 1920);
   assert.equal(app.constraints.video.height.ideal, 1440);
   assert.deepEqual(countdown, Array(4).fill(['3', '2', '1']).flat());
-  assert.deepEqual(poses, Array.from(state.shotPoses, i => app.POSES[i].name));
+  assert.deepEqual(poses, Array.from(state.shotPoses, i => app.poseName(i)));
   assert.equal(state.shots.length, 4);
   assert.ok(state.shots.every(s => !old.includes(s) && s.width === 1200 && s.height === 900));
   assert.equal(track.stopped, true);
@@ -360,13 +356,13 @@ test('camera thumbnail retakes only the fourth cut', async () => {
   for (let i = 0; state.run && i < 100; i++) await tick();
   assert.equal(state.shots.length, 4);
   old.forEach((shot, i) => assert.equal(state.shots[i] === shot, i !== 3));
-  assert.equal(el.posePrompt.textContent, app.POSES[state.shotPoses[3]].name);
+  assert.equal(el.posePrompt.textContent, app.poseName(state.shotPoses[3]));
 });
 
 test('backgrounding during countdown preserves old strip and releases camera', async () => {
   const app = booth();
+  await capture(app);
   const { track } = camera(app);
-  await upload(app.el, [1, 2, 3, 4]);
   const old = app.state.shots;
   const result = app.shoot([1], old);
   await tick();
@@ -392,7 +388,7 @@ for (const action of ['cancel', 'background']) test(action + ' before permission
   }
   await tick();
   assert.equal(app.state.run, null);
-  assert.equal(app.el.uploadInput.disabled, false);
+  assert.equal(app.el.startButton.disabled, false);
   app.document.hidden = false;
   grant(stream);
   await tick();
@@ -405,7 +401,7 @@ for (const action of ['cancel', 'background']) test(action + ' before permission
 test('muting during the second pose aborts before capture and clears live prompts', async () => {
   const app = booth();
   const { el, state } = app;
-  await upload(el, [1, 2, 3, 4]);
+  await capture(app);
   const old = state.shots;
   const { track } = camera(app);
   const done = app.shoot([0, 1, 2, 3], []);
@@ -426,13 +422,14 @@ test('muting during the second pose aborts before capture and clears live prompt
 });
 
 test('strip context failure restores controls and save retries drawing', async () => {
-  const { el, state, downloads } = booth('', { error: noop });
+  const app = booth('', { error: noop });
+  const { el, state, downloads } = app;
   const getContext = el.stripCanvas.getContext;
   el.stripCanvas.getContext = () => null;
-  await upload(el, [1, 2, 3, 4]);
+  await capture(app);
   assert.equal(state.stripReady, false);
   assert.match(el.statusMessage.textContent, /couldn’t be drawn/);
-  for (const control of [el.uploadInput, el.retakeButton, ...el.thumbRow.children.flatMap(cut => cut.children)])
+  for (const control of [el.retakeButton, ...el.thumbRow.children.flatMap(cut => cut.children)])
     assert.equal(control.disabled, false);
   await el.downloadStripButton.click();
   assert.equal(downloads.length, 0);
@@ -443,54 +440,10 @@ test('strip context failure restores controls and save retries drawing', async (
   assert.equal(downloads.length, 1);
 });
 
-test('uploaded thumbnail opens single picker with camera available and explicit cancel restores focus', async () => {
-  const app = booth();
-  const { el, state } = app;
-  camera(app);
-  await upload(el, [1, 2, 3, 4]);
-  const old = state.shots;
-  const thumb = el.thumbRow.children[2].children[0];
-  let picks = 0, focused = false;
-  thumb.focus = () => { focused = true; };
-  el.uploadInput.click = () => { picks++; };
-  thumb.click();
-  assert.equal(picks, 1);
-  assert.equal(state.run, null);
-  assert.equal(state.replaceIndex, 2);
-  assert.equal(el.uploadInput.multiple, false);
-  assert.equal(el.cancelReplaceButton.hidden, false);
-  el.cancelReplaceButton.click();
-  assert.equal(focused, true);
-  assert.equal(el.cancelReplaceButton.hidden, true);
-  assert.equal(el.uploadInput.multiple, true);
-  assert.equal(state.replaceIndex, null);
-  assert.equal(state.shots, old);
-});
-
-test('reject excess uploads and label the result after an exact retry', async () => {
-  const { el, revoked, state } = booth();
-  await upload(el, [1, 2, 3, 4, 5, 6]);
-  assert.deepEqual(revoked, []);
-  assert.equal(state.shots.length, 0);
-  assert.equal(el.statusMessage.textContent, 'You chose 6 photos, but 4 are needed. Please select exactly 4 at once.');
-  await upload(el, [1, 2, 3, 4]);
-  assert.deepEqual(revoked, [1, 2, 3, 4]);
-  assert.equal(state.shots.length, 4);
-  assert.match(html, /id="downloadStripButton"[^>]*>Download strip/);
-  assert.match(html, /id="resultSection"[^>]*aria-label="Your finished strip"/);
-  assert.equal(el.stripCanvas['aria-label'], 'Christmas photo strip, 4 cuts');
-  assert.match(el.progressDots['aria-label'], /4 of 4 cuts done/);
-  assert.equal(el.thumbRow.children.length, 4);
-  el.thumbRow.children.forEach((thumb, i) => {
-    assert.equal(thumb.children[0]['aria-label'], 'Replace cut ' + (i + 1));
-    assert.equal(thumb.children[1]['aria-label'], 'Share photo ' + (i + 1));
-  });
-});
-
 test('iOS pre-encodes and reuses photos across decoration changes, refreshing for filter and shot edits', async () => {
   const app = booth('iPhone');
   const { el, state, shares } = app;
-  await upload(el, [1, 2, 3, 4]);
+  await capture(app);
   const first = state.photos;
   const files = await first.files;
   assert.equal(first.ready, true);
@@ -508,8 +461,7 @@ test('iOS pre-encodes and reuses photos across decoration changes, refreshing fo
   const soft = state.photos;
   assert.notEqual(soft, first);
   await soft.files;
-  el.thumbRow.children[1].children[0].click();
-  await upload(el, [5]);
+  await app.shoot([1], state.shots);
   const replaced = state.photos;
   assert.notEqual(replaced, soft);
   await replaced.files;
@@ -523,8 +475,9 @@ test('iOS pre-encodes and reuses photos across decoration changes, refreshing fo
 });
 
 test('iOS save keeps the tapped cuts through a filter change and replacement mid-encode', async () => {
-  const { el, state, document, shares, photoSaves } = booth('iPhone');
-  await upload(el, [1, 2, 3, 4]);
+  const app = booth('iPhone');
+  const { el, state, document, shares, photoSaves } = app;
+  await capture(app);
   const tapped = state.photos;
   const original = [...state.shots];
   const replaced = original[3];
@@ -549,10 +502,8 @@ test('iOS save keeps the tapped cuts through a filter change and replacement mid
   el.resultFilterPicker.children.find(chip => chip.textContent === 'Soft').click();
   const background = state.photos;
   assert.notEqual(background.filter, tapped.filter);
-  el.thumbRow.children[3].children[0].click();
-  await upload(el, [5]);
+  await app.shoot([3], state.shots);
   assert.notEqual(state.shots[3], replaced);
-  await assert.rejects(background.files, /photos outdated/);
   assert.ok(replaced.width && replaced.height);
 
   resume();
@@ -567,15 +518,14 @@ test('iOS save keeps the tapped cuts through a filter change and replacement mid
   await state.photos.files;
 });
 
-test('English site, exact picker options, no ribbon or retired themes', () => {
+test('English defaults, exact picker options, no ribbon or retired themes', () => {
   assert.match(html, /<html lang="en"/);
-  assert.doesNotMatch(html + css + js + read('README.md'), /\p{Script=Hangul}/u);
   assert.doesNotMatch(html + css + js, /ribbon|seoul|hanok|pastel/i);
   const { el } = booth();
   const labels = picker => picker.children.map(c => c.textContent);
   assert.deepEqual(labels(el.themeSelect), ['Christmas', "New Year's", 'B/W', 'Fujifilm Camera Aesthetic']);
-  assert.deepEqual(labels(el.resultBackgroundPicker), ['Theme', 'Lavender', 'Sky Blue', 'Blush Pink', 'Magenta',
-      'Mint', 'Cream', 'Gray', 'Black', 'White']);
+  assert.deepEqual(labels(el.resultBackgroundPicker), ['Theme', 'Cream', 'White', 'Stone', 'Sand',
+      'Dusty Rose', 'Sage', 'Slate Blue', 'Burgundy', 'Black']);
 });
 
 test('embedded JPEG poses load before the app', () => {
@@ -594,9 +544,9 @@ test('embedded JPEG poses load before the app', () => {
 
 test('random pose selection, expansion without repeats and shuffle', async () => {
   let sample = 0;
-  const { el, state, POSES } = booth('', console, { random: () => sample });
+  const { el, state, POSES, poseName } = booth('', console, { random: () => sample });
   await tick();
-  assert.deepEqual(Array.from(POSES, pose => pose.name), [
+  assert.deepEqual(Array.from(POSES, (_, i) => poseName(i)), [
     'Cup your cheeks', 'Silly faces', 'Kissy face', 'Tongues out',
     'Heart frame', 'Peace and wink', 'Peace over one eye', 'Double thumbs up',
   ]);
@@ -652,7 +602,7 @@ test('failed pose decode leaves text prompts and plain export, shuffle retries',
   await tick();
   assert.equal(el.poseGuide.hidden, true);
   assert.equal(el.posePrompt.hidden, false);
-  assert.equal(el.posePrompt.textContent, app.POSES[state.poses[0]].name);
+  assert.equal(el.posePrompt.textContent, app.poseName(state.poses[0]));
   await done;
   assert.equal(el.referenceToggle.disabled, true);
   assert.match(el.referenceHint.textContent, /couldn’t be loaded/);
@@ -664,18 +614,11 @@ test('failed pose decode leaves text prompts and plain export, shuffle retries',
   assert.equal(el.referenceToggle.disabled, false);
 });
 
-for (const [index, cuts] of [4, 6, 8].entries()) test(cuts + ' cuts enforce exact upload count and preserve finished references on the left', async () => {
-  const { el, state, POSES, stripLayout } = booth();
+for (const [index, cuts] of [4, 6, 8].entries()) test(cuts + ' cuts preserve finished references on the left', async () => {
+  const app = booth();
+  const { el, state, POSES, stripLayout } = app;
   el.cutsPicker.children[index].click();
-  assert.equal(el.uploadLabel.textContent, 'Upload ' + cuts + ' photos');
-  const files = Array.from({ length: cuts }, (_, i) => i + 1);
-  for (const selection of [files.slice(1), [...files, 99]]) {
-    await upload(el, selection);
-    assert.equal(state.shots.length, 0);
-    assert.equal(el.statusMessage.textContent,
-      `You chose ${selection.length} photos, but ${cuts} are needed. Please select exactly ${cuts} at once.`);
-  }
-  const loading = upload(el, files);
+  const loading = capture(app);
   assert.ok(el.cutsPicker.children.every(c => c.disabled));
   await loading;
   const saved = [...state.poses];
@@ -684,8 +627,7 @@ for (const [index, cuts] of [4, 6, 8].entries()) test(cuts + ' cuts enforce exac
   assert.deepEqual([canvas.width, canvas.height], [1080, [3222, 4692, 6162][index]]);
   el.shuffleButton.click();
   el.cutsPicker.children[(index + 1) % 3].click();
-  el.thumbRow.children[cuts - 1].children[0].click();
-  await upload(el, [99]);
+  await app.shoot([cuts - 1], state.shots);
   assert.deepEqual([...state.shotPoses], saved);
   assert.equal(state.shots.length, cuts);
   canvas.calls.length = 0;
@@ -710,23 +652,26 @@ for (const [index, cuts] of [4, 6, 8].entries()) test(cuts + ' cuts enforce exac
 });
 
 test('New Year switches in July and Fujifilm dates only the photo column', async () => {
-  const { el, state, newYearFor } = booth();
+  const app = booth();
+  const { el, state, newYearFor } = app;
   for (const month of [0, 5, 6, 11])
     assert.equal(newYearFor(new Date(2026, month, 1)), month < 6 ? 2026 : 2027);
-  await upload(el, [1, 2, 3, 4]);
+  await capture(app);
   state.shotDate = new Date(2026, 11, 24);
   el.referenceToggle.checked = true;
   el.referenceToggle.events.change();
   el.stripCanvas.calls.length = 0;
   selectTheme(el, 'fujifilm');
+  el.framePicker.children[2].click();
   const stamps = el.stripCanvas.calls.filter(([op, text]) => op === 'fillText' && text === "'26 12 24");
   assert.equal(stamps.length, 4);
   assert.ok(stamps.every(([, , x]) => x > 784 && x < 1514));
 });
 
 test('unsupported sharing offers strip download, booth link and single photo download', async () => {
-  const { el, navigator, downloads } = booth('', console, { canShare: false });
-  await upload(el, [1, 2, 3, 4]);
+  const app = booth('', console, { canShare: false });
+  const { el, navigator, downloads } = app;
+  await capture(app);
   await el.shareButton.click();
   assert.equal(el.shareFallback.hidden, false);
   await el.fallbackDownloadButton.click();
@@ -742,8 +687,9 @@ test('unsupported sharing offers strip download, booth link and single photo dow
 });
 
 test('per-photo share uses cached file, cancellation is quiet and errors fall back', async () => {
-  const { el, state, navigator, shares, downloads } = booth('iPhone');
-  await upload(el, [1, 2, 3, 4]);
+  const app = booth('iPhone');
+  const { el, state, navigator, shares, downloads } = app;
+  await capture(app);
   const files = await state.photos.files;
   const share = el.thumbRow.children[1].children[1];
   await share.click();
@@ -763,8 +709,9 @@ test('per-photo share uses cached file, cancellation is quiet and errors fall ba
 });
 
 test('iOS prompts for a fresh tap when caption encoding outlives activation', async () => {
-  const { el, navigator, shares } = booth('iPhone');
-  await upload(el, [1, 2, 3, 4]);
+  const app = booth('iPhone');
+  const { el, navigator, shares } = app;
+  await capture(app);
   const share = navigator.share;
   navigator.share = async () => { throw new DOMException('', 'NotAllowedError'); };
   el.captionInput.value = 'Latest';
@@ -778,14 +725,16 @@ test('iOS prompts for a fresh tap when caption encoding outlives activation', as
 
 test('narrow booth keeps the guide in the left column', () => {
   assert.match(html, /id="poseGuide"[^]*id="camera"/);
-  assert.match(css, /@media\s*\(max-width:\s*339px\)\s*\{\s*\.booth\.has-guide\s*\{[^}]*grid-template-columns:\s*34%\s+66%/);
+  assert.match(css, /\.booth\.has-guide\s*\{[^}]*grid-template-columns:\s*30%\s+70%/);
+  assert.match(css, /\.is-cancel\s*\{[^}]*position: fixed;[^}]*bottom:/);
 });
 
 test('only a failed current strip encoding clears the cached promise', async () => {
-  const { el, state } = booth();
+  const app = booth();
+  const { el, state } = app;
   const pending = [];
   el.stripCanvas.toBlob = callback => pending.push(callback);
-  await upload(el, [1, 2, 3, 4]);
+  await capture(app);
   const first = state.stripBlob;
   selectTheme(el, 'newyear');
   const second = state.stripBlob;
@@ -800,11 +749,12 @@ test('only a failed current strip encoding clears the cached promise', async () 
 });
 
 test('a pending download failure preserves a newer strip encoding', async () => {
-  const { el, state } = booth('', { error: noop });
+  const app = booth('', { error: noop });
+  const { el, state } = app;
   let fail;
   const encode = el.stripCanvas.toBlob;
   el.stripCanvas.toBlob = callback => { fail = () => callback(null); };
-  await upload(el, [1, 2, 3, 4]);
+  await capture(app);
   const first = state.stripBlob;
   const download = el.downloadStripButton.click();
   el.stripCanvas.toBlob = encode;
@@ -819,8 +769,9 @@ test('a pending download failure preserves a newer strip encoding', async () => 
 });
 
 test('a second download retries failed on-demand encoding when sharing is unavailable', async () => {
-  const { el, downloads } = booth('', { error: noop }, { canShare: false });
-  await upload(el, [1, 2, 3, 4]);
+  const app = booth('', { error: noop }, { canShare: false });
+  const { el, downloads } = app;
+  await capture(app);
   let attempts = 0;
   const encode = el.stripCanvas.toBlob;
   el.stripCanvas.toBlob = (callback, type) => {
@@ -833,4 +784,142 @@ test('a second download retries failed on-demand encoding when sharing is unavai
   await el.downloadStripButton.click();
   assert.equal(attempts, 2);
   assert.equal(downloads.length, 1);
+});
+
+test('browser locale, saved preference and translated HTML labels', () => {
+  const storage = new Map();
+  const app = booth('', console, { language: 'ko-KR', storage });
+  const { el, document } = app;
+  assert.equal(document.documentElement.lang, 'ko');
+  assert.equal(el.langKo['aria-pressed'], 'true');
+  assert.equal(el.textButton.textContent, '문자로 보내기');
+  assert.match(el.framePicker['aria-label'], /프레임/);
+  for (const [key, pair] of Object.entries(app.STRINGS)) {
+    assert.equal(pair.length, 2, key);
+    assert.match(pair[1], /[가-힣]/, key);
+    const params = s => (s.match(/\{\w+\}/g) || []).sort();
+    assert.deepEqual(params(pair[0]), params(pair[1]), key);
+  }
+  el.langEn.click();
+  assert.equal(document.documentElement.lang, 'en');
+  assert.equal(el.textButton.textContent, 'Text to a phone');
+  assert.equal(booth('', console, { language: 'ko', storage }).state.language, 'en');
+  el.langKo.click();
+  assert.equal(booth('', console, { language: 'en-US', storage }).state.language, 'ko');
+});
+
+test('Korean theme and frame labels, filter, paper and poses', () => {
+  const { el, poseName } = booth();
+  el.langKo.click();
+  const labels = picker => picker.children.map(c => c.textContent);
+  assert.deepEqual(labels(el.themeSelect), ['크리스마스', '새해', '흑백', '후지필름 감성']);
+  const frames = [
+    ['크림 카드', '핀스트라이프', '에버그린'],
+    ['골드 라인', '미드나이트', '샴페인'],
+    ['밀착 인화', '누아르', '신문지'],
+    ['필름 테두리', '딥 그린', '날짜 스탬프'],
+  ];
+  themes.forEach((theme, i) => {
+    selectTheme(el, theme);
+    assert.deepEqual(el.framePicker.children.map(c => c.children[1].textContent), frames[i]);
+  });
+  assert.deepEqual(labels(el.resultFilterPicker), ['내추럴', '소프트', '선명하게', '따뜻한 필름', '흑백']);
+  assert.equal(labels(el.resultBackgroundPicker)[8], '버건디');
+  assert.equal(poseName(0), '꽃받침');
+});
+
+test('switching language during countdown and after editing preserves the session', async () => {
+  const app = booth();
+  const { el, state } = app;
+  camera(app);
+  const shooting = app.shoot([0, 1, 2, 3], []);
+  await tick();
+  await tick();
+  const run = state.run;
+  el.langKo.click();
+  assert.equal(state.run, run);
+  assert.equal(el.countdown.hidden, false);
+  assert.equal(el.startButton.textContent, '취소');
+  assert.equal(el.poseLive.textContent, app.poseName(run.pose));
+  assert.match(el.statusMessage.textContent, /4컷 중 1/);
+  await shooting;
+  assert.equal(el.stripCanvas['aria-label'], '크리스마스 테마 4컷 사진');
+  assert.equal(el.thumbRow.children[0].children[0]['aria-label'], '1번째 컷 다시 찍기');
+  selectTheme(el, 'bw');
+  el.framePicker.children[1].click();
+  el.resultFilterPicker.children[2].click();
+  el.resultBackgroundPicker.children[8].click();
+  el.captionInput.value = '서울';
+  el.captionInput.events.input();
+  el.referenceToggle.checked = true;
+  el.referenceToggle.events.change();
+  const { shots, stripBlob, shotPoses } = state;
+  el.langEn.click();
+  assert.equal(state.shots, shots);
+  assert.equal(state.shotPoses, shotPoses);
+  assert.equal(state.stripBlob, stripBlob);
+  assert.equal(el.captionInput.value, '서울');
+  assert.equal(el.referenceToggle.checked, true);
+  assert.equal(el.framePicker.children[1]['aria-checked'], 'true');
+  assert.deepEqual([state.theme, state.filter, state.background], ['bw', 'vivid', 'burgundy']);
+  assert.match(el.stripCanvas['aria-label'], /B\/W/);
+  assert.match(el.progressDots['aria-label'], /4 of 4 cuts done/);
+  assert.equal(el.thumbRow.children[0].children[1]['aria-label'], 'Share photo 1');
+});
+
+test('denied camera re-localizes and a failed single retake keeps the strip', async () => {
+  const app = booth();
+  const { el, state, navigator } = app;
+  await capture(app);
+  const old = state.shots;
+  navigator.mediaDevices.getUserMedia = async () => { throw new DOMException('', 'NotAllowedError'); };
+  el.thumbRow.children[1].children[0].click();
+  await tick();
+  assert.match(el.statusMessage.textContent, /Camera access is off/);
+  el.langKo.click();
+  assert.match(el.statusMessage.textContent, /카메라 권한/);
+  assert.equal(el.resultStatus.textContent, el.statusMessage.textContent);
+  assert.equal(state.shots, old);
+  assert.equal(state.run, null);
+  assert.equal(el.retakeButton.hidden, false);
+});
+
+test('text checks the actual strip PNG and treats share cancellation silently', async () => {
+  const app = booth('iPhone');
+  await capture(app);
+  const { el, navigator, shares, links, downloads } = app;
+  let checked;
+  navigator.canShare = ({ files }) => { checked = files; return true; };
+  await el.textButton.click();
+  assert.equal(shares[0], checked);
+  assert.equal(checked.length, 1);
+  assert.equal(checked[0].type, 'image/png');
+  assert.match(checked[0].name, /^photoria-strip-\d{8}\.png$/);
+  const before = el.statusMessage.textContent;
+  navigator.share = async () => { throw new DOMException('', 'AbortError'); };
+  await el.textButton.click();
+  assert.equal(el.statusMessage.textContent, before);
+  assert.equal(links.length + downloads.length, 0);
+});
+
+for (const ua of ['', 'Android']) test('text fallback downloads and opens localized SMS on ' + (ua || 'desktop'), async () => {
+  const app = booth(ua, console, { canShare: !!ua });
+  const { el, navigator, window, links, downloads, shares } = app;
+  await capture(app);
+  if (ua) {
+    el.langKo.click();
+    navigator.canShare = () => { throw new Error('unsupported'); };
+  } else delete navigator.canShare;
+  const url = 'https://example.test/booth?a=1&b=한글';
+  window.location.href = url + '#result';
+  await el.textButton.click();
+  assert.equal(shares.length, 0);
+  assert.equal(downloads.length, 1);
+  assert.match(downloads[0], /^photoria-strip-\d{8}\.png$/);
+  assert.equal(links.length, 1);
+  const body = ua ? '포토리아에서 사진 찍었어! 너도 찍어 봐: ' : 'I made a photo strip at Photoria! Try it too: ';
+  assert.equal(links[0].href, 'sms:?&body=' + encodeURIComponent(body + url));
+  assert.equal(links[0].target, ua ? undefined : '_blank');
+  if (!ua) assert.equal(links[0].rel, 'noopener');
+  assert.match(el.resultStatus.textContent, ua ? /첨부/ : /Attach/);
 });
