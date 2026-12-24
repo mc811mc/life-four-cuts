@@ -10,43 +10,16 @@
 </head>
 <!-- The English text below is a default; app.js replaces everything marked with
      data-i18n (text) or data-i18n-label (aria-label) from its STRINGS table.
-     All decoration is inline SVG, CSS gradients and a few light points, colored by
-     the theme variables in styles.css through the paint classes (.f-… fill,
-     .s-… stroke, .c-… stop). -->
+     The page is painted by one AI-generated opera-theatre backdrop (assets/backdrop.js),
+     set on the fixed layer by app.js; the theme changes only its filter. -->
 <body data-theme="christmas">
-  <!-- Light spilling into the night: a warm glow behind the arch, the vignette,
-       and two layers of soft bokeh. Painted in styles.css. -->
-  <div class="atmosphere" aria-hidden="true"></div>
-  <div class="bokeh bokeh-a" aria-hidden="true"></div>
-  <div class="bokeh bokeh-b" aria-hidden="true"></div>
-
-  <!-- The building, as atmosphere: a few tall dim windows at the edges, faded out
-       below the cornice. Nothing here competes with the camera. -->
-  <svg class="facade" aria-hidden="true" focusable="false" viewBox="0 0 1200 900" preserveAspectRatio="xMidYMin slice">
-    <defs>
-      <linearGradient id="nightFill" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0" class="c-sky" /><stop offset="1" class="c-wall" />
-      </linearGradient>
-      <radialGradient id="windowFill" cx="0.5" cy="0.7" r="0.75">
-        <stop offset="0" class="c-glow-in" /><stop offset="0.5" class="c-glow" /><stop offset="1" class="c-glow-out" />
-      </radialGradient>
-      <linearGradient id="fadeOut" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0" class="c-bg" stop-opacity="0.25" /><stop offset="0.45" class="c-bg" stop-opacity="0.72" />
-        <stop offset="1" class="c-bg" stop-opacity="0.98" />
-      </linearGradient>
-      <!-- One tall arched window -->
-      <path id="facadeWindow" d="M0 240V104A30 30 0 0 1 60 104V240Z" />
-    </defs>
-    <rect width="1200" height="900" fill="url(#nightFill)" />
-    <g class="lit" fill="url(#windowFill)">
-      <use href="#facadeWindow" x="70" y="150" /><use href="#facadeWindow" x="190" y="150" />
-      <use href="#facadeWindow" x="310" y="150" /><use href="#facadeWindow" x="430" y="150" />
-      <use href="#facadeWindow" x="710" y="150" /><use href="#facadeWindow" x="830" y="150" />
-      <use href="#facadeWindow" x="950" y="150" /><use href="#facadeWindow" x="1070" y="150" />
-    </g>
-    <path class="s-gold-dim" fill="none" stroke-width="1.5" d="M0 128H1200" />
-    <rect width="1200" height="900" fill="url(#fadeOut)" />
-  </svg>
+  <!-- Fixed behind everything. The art is the room; the fill only shows on wide
+       screens, where the art is contained and its sides are blurred. -->
+  <div class="backdrop" aria-hidden="true">
+    <div id="backdropFill" class="backdrop-fill"></div>
+    <div id="backdropArt" class="backdrop-art"></div>
+    <div class="sparkles"></div>
+  </div>
 
   <!-- Stays on screen, so the theme can also be changed from the result -->
   <header class="app-header">
@@ -65,107 +38,18 @@
   </header>
 
   <main>
-    <!-- Booth: the stage of the theatre, and the first thing on the page -->
+    <!-- Booth: the camera sits in the dark stage of the theatre -->
     <section class="hero" aria-label="Photo booth" data-i18n-label="booth">
-      <div class="floor" aria-hidden="true"></div>
-
-      <!-- Hanging ornaments: thin gold threads with small points, placed off-centre.
-           Each theme shows its own part (styles.css). -->
-      <svg class="ornaments" aria-hidden="true" focusable="false" viewBox="0 0 1200 220" preserveAspectRatio="xMidYMin slice">
-        <defs>
-          <path id="starPoint" d="M0-6Q.7-.7 6 0Q.7.7 0 6Q-.7.7-6 0Q-.7-.7 0-6Z" />
-        </defs>
-        <g class="threads s-gold-dim" fill="none" stroke-width="1.2">
-          <path d="M150 0V92" /><path d="M330 0V40" /><path d="M470 0V128" />
-          <path d="M760 0V58" /><path d="M905 0V112" /><path d="M1060 0V76" />
-        </g>
-        <g class="points f-gold">
-          <circle cx="150" cy="92" r="4" /><circle cx="470" cy="128" r="3" />
-          <circle cx="905" cy="112" r="4.5" /><circle cx="1060" cy="76" r="3" />
-        </g>
-        <g class="points f-gold">
-          <use href="#starPoint" x="330" y="40" /><use href="#starPoint" x="760" y="58" />
-        </g>
-      </svg>
-
-      <!-- Curtains, tied back at both sides with a hairline gold cord -->
-      <svg class="curtain curtain-left" aria-hidden="true" focusable="false" viewBox="0 0 100 600" preserveAspectRatio="none">
-        <defs>
-          <linearGradient id="velvetFill" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="17" y2="0" spreadMethod="repeat">
-            <stop offset="0" class="c-velvet-dark" /><stop offset="0.3" class="c-velvet" /><stop offset="0.5" class="c-velvet-light" />
-            <stop offset="0.7" class="c-velvet" /><stop offset="1" class="c-velvet-dark" />
-          </linearGradient>
-          <linearGradient id="velvetEdge" x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0" class="c-velvet-dark" stop-opacity="0" /><stop offset="0.8" class="c-velvet-dark" stop-opacity="0.55" />
-            <stop offset="1" class="c-velvet-dark" stop-opacity="0.9" />
-          </linearGradient>
-          <!-- Folds come from three rhythms of different widths, a shadow band, an
-               off-centre sheen and darker at the floor, so they never repeat evenly -->
-          <linearGradient id="velvetFoldB" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="29" y2="0" spreadMethod="repeat">
-            <stop offset="0" class="c-velvet" /><stop offset="0.22" class="c-velvet-light" stop-opacity="0.8" />
-            <stop offset="0.5" class="c-velvet" /><stop offset="0.78" class="c-velvet-dark" stop-opacity="0.7" />
-            <stop offset="1" class="c-velvet" />
-          </linearGradient>
-          <linearGradient id="velvetFoldC" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="43" y2="0" spreadMethod="repeat">
-            <stop offset="0" class="c-velvet-dark" stop-opacity="0" /><stop offset="0.64" class="c-velvet-dark" stop-opacity="0" />
-            <stop offset="0.86" class="c-velvet-dark" stop-opacity="0.7" /><stop offset="1" class="c-velvet-dark" stop-opacity="0" />
-          </linearGradient>
-          <linearGradient id="velvetSheen" x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0" class="c-velvet-dark" stop-opacity="0.6" /><stop offset="0.3" class="c-velvet-dark" stop-opacity="0" />
-            <stop offset="0.6" class="c-velvet-light" stop-opacity="0.28" /><stop offset="0.82" class="c-velvet-dark" stop-opacity="0.1" />
-            <stop offset="1" class="c-velvet-dark" stop-opacity="0.7" />
-          </linearGradient>
-          <linearGradient id="velvetFloor" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" class="c-velvet-dark" stop-opacity="0" /><stop offset="0.55" class="c-velvet-dark" stop-opacity="0.1" />
-            <stop offset="1" class="c-velvet-dark" stop-opacity="0.7" />
-          </linearGradient>
-          <path id="clothShape" d="M0 0H100C98 180 84 320 42 388C37 396 37 404 41 412C62 462 72 540 74 600H0Z" />
-          <g id="drape">
-            <use href="#clothShape" fill="url(#velvetFill)" />
-            <use href="#clothShape" fill="url(#velvetFoldB)" opacity="0.8" />
-            <use href="#clothShape" fill="url(#velvetFoldC)" />
-            <use href="#clothShape" fill="url(#velvetSheen)" />
-            <use href="#clothShape" fill="url(#velvetFloor)" />
-            <path fill="url(#velvetEdge)" d="M100 0C98 180 84 320 42 388C37 396 37 404 41 412C62 462 72 540 74 600H60C58 520 48 462 30 412C34 404 34 396 40 388C78 320 92 180 96 0Z" />
-            <path class="s-gold" fill="none" stroke-width="1" vector-effect="non-scaling-stroke" d="M100 0C98 180 84 320 42 388C37 396 37 404 41 412C62 462 72 540 74 600" />
-            <path class="s-gold-dim" fill="none" stroke-width="1" vector-effect="non-scaling-stroke" d="M0 384Q22 402 44 388" />
-          </g>
-        </defs>
-        <use href="#drape" />
-      </svg>
-      <svg class="curtain curtain-right" aria-hidden="true" focusable="false" viewBox="0 0 100 600" preserveAspectRatio="none">
-        <use href="#drape" />
-      </svg>
-
       <div id="boothFrame" class="booth-frame">
         <div class="booth">
-          <!-- The pose phrase, on a lit sign to the left of the camera.
+          <!-- The pose phrase, on a plaque to the left of the camera.
                Screen readers get it from #poseLive. -->
           <div id="poseGuide" class="pose-card" aria-hidden="true">
             <span id="poseNumber" class="pose-number">01/04</span>
             <span id="posePhrase" class="pose-phrase"></span>
           </div>
-          <!-- The grand window. The camera picture itself stays an uncovered 4:3. -->
+          <!-- The camera picture itself stays an uncovered 4:3. -->
           <div class="arch">
-            <div class="arch-top" aria-hidden="true">
-              <svg focusable="false" viewBox="0 0 400 100">
-                <defs>
-                  <!-- Light through frosted glass: warm at the base, dimming towards the edges -->
-                  <radialGradient id="fanGlass" cx="0.5" cy="1" r="0.95">
-                    <stop offset="0" class="c-glow" stop-opacity="0.5" />
-                    <stop offset="0.5" class="c-glow-out" stop-opacity="0.75" />
-                    <stop offset="1" class="c-bg" stop-opacity="0.95" />
-                  </radialGradient>
-                </defs>
-                <!-- Double hairline frame, glass, and fine mullions -->
-                <path class="s-gold" fill="none" stroke-width="1" stroke-opacity="0.6" d="M1 101V100A199 99 0 0 1 399 100V101" />
-                <path class="s-gold-dim" fill="none" stroke-width="1" stroke-opacity="0.5" d="M9 101V100A191 91 0 0 1 391 100V101" />
-                <path fill="url(#fanGlass)" d="M16 101V100A184 84 0 0 1 384 100V101" />
-                <path class="s-gold-dim" fill="none" stroke-width="1" stroke-opacity="0.35" d="M200 100V16M200 100L122 24M200 100L278 24M200 100L58 47M200 100L342 47" />
-                <path class="s-gold-dim" fill="none" stroke-width="1" stroke-opacity="0.5" d="M108 100A92 42 0 0 1 292 100" />
-                <path class="s-gold-dim" fill="none" stroke-width="1" stroke-opacity="0.3" d="M60 100A140 64 0 0 1 340 100" />
-              </svg>
-            </div>
             <div class="arch-body">
               <div id="stage" class="stage">
                 <video id="camera" autoplay playsinline muted></video>
@@ -261,6 +145,7 @@
     </section>
   </main>
 
+  <script src="assets/backdrop.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

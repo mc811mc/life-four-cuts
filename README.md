@@ -1,18 +1,20 @@
 # Photoria (포토리아)
 
-An online photo booth staged like a grand hotel after dark for Christmas: one
-lit arched window, velvet curtains, a single garland and a few warm lights. Open the page on your
-phone, follow the pose phrases, then pick a frame and save, share or text the
-finished strip. In English and Korean.
+An online photo booth staged in an opera house for Christmas: a gilded proscenium,
+a crystal chandelier, red velvet and garlands of light, with the camera in the dark
+stage. Open the page on your phone, follow the pose phrases, then pick a frame and
+save, share or text the finished strip. In English and Korean.
 
 ## How the page works
 
-1. **Header**: the name on one line in a serif, with the language toggle and the
-   theme dropdown under it (beside it on wider screens). Changing the theme
-   restyles the page and redraws a finished strip.
-2. **Booth**: the live camera in the central arched window, with a lit sign on
-   its left showing the pose phrase and cut number. One bulb per cut lights up on
-   the sill. While shooting, Cancel stays pinned to the bottom of the screen.
+1. **Header**: the name in gold serif over the gilded top of the room, with the
+   language toggle and the theme dropdown on dark-glass pills under it (beside it
+   on wider screens). Changing the theme restyles the page and redraws a finished
+   strip.
+2. **Booth**: the live camera in the dark stage opening of the backdrop, inside a
+   gold double frame, with a glass plaque on its left showing the pose phrase and
+   cut number. One light per cut lights up on the sill. While shooting, Cancel
+   stays pinned to the bottom of the screen.
 3. **Setup**: number of cuts.
 4. **Your strip**: develops after the photos are taken, with the save and send
    buttons and the frame, filter, background, caption and pose phrase options.
@@ -54,8 +56,8 @@ finished strip. In English and Korean.
   the booth says what to do about it.
 - Everything runs locally in the browser. Photos are not sent anywhere unless you
   share them.
-- The lights twinkle gently, and stay still when the device asks for reduced
-  motion.
+- A few sparkles drift over the backdrop, and stay still when the device asks for
+  reduced motion.
 
 ## Text to a phone
 
@@ -70,30 +72,42 @@ The booth has no server and never asks for a phone number.
 
 ## Design
 
-Luxury department-store or grand-hotel Christmas at night: restraint, depth and
-light, rather than clip-art.
+An opulent opera-house Christmas: gold ornament, red velvet and dense warm light,
+with the booth set in the dark stage of the room.
 
-- **Removed**: cartoon bows, the scalloped garland, the wreath, chunky bulbs,
-  thick borders, hard shadows, solid pill buttons and the busy window grid.
-- **Palette**: near-black green night, champagne gold used as hairlines and
-  light (never large fills), ivory type and burgundy velvet. Each other theme
-  keeps the same system with its own colors.
+- **The room**: one backdrop image (`assets/backdrop.js`) fills the screen, fixed
+  behind everything. Its gilded proscenium, crystal chandelier, velvet curtains,
+  garlands and balcony boxes are the decoration; the page adds no SVG or CSS
+  scenery. On phones the picture covers the screen with the stage opening at
+  about 33% of the height; on wide screens the whole picture is shown at full
+  height over a blurred copy of itself, so the chandelier stays in view.
+- **Layout**: the header is transparent over the top of the room, with the name in
+  gold serif and the controls on dark-glass pills. The camera sits in a gold
+  double frame with a warm glow. The pose plaque is dark glass with a gold
+  hairline. Setup and result panels are dark translucent glass with gold edges.
+- **Palette**: deep green-black and crimson velvet, champagne gold for hairlines
+  and type accents, ivory text. The primary button is a crimson gradient with a
+  gold border and a warm glow.
 - **Type**: a single serif for the name, the phrases and the titles (Georgia,
   then the Myeongjo faces for Korean). Labels are tiny uppercase system sans.
-  Buttons are hairline-outlined and letter-spaced; the primary one is a low
-  saturation burgundy (or champagne, or charcoal, depending on the theme).
-- **Depth**: a warm glow spilling from behind the arch, a vignette, two layers
-  of soft bokeh (radial gradients, not blur), a dark reflective floor, and velvet
-  curtains with soft folds that open when the shoot starts.
-- **Motifs**: Christmas has a single garland swag with lights and a few hanging
-  gold threads; New Year's has only champagne points; B/W has silver threads;
-  Fujifilm has amber points. Frames use at most one sparse motif each.
-- **Motion**: only opacity and transform animate, and everything stops with
-  `prefers-reduced-motion`.
+  Every text over the picture has a shadow or a glass backing.
+- **Themes**: each theme sets its color variables at the top of `styles.css`
+  and a filter on the backdrop only. New Year's is cooler and bluer, B/W is
+  grayscale with more contrast, and Fujifilm is warm amber.
+- **Frames**: the Christmas frames have gilt rules, corner scrolls and small
+  diamonds, with the garland lights and the stone columns. The other themes use
+  the same ornament in their own colors.
+- **Motion**: sparkles drift on opacity only, the result dims the backdrop a
+  little, and everything stops with `prefers-reduced-motion`.
 
-The building, curtains and ornaments are inline SVG in `index.html`. Each theme
-only sets color variables at the top of `styles.css`. The frames are drawn on
-`<canvas>` in `app.js`, and the frame picker uses the same code.
+**Backdrop credit**: the opera-house backdrop is AI-generated for Photoria, made
+from the owner's reference photos (the Palais Garnier auditorium and a European
+Christmas market at blue hour). It is embedded as a JPEG data URI in
+`assets/backdrop.js`, which the page loads before `app.js`.
+
+Each theme sets only color variables and its backdrop filter in `styles.css`.
+The frames are drawn on `<canvas>` in `app.js`, and the frame picker uses the
+same code.
 
 ## Themes and frames
 
@@ -101,7 +115,7 @@ The first frame of each theme is its default.
 
 | Theme      | Page                                              | Frame            | Look                                          |
 | ---------- | ------------------------------------------------- | ---------------- | --------------------------------------------- |
-| Christmas  | Near-black green night, gold light, burgundy velvet | Facade Arch    | Dark green, photos as gold arched windows     |
+| Christmas  | Opera-house backdrop, gilt and crimson velvet | Facade Arch    | Dark green, photos as gold arched windows     |
 |            |                                                   | Garland          | Ivory paper, one evergreen swag with warm lights |
 |            |                                                   | Marquee Lights   | Deep burgundy, a double hairline with small lights |
 | New Year's | Midnight navy, champagne points                   | Champagne Lights | Midnight navy, a hairline frame with small lights |

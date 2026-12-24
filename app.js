@@ -358,6 +358,50 @@ function drawLightBorder(ctx, L, ink) {
   for (const [x, y] of points) drawBulb(ctx, x, y, 2.4, ink);
 }
 
+// Gilt rules: a heavier outer line and a fine inner one, with a small diamond at
+// the middle of each side
+function drawGiltFrame(ctx, L, ink) {
+  const outer = L.margin * 0.12;
+  strokeBox(ctx, outer, outer, L.width - outer * 2, L.height - outer * 2, ink.line, 2.2);
+  const inset = L.margin * 0.3;
+  strokeBox(ctx, inset, inset, L.width - inset * 2, L.height - inset * 2, ink.line, 0.9);
+  const mids = [
+    [L.width / 2, outer], [L.width / 2, L.height - outer],
+    [outer, L.height / 2], [L.width - outer, L.height / 2],
+  ];
+  for (const [x, y] of mids) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(Math.PI / 4);
+    ctx.fillStyle = ink.line;
+    ctx.fillRect(-5, -5, 10, 10);
+    ctx.restore();
+  }
+}
+
+// A bracket with a curl at each end and a small ring at each corner of the rules
+function drawCornerScrolls(ctx, L, ink) {
+  const inset = L.margin * 0.3;
+  const size = L.margin * 0.46;
+  const corners = [
+    [inset, inset, 1, 1], [L.width - inset, inset, -1, 1],
+    [inset, L.height - inset, 1, -1], [L.width - inset, L.height - inset, -1, -1],
+  ];
+  ctx.strokeStyle = ink.line;
+  ctx.lineWidth = 1.6;
+  for (const [x, y, sx, sy] of corners) {
+    ctx.beginPath();
+    ctx.moveTo(x + sx * size, y);
+    ctx.quadraticCurveTo(x, y, x, y + sy * size);
+    ctx.stroke();
+    fillCircle(ctx, x + sx * size, y, 2.2, ink.line);
+    fillCircle(ctx, x, y + sy * size, 2.2, ink.line);
+    ctx.beginPath();
+    ctx.arc(x + sx * size * 0.3, y + sy * size * 0.3, size * 0.11, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+}
+
 // Greenery is a dark mass with warm lights on it: no outlines, no bows
 const EVERGREEN = { leaves: ["#0b2418", "#1d4a33"], lights: "#ffe6a6" };
 const TINSEL = { leaves: ["#5e4820", "#a88a52"], lights: "#fff3cf" };
@@ -455,21 +499,38 @@ function drawDateStamps(ctx, L, date) {
 
 const THEMES = {
   christmas: {
-    metaColor: "#0a120e", filter: "natural", frame: "#0b1711", dark: true,
+    metaColor: "#07100c", filter: "natural", frame: "#0a1d14", dark: true,
     inks: {
-      dark: { ink: "#f3ead8", sub: "#d8c08c", line: "#c9a86a", bulb: "#ffe9b8", halo: "rgba(255, 206, 120, 0.2)" },
+      dark: { ink: "#f6eedc", sub: "#e4c98e", line: "#d4b273", bulb: "#ffe9b8", halo: "rgba(255, 196, 110, 0.24)" },
       light: { ink: "#2a0b10", sub: "#5e1220", line: "#9c7a3e", bulb: "#d9a94e", halo: "rgba(190, 140, 60, 0.2)" },
     },
     frames: [
-      { id: "facadearch", arch: true, underlay: drawColumns, decorate: drawWindowMark },
       {
-        id: "garland", frame: "#f3ead8", dark: false,
+        id: "facadearch", arch: true, decorate: drawWindowMark,
+        underlay(ctx, L, ink) {
+          drawColumns(ctx, L, ink);
+          drawGiltFrame(ctx, L, ink);
+          drawCornerScrolls(ctx, L, ink);
+        },
+      },
+      {
+        id: "garland", frame: "#f5ecd8", dark: false,
+        underlay(ctx, L, ink) {
+          drawGiltFrame(ctx, L, ink);
+          drawCornerScrolls(ctx, L, ink);
+        },
         decorate(ctx, L, ink) {
           drawGarland(ctx, L, ink, EVERGREEN);
           drawStarMark(ctx, L, ink);
         },
       },
-      { id: "marquee", frame: "#3d0a14", underlay: drawLightBorder, decorate: drawStarMark },
+      {
+        id: "marquee", frame: "#4a0c19", decorate: drawStarMark,
+        underlay(ctx, L, ink) {
+          drawLightBorder(ctx, L, ink);
+          drawCornerScrolls(ctx, L, ink);
+        },
+      },
     ],
   },
 
@@ -1805,6 +1866,12 @@ const cutsPicker = createPicker(
 );
 
 function init() {
+  // The room behind the booth: assets/backdrop.js is loaded before this file
+  if (window.PHOTORIA_BACKDROP) {
+    const art = `url("${window.PHOTORIA_BACKDROP}")`;
+    $("backdropArt").style.backgroundImage = art;
+    $("backdropFill").style.backgroundImage = art;
+  }
   for (const themeId of Object.keys(THEMES)) {
     const option = document.createElement("option");
     option.value = themeId;
