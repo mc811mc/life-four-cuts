@@ -12,16 +12,20 @@ and save or share the finished strip. In Korean (default) and English.
    language toggle (EN | 한국어) on a dark-glass pill beside it.
 2. **Booth**: a dark walnut cafe frame with a cranberry awning, brass corners and
    fairy lights, around the live camera. The closed stage is hidden behind red velvet
-   curtains, with the **Shoot** (촬영) button in the middle of them. Pressing it slides
-   the curtains open to the sides, and then the camera and the 3-second timer start.
+   curtains, with the **Shoot** (촬영) button in the middle of them. Pressing it asks
+   for the camera first. Once the camera is allowed, the curtains slide open to the
+   sides over about 2 seconds, and then the 3-second timer starts. If the camera is
+   refused or fails, the curtains stay closed and the booth says why.
    Under the frame, a walnut banner has one brass light per cut, and the pose phrase
    sits under it on a small glass pill. While shooting, **Cancel** is pinned to the
    bottom of the screen (beside the camera on short screens) and closes the curtains again.
 3. **Your strip**: appears once the four photos are taken. It replaces the booth, so
    the page cannot scroll back up to it. Below the strip, in order: the filter, the
-   background, **Retake photos** (centred), and the save buttons at the very bottom
-   (centred). Retake brings the booth back with closed curtains; it does not start
-   the shoot until you press **Shoot** again.
+   background, **Retake photos**, and the three save buttons (**Share**, **Download
+   strip**, **Download photos**). Retake and the save buttons form one centred column,
+   all the same width, with the save buttons at the very bottom. Retake brings the
+   booth back with closed curtains; it does not start the shoot until you press
+   **Shoot** again.
 
 While the booth is on screen the page fits the screen and does not move or drag.
 The result page scrolls as usual.
@@ -41,32 +45,32 @@ The result page scrolls as usual.
   토끼 귀 / Bunny ears, 고양이 발 / Cat paws, 손가락 하트 / Finger heart, 양쪽 브이 /
   Double peace, 까꿍 / Peek-a-boo. Every shoot gets a new random set of four, with
   no repeats.
-- **Korean and English**: Korean on the first visit, whatever the browser language.
+- **Korean and English**: Korean on every fresh load, whatever the browser language.
   Switch with "EN | 한국어" in the header, at any time and without losing your photos.
-  The booth remembers your choice.
+  The choice is not saved: a new visit or a reload starts in Korean again.
 - **Christmas only**: one look, the painted Paris street behind the booth.
 - **Backgrounds**, exactly five: Evergreen (에버그린), Cranberry (크랜베리), Cream
   (크림), Champagne Gold (샴페인 골드) and Midnight Navy (미드나이트 네이비, the
   default). Type and lights adapt to light and dark paper.
-- **Filters**, chosen after shooting, exactly four: **Normal** (일반), **Fujifilm**
-  (후지 필름), **B/W** and **Pixelated** (픽셀). See the Fujifilm recipe below.
-  - **Pixelated** is a mosaic: the picture is drawn as 84 square blocks across, so
-    each block is about 11 px on the strip and about 14 px on a saved photo. The
-    live preview draws the same mosaic from the camera, frame by frame, on a canvas
-    over the video.
-  - The strip and the saved photos use the full pixel pass; the other live previews
-    use CSS filters as an approximation. Each filtered cut is computed once and cached.
-- **Save**: share the strip through the device share sheet, save the strip as a PNG,
-  or save the four cuts as separate PNG files. Where sharing isn't supported, the
-  strip is downloaded, or a link to the booth is copied (no photos).
+- **Filters**, chosen after shooting, exactly three: **Normal** (일반), **Fujifilm**
+  (후지 필름) and **B/W**. See the Fujifilm recipe below.
+  - The strip and the saved photos use the full pass; the live camera preview uses
+    CSS filters as an approximation. Each filtered cut is computed once and cached.
+- **Save**: share the strip through the device share sheet, **Download strip**
+  (사진 저장) as a PNG, or **Download photos** (한 컷씩 저장) as four separate PNG
+  files. Where sharing isn't supported, the strip is downloaded, or a link to the
+  booth is copied (no photos).
 - **Retake photos**: brings the booth back with closed curtains. The current strip
   stays until a new one is finished; if you cancel, the booth stays on screen.
 - The camera is the only way to make a strip. If it is blocked, missing or busy,
   the booth says what to do about it.
 - Everything runs locally in the browser. Photos are not sent anywhere unless you
   share them.
-- A few sparkles drift over the snow, and stay still when the device asks for
-  reduced motion. The curtains open at once when the device asks for reduced motion.
+- **Snow**: gentle snow falls over the whole page, drawn on a canvas inside the
+  painted backdrop, under all the text and controls, so it never covers them. It is
+  off when the device asks for reduced motion, and it pauses while the tab is hidden.
+- The sparkles and fairy lights twinkle, and the curtains slide open over about 2
+  seconds. Everything stops with reduced motion, and the curtains open at once.
 
 ## Fujifilm
 
@@ -93,8 +97,8 @@ in the windows and the lamps, cream type and cranberry red.
 - **The painting**: one backdrop image (`assets/backdrop.js`) fills the screen,
   fixed behind everything. On phones it covers the screen with the calm centre
   (about 30% to 72% of the height) under the camera; on wide screens the whole
-  painting is shown at full height over a blurred copy of itself. The page adds no
-  SVG or CSS scenery.
+  painting is shown at full height over a blurred copy of itself. Apart from the
+  snow, the page adds no scenery.
 - **The booth**: a dark walnut cafe frame of wood planks, with brass corner brackets,
   a cranberry scalloped awning across the top and warm fairy lights along the inner
   edge of the wood. The banner under it is a walnut plank with brass trim. The
@@ -107,9 +111,9 @@ in the windows and the lamps, cream type and cranberry red.
 - **Type**: a single serif for the name, the phrases and the titles (Georgia,
   then the Myeongjo faces for Korean). Labels are tiny uppercase system sans.
   Every text over the picture has a shadow or a glass backing.
-- **Motion**: sparkles and fairy lights twinkle on opacity only, the curtains slide
-  in about 0.6 s, the result dims the painting a little, and everything stops with
-  `prefers-reduced-motion`.
+- **Motion**: the snow falls on a canvas, sparkles and fairy lights twinkle on
+  opacity only, the curtains slide in about 2 s, the result dims the painting a
+  little, and everything stops with `prefers-reduced-motion`.
 
 **Backdrop credit**: the painterly Paris Christmas backdrop is AI-generated for
 Photoria, in the nostalgic winter-Paris painting style of Michel Delacroix. It is

@@ -149,6 +149,10 @@ body:has(.result:not([hidden])) .backdrop::after { background: rgba(4, 8, 14, 0.
   to { opacity: 0.35; }
 }
 
+/* Gentle snow: one canvas over the painting, drawn by app.js. It sits under the UI
+   and takes no pointer events. */
+.snow { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+
 /* ---- Header: transparent over the top of the painting; the name in cream and gold,
    the language toggle on one dark glass pill ---- */
 .app-header {
@@ -329,9 +333,6 @@ html:lang(ko) .app-header h1 { letter-spacing: 0.04em; }
 }
 .stage.is-live video { visibility: visible; }
 
-/* The live pixelated preview covers the video; app.js draws it frame by frame */
-.pixel-preview { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-
 /* The stage is closed until a shoot starts: red velvet curtains cover the camera and
    the Shoot button sits in the middle of them. Shoot slides the curtains open to
    the sides (app.js adds is-open); Cancel closes them again. Behind them is a
@@ -349,11 +350,13 @@ html:lang(ko) .app-header h1 { letter-spacing: 0.04em; }
     linear-gradient(90deg, rgba(0, 0, 0, 0.5), transparent 16%, transparent 84%, rgba(0, 0, 0, 0.5)),
     repeating-linear-gradient(var(--fold-angle, 92deg),
       var(--velvet-dark) 0, var(--velvet) 3.5%, var(--velvet-light) 7%, var(--velvet) 10.5%, var(--velvet-dark) 14%);
-  transition: transform 600ms cubic-bezier(0.55, 0.05, 0.25, 1);
+  transition: transform 2000ms cubic-bezier(0.55, 0.05, 0.25, 1);
   will-change: transform;
 }
 .curtain-left { box-shadow: inset -6px 0 10px -4px rgba(0, 0, 0, 0.6); }
 .curtain-right { left: auto; right: 0; --fold-angle: 88deg; box-shadow: inset 6px 0 10px -4px rgba(0, 0, 0, 0.6); }
+/* Open, the night behind is gone, so the live picture shows between the curtains */
+.stage-placeholder.is-open { background: none; }
 .stage-placeholder.is-open .curtain-left { transform: translateX(-101%); }
 .stage-placeholder.is-open .curtain-right { transform: translateX(101%); }
 
@@ -402,7 +405,7 @@ html:lang(ko) .hero .status:not(:empty) { font-size: 0.8125rem; letter-spacing: 
 .result-status:empty { display: none; }
 
 /* ---- Buttons: dark glass with a gold hairline; the primary one is a cranberry gradient ---- */
-.actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.actions { display: flex; flex-direction: column; align-items: center; gap: 10px; }
 .btn {
   min-height: 44px; padding: 8px 20px; border: 1px solid var(--gold-dim); border-radius: 2px;
   background: rgba(10, 16, 27, 0.6); color: var(--ink); font-size: 0.75rem; font-weight: 500;
@@ -447,6 +450,8 @@ html:lang(ko) .option-label { letter-spacing: 0.06em; font-size: 0.75rem; }
 
 /* Filter chips: ivory labels with a gold hairline under the chosen one */
 .option-row .btn { align-self: center; }
+/* Retake and the three save buttons: one centred column, all the same width */
+.stack-btn { width: min(280px, 100%); }
 .chip-row { display: flex; flex-wrap: wrap; gap: 6px 10px; }
 .chip {
   min-width: 44px; min-height: 44px; padding: 0 10px; border: 0; border-radius: 0;
@@ -583,6 +588,7 @@ button:not(:disabled):active { opacity: 0.65; }
 
 @media (prefers-reduced-motion: reduce) {
   .sparkles, .backdrop::after { animation: none; transition: none; }
+  .snow { display: none; }
   .pose-phrase, .countdown { animation: none; }
   .flash { animation: none; opacity: 0.35; }
   /* The curtains open at once, and the fairy lights stay lit */

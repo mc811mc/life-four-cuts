@@ -14,13 +14,14 @@ const CONFIG = {
   shotWidth: 1200, // each stored cut, 4:3
   shotHeight: 900,
   developMs: 1500, // same length as the develop animation in styles.css
-  curtainMs: 600, // the curtains slide open in this time, as in styles.css
+  curtainMs: 2000, // the curtains slide open in this time, as in styles.css
 };
 
 // ---- Languages ----
 
 const LANGUAGES = ["en", "ko"];
-const LANGUAGE_KEY = "photoria-language"; // localStorage
+// Every fresh load starts in Korean. The choice is never saved, so nothing remembers it.
+const DEFAULT_LANGUAGE = "ko";
 
 // Every text in the interface: [English, Korean]. index.html refers to these
 // keys in its data-i18n attributes; names of filters and backgrounds are looked
@@ -88,7 +89,6 @@ const STRINGS = {
   "filter.natural": ["Normal", "일반"],
   "filter.fuji": ["Fujifilm", "후지 필름"],
   "filter.mono": ["B/W", "B/W"],
-  "filter.pixel": ["Pixelated", "픽셀"],
 
   "background.evergreen": ["Evergreen", "에버그린"],
   "background.cranberry": ["Cranberry", "크랜베리"],
@@ -119,18 +119,6 @@ const POSES = [
 
 function t(key, params = {}) {
   return STRINGS[key][LANGUAGES.indexOf(state.language)].replace(/\{(\w+)\}/g, (_, name) => params[name]);
-}
-
-// Korean unless the visitor has chosen English; the browser language is ignored.
-// localStorage throws where the browser blocks site data.
-function detectLanguage() {
-  try {
-    const saved = localStorage.getItem(LANGUAGE_KEY);
-    if (LANGUAGES.includes(saved)) return saved;
-  } catch {
-    // the choice then lasts until the page is closed
-  }
-  return "ko";
 }
 
 // ---- Strip geometry and type ----
@@ -233,25 +221,20 @@ const BACKGROUNDS = {
 };
 
 // ---- Filters ----
-// Four looks, in the order of the picker. Each has:
+// Three looks, in the order of the picker. Each has:
 //   ops      CSS-style operations. The live camera preview uses them as CSS
-//            filters; the capture uses ctx.filter, or the pixel fallback.
+//            filters; the capture uses ctx.filter, or the per-pixel fallback.
 //   soften   (optional) shrink factor: the picture is shrunk by it and drawn
 //            back up, which blurs the detail before the other steps.
-//   pixelate (optional) number of square blocks across the picture: it is shrunk
-//            to that grid and drawn back up without smoothing, so each block is
-//            one flat colour.
 //   pixels   (optional) a pass over the captured pixels, see fujiPixels.
-// Filtered cuts are cached per cut and filter (filteredCell), so the pixel passes
-// run once per change, not on every frame.
+// Filtered cuts are cached per cut and filter (filteredCell), so the per-pixel
+// passes run once per change, not on every frame.
 const FILTERS = {
   natural: { ops: [] },
   // Fujifilm, from the "Ilfordcolor 400 (Red shift)" recipe: Classic Negative, DR200,
   // Color Chrome strong, a warm red shift, clarity -2 and weak fine grain.
   fuji: { ops: [["contrast", 0.9], ["brightness", 1.04], ["saturate", 1.06], ["sepia", 0.06]], soften: 1.15, pixels: fujiPixels },
   mono: { ops: [["saturate", 0], ["contrast", 1.12], ["brightness", 1.04]] },
-  // 84 blocks across: about 11 px on the strip's 948 px cut, about 14 px on a saved photo.
-  pixel: { ops: [], pixelate: 84 },
 };
 
 const filterCss = (filter) => filter.ops.map(([name, k]) => `${name}(${k})`).join(" ") || "none";
@@ -366,16 +349,6 @@ function renderFiltered(shot, filterId, width, height) {
       smallCtx.imageSmoothingQuality = "high";
       smallCtx.drawImage(shot, 0, 0, small.width, small.height);
       source = small;
-    } else if (filter.pixelate) {
-      // Average each block on the way down, then draw it back up with no smoothing
-      const cols = filter.pixelate;
-      const rows = Math.max(1, Math.round((height * cols) / width));
-      small = makeCanvas(cols, rows);
-      const smallCtx = context2d(small);
-      smallCtx.imageSmoothingQuality = "high";
-      smallCtx.drawImage(shot, 0, 0, cols, rows);
-      source = small;
-      ctx.imageSmoothingEnabled = false;
     }
     const native = filter.ops.length > 0 && supportsCanvasFilter();
     if (native) ctx.filter = filterCss(filter);
@@ -499,7 +472,6 @@ const el = {
   posePhrase: $("posePhrase"),
   stage: $("stage"),
   camera: $("camera"),
-  pixelPreview: $("pixelPreview"),
   stagePlaceholder: $("stagePlaceholder"),
   countdown: $("countdown"),
   flash: $("flash"),
@@ -521,10 +493,11 @@ const el = {
   resultStatus: $("resultStatus"),
   resultFilterPicker: $("resultFilterPicker"),
   resultBackgroundPicker: $("resultBackgroundPicker"),
+  snow: $("snow"),
 };
 
 const state = {
-  language: detectLanguage(),
+  language: DEFAULT_LANGUAGE,
   status: { key: "", params: {}, tone: "info" }, // see setStatus()
   progress: { done: 0, current: -1 }, // see setProgress()
   onBooth: true, // the booth is on screen; false once the result replaces it
@@ -533,7 +506,7 @@ const state = {
   poses: [], // indices into POSES for the next strip, one per cut
   shots: [], // raw, unfiltered 4:3 canvases of the finished strip
   shotDate: new Date(),
-  run: null, // active shoot: { controller, signal, stream, wakeLock, message, pose, index }
+  run: null, // active shoot: { controller, signal, stream, wakeLock, message, pose, index, curtainsOpen }
   canShare: false, // the browser can share image files
   stripReady: false, // stripCanvas holds a complete drawing of the current strip
   stripBlob: null, // promise of the PNG for the current strip
@@ -629,19 +602,14 @@ function applyFilter(filterId) {
   const filter = FILTERS[filterId];
   el.camera.style.filter = filterCss(filter);
   syncPickers();
-  syncPixelPreview();
   renderStrip();
 }
 
 // ---- Language switch ----
 
+// Not saved anywhere: a fresh load starts in Korean again.
 function chooseLanguage(language) {
   state.language = language;
-  try {
-    localStorage.setItem(LANGUAGE_KEY, language);
-  } catch {
-    // the choice still lasts until the page is closed
-  }
   applyLanguage();
 }
 
@@ -734,67 +702,13 @@ function syncControls() {
   document.documentElement.classList.toggle("on-booth", !showResult);
 
   el.stage.classList.toggle("is-live", shooting);
-  el.stagePlaceholder.hidden = Boolean(state.run?.cameraReady);
+  // The closed stage stays up until the curtains have opened
+  el.stagePlaceholder.hidden = Boolean(state.run?.curtainsOpen);
   updateGuide();
-  syncPixelPreview();
   if (!shooting) {
     el.countdown.hidden = true;
     setProgress(0); // an idle booth has no lights lit
   }
-}
-
-// ---- Live pixel preview ----
-// The camera is drawn as the same mosaic as the strip, frame by frame, on a canvas
-// over the video. Other filters are CSS on the video itself.
-
-let pixelSource = null; // small canvas: the camera at block size
-let pixelFrame = 0; // requestAnimationFrame id, 0 when stopped
-
-const pixelPreviewWanted = () =>
-  state.filter === "pixel" && Boolean(state.run && state.run.cameraReady && !state.run.signal.aborted);
-
-function paintPixelPreview() {
-  const video = el.camera;
-  const { videoWidth: vw, videoHeight: vh } = video;
-  if (!vw || !vh) return;
-  const cols = FILTERS.pixel.pixelate;
-  const rows = Math.round((cols * 3) / 4);
-  pixelSource = pixelSource || makeCanvas(cols, rows);
-  // Centre-crop to 4:3 and mirror, as cropToShot() does for the photos
-  const scale = Math.min(vw / 4, vh / 3);
-  const sw = 4 * scale;
-  const sh = 3 * scale;
-  const small = context2d(pixelSource);
-  small.setTransform(1, 0, 0, 1, 0, 0);
-  small.translate(cols, 0);
-  small.scale(-1, 1);
-  small.imageSmoothingQuality = "high";
-  small.drawImage(video, (vw - sw) / 2, (vh - sh) / 2, sw, sh, 0, 0, cols, rows);
-  const out = context2d(el.pixelPreview);
-  out.imageSmoothingEnabled = false;
-  out.drawImage(pixelSource, 0, 0, el.pixelPreview.width, el.pixelPreview.height);
-}
-
-function pixelPreviewLoop() {
-  pixelFrame = 0;
-  if (!pixelPreviewWanted()) return;
-  try {
-    paintPixelPreview();
-  } catch (error) {
-    console.error(error);
-  }
-  if (window.requestAnimationFrame) pixelFrame = window.requestAnimationFrame(pixelPreviewLoop);
-}
-
-function syncPixelPreview() {
-  const wanted = pixelPreviewWanted();
-  el.pixelPreview.hidden = !wanted;
-  if (!wanted) {
-    if (pixelFrame && window.cancelAnimationFrame) window.cancelAnimationFrame(pixelFrame);
-    pixelFrame = 0;
-    return;
-  }
-  if (!pixelFrame) pixelPreviewLoop();
 }
 
 // ---- Result ----
@@ -1014,7 +928,8 @@ async function shootCut(index, pose, run) {
   run.index = index;
   updateGuide();
   restartAnimation(el.posePhrase);
-  await pause(900, signal);
+  // The first pose is already visible while the camera starts.
+  if (index > 0) await pause(900, signal);
 
   el.countdown.hidden = false;
   for (let left = CONFIG.timerSeconds; left > 0; left--) {
@@ -1048,6 +963,23 @@ function cancelRun(run, message) {
   run.controller.abort();
 }
 
+// Once the camera is live, the curtains slide open to the sides and the countdown
+// waits for them. With reduced motion they open at once.
+async function openCurtains(run) {
+  el.stagePlaceholder.classList.add("is-open");
+  if (!reducedMotion()) await pause(CONFIG.curtainMs, run.signal);
+  run.curtainsOpen = true;
+  syncControls(); // the closed stage goes, and the live picture shows
+}
+
+// Slides the curtains shut. The stage is shown first, so the slide can be seen even
+// when the closed stage was hidden by an open shoot.
+function closeCurtains() {
+  el.stagePlaceholder.hidden = false;
+  void el.stagePlaceholder.offsetWidth; // apply the open position first, so the slide runs
+  el.stagePlaceholder.classList.remove("is-open");
+}
+
 // Shoots all four cuts with a new random set of phrases, then swaps in the new
 // strip. The existing strip stays untouched if the shoot is cancelled or fails.
 // No status text while shooting: the progress dots show it.
@@ -1065,25 +997,21 @@ async function shoot() {
     message: "",
     pose: poses[0], // of the current cut, also shown while the camera starts
     index: 0,
+    curtainsOpen: false, // true once the curtains have slid open
   };
   let failure = null;
 
   state.run = run;
   state.onBooth = true;
   unlockAudio();
-  // The curtains slide open first; the camera starts once they have moved
-  el.stagePlaceholder.classList.add("is-open");
+  // The curtains stay closed until the camera has permission and is running
   syncControls();
   el.cancelButton.focus({ preventScroll: true });
   setProgress(0);
   setStatus("startingCamera");
 
   try {
-    if (!reducedMotion()) await pause(CONFIG.curtainMs, run.signal);
     await openCamera(run);
-    run.cameraReady = true;
-    el.stagePlaceholder.hidden = true;
-    syncPixelPreview();
     setStatus(""); // the permission prompt is over
     if (navigator.wakeLock) {
       navigator.wakeLock.request("screen").then(
@@ -1094,6 +1022,7 @@ async function shoot() {
         () => {}
       );
     }
+    await openCurtains(run); // the countdown starts once the curtains have opened
     for (let index = 0; index < CONFIG.cuts; index++) {
       setProgress(index, index);
       shots[index] = await shootCut(index, poses[index], run);
@@ -1105,7 +1034,7 @@ async function shoot() {
     if (run.stream) stopStream(run.stream);
     if (run.wakeLock) run.wakeLock.release().catch(() => {});
     el.camera.srcObject = null;
-    el.stagePlaceholder.classList.remove("is-open"); // closed again, on every ending
+    closeCurtains(); // closed again, on every ending
     state.run = null;
   }
 
@@ -1324,6 +1253,110 @@ function onSaveClick(button, action) {
   });
 }
 
+// ---- Snow ----
+// Gentle snow over the painting: one canvas in the backdrop, under all the UI, so the
+// flakes never cover text. Each flake has its own size, brightness, fall speed and
+// sway. Nothing is drawn with reduced motion, and the snow pauses while the tab is hidden.
+const SNOW_FLAKES = 75;
+const snow = { ctx: null, flakes: [], width: 0, height: 0, frame: 0, last: 0 };
+
+function makeFlake() {
+  const r = 0.7 + Math.random() * 2; // radius in CSS pixels
+  return {
+    x: Math.random() * snow.width,
+    y: Math.random() * snow.height,
+    r,
+    fall: 10 + r * 7 + Math.random() * 8, // pixels per second; bigger flakes fall faster
+    drift: (Math.random() - 0.5) * 8, // steady sideways pixels per second
+    sway: 4 + Math.random() * 10, // pixels swung from side to side
+    swayRate: 0.4 + Math.random() * 0.6, // radians per second
+    phase: Math.random() * Math.PI * 2,
+    alpha: 0.35 + Math.random() * 0.5,
+  };
+}
+
+// Moves every flake on. A flake that leaves the bottom starts again above the top.
+function stepSnow(dt, seconds) {
+  const { width, height } = snow;
+  for (const f of snow.flakes) {
+    f.y += f.fall * dt;
+    // The sway is the rate of change of sway * sin(swayRate * t + phase)
+    f.x += (f.drift + f.sway * f.swayRate * Math.cos(seconds * f.swayRate + f.phase)) * dt;
+    if (f.y - f.r > height) {
+      f.y = -f.r * 2;
+      f.x = Math.random() * width;
+    }
+    if (width > 0) f.x = ((f.x % width) + width) % width; // wrap at the sides
+  }
+}
+
+function drawSnow() {
+  const { ctx, width, height, flakes } = snow;
+  ctx.clearRect(0, 0, width, height);
+  ctx.fillStyle = "#fff4dc";
+  for (const f of flakes) {
+    ctx.globalAlpha = f.alpha;
+    ctx.beginPath();
+    ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+}
+
+function snowFrame(now) {
+  snow.frame = 0;
+  // After a long pause the flakes move at most 50 ms' worth
+  const dt = snow.last ? Math.min((now - snow.last) / 1000, 0.05) : 0;
+  snow.last = now;
+  stepSnow(dt, now / 1000);
+  drawSnow();
+  snow.frame = window.requestAnimationFrame(snowFrame);
+}
+
+// Runs the snow only while the page is visible and motion is allowed
+function syncSnow() {
+  if (!snow.ctx || !window.requestAnimationFrame) return;
+  const wanted = !document.hidden && !reducedMotion();
+  if (wanted && !snow.frame) {
+    snow.last = 0;
+    snow.frame = window.requestAnimationFrame(snowFrame);
+  } else if (!wanted && snow.frame) {
+    window.cancelAnimationFrame(snow.frame);
+    snow.frame = 0;
+  }
+}
+
+// Sizes the canvas to the window, sharp on dense screens. The flakes are made once
+// the window has a size.
+function sizeSnow() {
+  const { width, height } = snow;
+  snow.width = window.innerWidth || 0;
+  snow.height = window.innerHeight || 0;
+  // Preserve coverage on rotation and limit the full-screen redraw to about 2 MP.
+  if (width && height) {
+    for (const f of snow.flakes) {
+      f.x *= snow.width / width;
+      f.y *= snow.height / height;
+    }
+  }
+  const dpr = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(2100000 / (snow.width * snow.height)));
+  el.snow.width = Math.round(snow.width * dpr);
+  el.snow.height = Math.round(snow.height * dpr);
+  if (snow.ctx) snow.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  if (!snow.flakes.length && snow.width && snow.height) {
+    snow.flakes = Array.from({ length: SNOW_FLAKES }, makeFlake);
+  }
+}
+
+function initSnow() {
+  snow.ctx = el.snow.getContext ? el.snow.getContext("2d") : null; // null without canvas support
+  if (!snow.ctx) return;
+  sizeSnow();
+  window.addEventListener("resize", sizeSnow);
+  window.matchMedia("(prefers-reduced-motion: reduce)").addEventListener?.("change", syncSnow);
+  syncSnow();
+}
+
 // ---- Wire up ----
 
 function init() {
@@ -1339,9 +1372,6 @@ function init() {
   // The booth is fixed on the screen: it cannot be dragged or pulled around
   el.booth.addEventListener("dragstart", (event) => event.preventDefault());
   el.booth.addEventListener("touchmove", (event) => event.preventDefault(), { passive: false });
-  const previewBlock = 4; // canvas pixels per mosaic block
-  el.pixelPreview.width = FILTERS.pixel.pixelate * previewBlock;
-  el.pixelPreview.height = Math.round((FILTERS.pixel.pixelate * 3 * previewBlock) / 4);
 
   createPicker(
     el.resultFilterPicker,
@@ -1372,6 +1402,7 @@ function init() {
   // Phones freeze the camera in the background, so stop instead of capturing a stale frame.
   document.addEventListener("visibilitychange", () => {
     if (document.hidden && state.run) cancelRun(state.run, "shootHidden");
+    syncSnow(); // the snow pauses while the tab is hidden
   });
   window.addEventListener("pagehide", () => {
     if (state.run) cancelRun(state.run, "shootStopped");
@@ -1381,6 +1412,7 @@ function init() {
   applyBackground(state.background);
   applyFilter(state.filter);
   applyLanguage();
+  initSnow();
 }
 
 init();

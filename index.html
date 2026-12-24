@@ -19,6 +19,8 @@
     <div id="backdropFill" class="backdrop-fill"></div>
     <div id="backdropArt" class="backdrop-art"></div>
     <div class="sparkles"></div>
+    <!-- Gentle falling snow, drawn by app.js; it sits under all the UI -->
+    <canvas id="snow" class="snow" aria-hidden="true"></canvas>
   </div>
 
   <!-- Transparent over the top of the painting: the name and the language toggle only -->
@@ -43,8 +45,6 @@
             <div class="walnut-body">
               <div id="stage" class="stage">
                 <video id="camera" autoplay playsinline muted></video>
-                <!-- The live pixelated preview, drawn over the video; see app.js -->
-                <canvas id="pixelPreview" class="pixel-preview" aria-hidden="true" hidden></canvas>
                 <!-- Closed stage: red velvet curtains, with the Shoot button in the middle -->
                 <div id="stagePlaceholder" class="stage-placeholder">
                   <div class="curtain curtain-left" aria-hidden="true"></div>
@@ -100,14 +100,14 @@
             <div id="resultBackgroundPicker" class="swatch-row" role="radiogroup" aria-label="Background" data-i18n-label="background"></div>
           </div>
           <div class="option-row">
-            <button id="retakeButton" class="btn" type="button" data-i18n="retakePhotos">Retake photos</button>
+            <button id="retakeButton" class="btn stack-btn" type="button" data-i18n="retakePhotos">Retake photos</button>
           </div>
           <div class="option-row save-row">
             <h3 class="option-label" data-i18n="save">Save</h3>
             <div class="actions">
-              <button id="shareButton" class="btn btn-primary" type="button">Share</button>
-              <button id="downloadStripButton" class="btn" type="button" data-i18n="downloadStrip">Download strip</button>
-              <button id="downloadPhotosButton" class="btn" type="button" data-i18n="downloadPhotos">Download photos</button>
+              <button id="shareButton" class="btn btn-primary stack-btn" type="button">Share</button>
+              <button id="downloadStripButton" class="btn stack-btn" type="button" data-i18n="downloadStrip">Download strip</button>
+              <button id="downloadPhotosButton" class="btn stack-btn" type="button" data-i18n="downloadPhotos">Download photos</button>
             </div>
             <div id="shareFallback" class="share-fallback" hidden>
               <p data-i18n="shareFallback">This browser can’t share images. Save the image, or copy the booth link (without photos).</p>
