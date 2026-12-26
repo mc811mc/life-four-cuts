@@ -3,26 +3,26 @@
    One painterly backdrop (assets/backdrop.js) is the whole room: a Hollywood
    boulevard in Los Angeles at midnight, movie-palace marquees and palm trees,
    fireworks over the top corners and the Hollywood sign faint in the hills. Its calm midnight-navy centre, from about 30% to 72% of the height, holds the
-   camera in a dark walnut cafe frame with a midnight navy awning and brass trim. Fireworks
+   booth: a painted 1920s Art Deco booth (assets/booth.js), black lacquer and gold with burgundy
+   velvet curtains, whose curtain opening the camera fills. Fireworks
    burst over the painting on a canvas in app.js. The page is UI laid over the painting: a transparent header
    with the name and the language toggle, dark blue-grey glass panels with gold
-   hairlines, and the phrase as plain text under the camera on a glass pill. The
-   strip's marquee frame is painted on canvas in app.js. Only opacity, transform and
-   filter animate, and motion stops when the device asks for reduced motion. */
+   hairlines, and the phrase as plain text under the booth on a glass pill, with the
+   Instagram link under it. The strip's marquee frame is painted on canvas in app.js.
+   Only opacity, transform and filter animate, and motion stops when the device asks
+   for reduced motion. */
 
 /* ---- Palette ----
    --bg, --sky, --wall, --stone       the night behind the painting, and the stone
-   --walnut-*                         the booth frame and banner: dark walnut wood
-   --brass-*                          the brass trim, corner brackets and progress lights
-   --awning                           the midnight navy awning valance, with gold piping
+   --brass-*                          the progress diamonds on the painted banner
    --gold, --gold-soft, --gold-dim    hairlines, rules and small type (warm amber, cream)
    --gold-hair                        the finest rules and panel edges
    --bulb, --halo, --spark            tiny light points, their soft glow, and sparkles
    --velvet…                          the red velvet curtains over the closed stage
    --ink, --muted                     type (cream)
    --panel                            dark blue-grey glass behind the controls
-   --action-a, --action-b, --action-ink   the primary button (champagne gold)
-   --sign, --sign-ink, --sign-accent  the phrase pill */
+   --action-a, --action-b, --action-ink   the primary button and the Shoot plaque (champagne gold)
+   --sign, --sign-ink, --sign-accent  the phrase pill and the Instagram pill */
 :root {
   --bg: #111b2b;
   --sky: #070c15;
@@ -38,13 +38,9 @@
   --velvet: #7a1a2c;
   --velvet-light: #a22c42;
   --velvet-dark: #3a0812;
-  --walnut-light: #7a4a2a;
-  --walnut: #56331b;
-  --walnut-dark: #2e1a0b;
   --brass-light: #f4d792;
   --brass: #d6a65a;
   --brass-deep: #8a5d24;
-  --awning: #1b2d52;
   --ink: #f7f0e0;
   --muted: #d8d3c4;
   --panel: rgba(12, 19, 31, 0.78);
@@ -196,131 +192,104 @@ html:lang(ko) .app-header h1 { letter-spacing: 0.04em; }
   text-decoration-thickness: 1px; text-underline-offset: 7px;
 }
 
-/* ---- Booth: a dark walnut cafe ----
-   The camera sits in the calm centre of the painting, from 30% of the screen down.
-   The header takes the first --header of that. No transform, filter or containment
-   on .hero: the cancel button inside it is fixed to the screen. */
+/* ---- Booth: a painted 1920s Art Deco booth ----
+   assets/booth.js is the painting, 639 x 937 (height 1.466 times its width). The booth is
+   that picture at any size, and everything on it is placed in percent of the picture:
+   the curtain opening (the stage) 13.8% to 86.1% across and 20.1% to 73.4% down,
+   valance included; the Shoot plaque centred at 49.9% / 48.3%; the four diamonds of
+   the painted banner at 82.2% down, from 31.3% to 70% across. */
 .hero {
   position: relative; display: flex; flex-direction: column; align-items: center;
-  padding: max(40px, calc(30dvh - var(--header))) 12px 24px; overflow-x: clip;
+  /* The booth starts 14% of the way down the screen, and never closer than 12px under the header */
+  padding: max(12px, calc(14dvh - var(--header))) 12px 24px; overflow-x: clip;
+  /* The widest booth that fits: the height left under the booth top, less 180px for the
+     phrase, the status and the Instagram link. 0.682 is the picture's width / height. */
+  --booth-w: min(100vw - 44px, 440px, calc((100dvh - max(calc(var(--header) + 12px), 14dvh) - 180px - env(safe-area-inset-bottom)) * 0.682));
 }
 
+/* The booth's width is --booth-w; the pose phrase sits beneath the picture. The height
+   limit keeps the camera, the banner, the phrase and the Instagram link on screen
+   together while shooting, with Cancel pinned under them. No transform or filter on
+   .hero: the cancel button inside it is fixed to the screen. */
 .booth-frame {
-  position: relative; scroll-margin-top: calc(var(--header-offset) + 14px);
+  position: relative; width: var(--booth-w); scroll-margin-top: calc(var(--header-offset) + 14px);
   touch-action: none; -webkit-user-select: none; user-select: none; -webkit-user-drag: none;
 }
-/* The height limit keeps the camera, the banner, the phrase and the pinned cancel
-   button on screen together while shooting. The walnut frame is 5% wider than the
-   4:3 stage on each side, so the frame is 0.775 of the booth width tall. The awning
-   hangs above it and fits in the space the hero keeps clear. */
+
+/* The painted booth, 639 x 937. Everything on it is positioned in percent of this box,
+   and the container units (cqw) scale the plaque and the lights with it. */
 .booth {
-  display: flex; flex-direction: column; align-items: stretch;
-  width: min(100vw - 44px, 760px, (70dvh - 230px - env(safe-area-inset-bottom)) / 0.775);
+  position: relative; width: 100%; aspect-ratio: 639 / 937; container-type: inline-size;
+}
+/* The painting fills the booth. Its soft warm shadow sets it into the scene. */
+.booth-art {
+  position: absolute; inset: 0; display: block; width: 100%; height: 100%;
+  pointer-events: none; user-select: none; -webkit-user-drag: none;
+  filter: drop-shadow(0 22px 26px rgba(0, 0, 0, 0.55)) drop-shadow(0 0 36px var(--halo));
 }
 
-/* The frame: dark walnut planks with a warm grain, a brass bracket at each corner and
-   a midnight navy awning across the top. The stage sits inside its 5% of wood. */
-.walnut { position: relative; min-width: 0; container-type: inline-size; }
-.walnut-body {
-  position: relative; padding: 5%;
-  background:
-    linear-gradient(90deg, rgba(0, 0, 0, 0.42), transparent 7%, transparent 93%, rgba(0, 0, 0, 0.42)),
-    repeating-linear-gradient(88deg, rgba(255, 200, 140, 0.07) 0 2px, transparent 2px 7px, rgba(0, 0, 0, 0.16) 7px 8px, transparent 8px 19px),
-    linear-gradient(180deg, var(--walnut-light) 0%, var(--walnut) 44%, var(--walnut-dark) 100%);
-  box-shadow:
-    0 0 0 1px #1a0e05,
-    0 0 0 2px var(--brass-deep),
-    0 0 70px -4px var(--halo),
-    0 30px 60px rgba(0, 0, 0, 0.55);
+/* The camera opening: the stage is the picture's curtain opening, and the closed curtains
+   share its box, so they cover the painted curtains behind the camera. */
+.stage, .stage-placeholder {
+  position: absolute; left: 13.8%; top: 20.1%; width: 72.3%; height: 53.3%;
 }
-
-/* Stretched noise follows the grain across the rails. */
-.walnut-body::before, .banner::before {
-  content: ""; position: absolute; inset: 0; pointer-events: none;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='360' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.018 .48' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Cpath filter='url(%23n)' d='M0 0h360v160H0z'/%3E%3C/svg%3E");
-  mix-blend-mode: soft-light;
-}
-
-/* Nine shaded fabric panels with gold piping around the scallops. */
-.awning {
-  position: absolute; left: -3%; right: -3%; top: -6cqw; height: 6cqw; z-index: 2;
-  border-radius: 4px 4px 0 0;
-  --fold: linear-gradient(90deg, #0b1830, var(--awning) 24%, #36537f 56%, #15274a 96%, #081124);
-  background: linear-gradient(#ffe2a066, transparent 20%, #02060f66 86%, #d6aa62 90%, #0a1530 97%),
-    var(--fold) 0 0 / calc(100% / 9) 100%;
-  filter: drop-shadow(0 3px 3px #050a16aa);
-}
-.awning::after {
-  content: ""; position: absolute; left: 0; right: 0; top: 98%; height: 3.5cqw;
-  background: radial-gradient(ellipse 50% 100% at 50% 0, transparent 78%, #e0b46a 86%, #0c1a33 98%),
-    var(--fold);
-  background-size: calc(100% / 9) 100%;
-  mask: radial-gradient(ellipse 50% 100% at 50% 0, black 96%, transparent) 0 0 / calc(100% / 9) 100%;
-}
-
-/* Brass corner brackets on the outer corners of the frame */
-.brass {
-  position: absolute; z-index: 3; width: 9cqw; height: 9cqw; pointer-events: none;
-  border-color: var(--brass); border-style: solid; border-width: 0;
-  filter: drop-shadow(0 1px 1px #180901);
-}
-.brass-tl { top: 2cqw; left: 2cqw; border-top-width: 2px; border-left-width: 2px; border-top-left-radius: 4px; }
-.brass-tr { top: 2cqw; right: 2cqw; border-top-width: 2px; border-right-width: 2px; border-top-right-radius: 4px; }
-.brass-bl { bottom: 2cqw; left: 2cqw; border-bottom-width: 2px; border-left-width: 2px; border-bottom-left-radius: 4px; }
-.brass-br { bottom: 2cqw; right: 2cqw; border-bottom-width: 2px; border-right-width: 2px; border-bottom-right-radius: 4px; }
-
-/* Warm fairy lights along the inner edge of the wood: four rows of bulbs, one per side */
-.lights { position: absolute; inset: 3.4cqw; pointer-events: none; }
-.lights i {
-  position: absolute; display: block;
-  background: radial-gradient(circle, #fff6d6 0 1.2px, rgba(255, 196, 110, 0.9) 2px, rgba(255, 170, 80, 0) 4.5px) repeat;
-  filter: drop-shadow(0 0 3px #ffaf50);
-  animation: twinkle 3.2s ease-in-out infinite alternate;
-}
-.lights i:nth-child(1), .lights i:nth-child(3) { left: 0; right: 0; height: 3px; background-size: 3.3cqw 3px; }
-.lights i:nth-child(1) { top: 0; }
-.lights i:nth-child(3) { bottom: 0; }
-.lights i:nth-child(2), .lights i:nth-child(4) { top: 0; bottom: 0; width: 3px; background-size: 3px 3.3cqw; }
-.lights i:nth-child(2) { right: 0; }
-.lights i:nth-child(4) { left: 0; }
-.lights i:nth-child(2), .lights i:nth-child(4) { animation-delay: -1.6s; }
-
-/* The stage is inset by the wood; the stage is 4:3, the camera's own shape */
+/* Behind the camera: dark burgundy and black, shown while the camera starts */
 .stage {
-  position: relative; aspect-ratio: 4 / 3; overflow: hidden; touch-action: none;
-  background: #0b0908; container-type: inline-size;
-  box-shadow: 0 0 0 1px #1a0e05, 0 0 0 2px rgba(214, 166, 90, 0.35);
+  overflow: hidden; touch-action: none; container-type: inline-size;
+  background: radial-gradient(ellipse 70% 60% at 50% 40%, #3a0812 0%, #1a040a 60%, #0a0205 100%);
 }
 
-/* The banner under the frame: a walnut plank with brass trim, one light per cut */
-.banner {
-  position: relative; display: flex; align-items: center; justify-content: center; height: 30px;
-  margin: 14px -2% 0;
-  background:
-    linear-gradient(90deg, #180b04aa, transparent 30%, transparent 70%, #180b04aa),
-    repeating-radial-gradient(ellipse 55% 12% at 30% 55%, transparent, #230c0533 45%, #ffc08414 80%, transparent),
-    linear-gradient(180deg, var(--walnut-light) 0%, var(--walnut) 50%, var(--walnut-dark) 100%);
-  border-top: 2px solid var(--brass); border-bottom: 2px solid var(--brass-deep);
-  border-radius: 2px;
-  box-shadow: 0 10px 22px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 220, 160, 0.25);
+/* The Shoot plaque: a gold plate painted over the painted plaque, centred at 49.9% across
+   and 48.3% down. The plate is 20% of the booth wide and 6.2% of its height (9.1% of its width).
+   The button is at least 44px square, so the touch target is larger than the plate. */
+.stage-start {
+  position: absolute; z-index: 3; left: 49.9%; top: 48.3%; transform: translate(-50%, -50%);
+  display: grid; place-items: center; width: max(20cqw, 44px); height: max(9.1cqw, 44px);
+  padding: 0; border: 0; background: none; color: var(--action-ink);
+  font-family: var(--serif); font-size: max(0.75rem, 3.8cqw); font-weight: 600; line-height: 1;
+  letter-spacing: 0.12em; white-space: nowrap; text-shadow: 0 1px 0 rgba(255, 246, 220, 0.45);
 }
-/* One brass light per cut; lit once the cut is taken */
-.progress-dots { display: flex; gap: 14px; }
+html:lang(ko) .stage-start { letter-spacing: 0.02em; }
+.stage-start::before {
+  content: ""; position: absolute; z-index: -1; left: 50%; top: 50%;
+  width: 20cqw; height: 9.1cqw; transform: translate(-50%, -50%); border-radius: 4px;
+  background: linear-gradient(180deg, var(--action-a), var(--action-b));
+  border: 1px solid #6b4316;
+  box-shadow: inset 0 1px 0 rgba(255, 250, 230, 0.7), inset 0 -2px 3px rgba(106, 60, 14, 0.45), 0 3px 8px rgba(0, 0, 0, 0.5);
+}
+
+/* Four diamond lights on the painted banner, one per cut. Their centres are at 31.3%,
+   44%, 56.5% and 70% across, and 82.2% down (measured on the painting). Unlit, a dark
+   diamond dims the painted one; lit, it glows gold. */
+.progress-dots { position: absolute; inset: 0; pointer-events: none; }
 .dot {
-  width: 9px; height: 9px; border: 1.5px solid var(--brass-deep); border-radius: 50%;
-  background: radial-gradient(circle at 35% 28%, #e9bd73, #875321 55%, #391c0c); box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.6);
+  position: absolute; top: 82.2%; display: block; width: 4.6cqw; height: 4.6cqw; margin: -2.3cqw 0 0 -2.3cqw; border: 1px solid rgba(90, 52, 18, 0.8); border-radius: 1px;
+  transform: rotate(45deg);
+  background: radial-gradient(circle at 50% 50%, rgba(24, 10, 4, 0.88), rgba(10, 4, 2, 0.94) 75%);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.6);
 }
+.dot:nth-child(1) { left: 31.3%; }
+.dot:nth-child(2) { left: 44%; }
+.dot:nth-child(3) { left: 56.5%; }
+.dot:nth-child(4) { left: 70%; }
 .dot.lit {
   border-color: var(--brass-light);
   background: radial-gradient(circle at 35% 35%, #fff4cc, var(--brass) 60%, var(--brass-deep));
-  box-shadow: 0 0 10px 3px rgba(255, 190, 100, 0.45);
+  box-shadow: 0 0 8px 2px rgba(255, 190, 100, 0.55);
 }
-.dot.current { background: var(--brass-light); outline: 1px solid var(--brass); outline-offset: 3px; }
+.dot.current {
+  background: var(--brass-light); outline: 1px solid var(--brass); outline-offset: 3px;
+  animation: lamp 1.2s ease-in-out infinite alternate;
+}
+@keyframes lamp {
+  from { transform: rotate(45deg) scale(1); opacity: 1; }
+  to { transform: rotate(45deg) scale(1.22); opacity: 0.7; }
+}
 
-/* The phrase under the camera: plain text on a small glass pill */
+/* The phrase under the booth: plain text on a small glass pill */
 .pose-line {
   display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 12px;
-  margin: 18px auto 0; max-width: 100%; min-height: 44px; padding: 8px 18px;
+  margin: 18px auto 0; width: fit-content; max-width: 100%; min-height: 44px; padding: 8px 26px;
   color: var(--sign-ink); text-align: center;
   background: var(--sign); border: 1px solid var(--gold-dim); border-radius: 999px;
   -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
@@ -337,6 +306,21 @@ html:lang(ko) .app-header h1 { letter-spacing: 0.04em; }
   to { opacity: 1; transform: none; }
 }
 
+/* The Instagram link under the phrase: text only, with a small gold glyph, on the same
+   glass pill as the phrase. Its handle is in the link, not in the visible text. */
+.instagram {
+  display: inline-flex; align-items: center; gap: 8px; flex: none; margin-top: 12px; min-height: 36px; padding: 6px 16px;
+  border: 1px solid var(--gold-dim); border-radius: 999px;
+  background: var(--sign); color: var(--sign-ink);
+  font-size: 0.75rem; letter-spacing: 0.12em; text-decoration: none; white-space: nowrap;
+  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35);
+}
+html:lang(ko) .instagram { font-size: 0.8125rem; letter-spacing: 0.02em; }
+/* While shooting, Cancel is pinned over this spot: the link steps aside */
+.hero:has(.is-cancel:not([hidden])) .instagram { visibility: hidden; }
+.instagram-glyph { flex: none; width: 16px; height: 16px; color: var(--gold); }
+
 .stage video {
   display: block; width: 100%; height: 100%; object-fit: cover;
   transform: scaleX(-1); /* mirror like a booth preview */
@@ -344,34 +328,31 @@ html:lang(ko) .app-header h1 { letter-spacing: 0.04em; }
 }
 .stage.is-live video { visibility: visible; }
 
-/* The stage is closed until a shoot starts: red velvet curtains cover the camera and
-   the Shoot button sits in the middle of them. Shoot slides the curtains open to
-   the sides (app.js adds is-open); Cancel closes them again. Behind them is a
-   painted blue-grey night, which shows while the camera starts. */
-.stage-placeholder {
-  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
-  background:
-    radial-gradient(ellipse 46% 40% at 50% 46%, rgba(255, 196, 110, 0.3), transparent 72%),
-    linear-gradient(180deg, #223252 0%, #17223a 48%, #0c1424 100%);
-}
+/* The stage is closed until a shoot starts: the painted velvet curtains cover the
+   camera and the Shoot plaque sits over them. Each curtain panel shows its half of
+   the booth painting itself (set as --booth-art by app.js), sized and offset so it
+   lines up with the painting behind: the picture is 100cqw by 146.6cqw, the stage
+   starts 13.8cqw across and 29.5cqw down it. Shoot slides the panels open to the
+   sides, over the painted frame (app.js adds is-open); Cancel closes them again.
+   Without the painting, the burgundy gradient underneath is the curtain. */
 .curtain {
   position: absolute; top: 0; bottom: 0; left: 0; width: 50%; z-index: 1; pointer-events: none;
-  background:
-    radial-gradient(ellipse at 50% 40%, transparent, #21031099 86%),
-    linear-gradient(90deg, rgba(0, 0, 0, 0.5), transparent 16%, transparent 84%, rgba(0, 0, 0, 0.5)),
-    repeating-linear-gradient(var(--fold-angle, 92deg),
+  background-color: var(--velvet-dark);
+  background-image:
+    linear-gradient(90deg, rgba(0, 0, 0, 0.28), transparent 18%, transparent 82%, rgba(0, 0, 0, 0.28)),
+    var(--booth-art, none),
+    repeating-linear-gradient(92deg,
       var(--velvet-dark) 0, var(--velvet) 3.5%, var(--velvet-light) 7%, var(--velvet) 10.5%, var(--velvet-dark) 14%);
+  background-size: 100% 100%, 100cqw 146.6cqw, 100% 100%;
+  background-repeat: no-repeat;
   transition: transform 2000ms cubic-bezier(0.55, 0.05, 0.25, 1);
   will-change: transform;
 }
-.curtain-left { box-shadow: inset -6px 0 10px -4px rgba(0, 0, 0, 0.6); }
-.curtain-right { left: auto; right: 0; --fold-angle: 88deg; box-shadow: inset 6px 0 10px -4px rgba(0, 0, 0, 0.6); }
-/* Open, the night behind is gone, so the live picture shows between the curtains */
-.stage-placeholder.is-open { background: none; }
+.curtain-left { background-position: 0 0, -13.8cqw -29.5cqw, 0 0; box-shadow: inset -6px 0 10px -4px rgba(0, 0, 0, 0.6); }
+.curtain-right { left: auto; right: 0; background-position: 0 0, -49.95cqw -29.5cqw, 0 0; box-shadow: inset 6px 0 10px -4px rgba(0, 0, 0, 0.6); }
+/* Open, the curtains slide past the edges of the opening, over the painted frame */
 .stage-placeholder.is-open .curtain-left { transform: translateX(-101%); }
 .stage-placeholder.is-open .curtain-right { transform: translateX(101%); }
-
-.stage-start { position: relative; z-index: 2; }
 
 .countdown {
   position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
@@ -564,8 +545,6 @@ html:lang(ko) .option-label { letter-spacing: 0.06em; font-size: 0.75rem; }
   }
   .app-header h1 { font-size: 1.2rem; text-align: left; }
   .pose-phrase { font-size: clamp(1.25rem, 2.4vw, 1.75rem); }
-  .banner { height: 34px; }
-  .dot { width: 10px; height: 10px; }
 }
 
 /* Let the controls set their own height, then size the print to the remaining row.
@@ -643,34 +622,42 @@ html:lang(ko) .option-label { letter-spacing: 0.06em; font-size: 0.75rem; }
 @media (min-width: 700px) and (min-height: 560px) and (max-height: 680px) {
   .result-side { zoom: 0.74; }
 }
-/* Short screens reserve space for permission messages and Cancel. */
+/* Short screens: less room is kept above the booth and under it, so the booth is larger.
+   Under the booth: the phrase, the status and the Instagram link, in 136px. */
 @media (max-height: 650px) {
-  .hero { padding: clamp(24px, 100dvh - 500px, 70px) 12px 0; }
-  .booth { width: min(100vw - 44px, (100dvh - var(--header) - 276px - env(safe-area-inset-bottom)) / 0.775); }
-  .banner { height: 24px; margin-top: 8px; }
+  .hero {
+    --booth-w: min(100vw - 44px, 440px, calc((100dvh - max(calc(var(--header) + 8px), 12dvh) - 136px - env(safe-area-inset-bottom)) * 0.682));
+    padding: max(8px, calc(12dvh - var(--header))) 12px 0;
+  }
   .pose-line { min-height: 36px; margin-top: 10px; padding: 4px 14px; }
   .pose-phrase { font-size: 1rem; }
   .hero .status { margin: 8px 0; }
   .hero .status:empty { display: none; }
   .hero .status:not(:empty)::before, .hero .status:not(:empty)::after { display: none; }
+  .instagram { min-height: 34px; margin-top: 10px; padding: 4px 14px; }
 }
+/* Landscape phones: the booth takes the height, with the status on the left, the
+   Instagram link at the bottom left and Cancel on the right */
 @media (max-height: 500px) {
   :root { --header-offset: 0px; --header: calc(48px + env(safe-area-inset-top)); }
   .app-header { position: static; }
   .hero {
+    --booth-w: min(51vw, calc((100dvh - var(--header) - 96px - env(safe-area-inset-bottom)) * 0.682));
     height: calc(100dvh - var(--header) - env(safe-area-inset-bottom));
     padding: 0 12px; display: grid; justify-content: center; align-content: center;
     grid-template-columns: 1fr auto 1fr; gap: 3vw; justify-items: center;
   }
-  .booth-frame { grid-area: 1 / 2; padding-top: 6%; }
-  .booth { width: min(51vw, (100dvh - var(--header) - 90px - env(safe-area-inset-bottom)) / 0.835); }
+  .booth-frame { grid-area: 1 / 2; }
   .hero .btn-primary.is-cancel { grid-area: 1 / 3; position: static; transform: none; min-width: 0; padding: 8px 10px; }
-  .hero .status { grid-area: 1 / 1; letter-spacing: normal; }
+  .hero .status { grid-area: 1 / 1; align-self: start; letter-spacing: normal; }
+  .instagram { grid-area: 1 / 1; align-self: end; margin-top: 0; max-width: 100%; white-space: normal; text-align: center; justify-content: center; }
 }
 
 @media (hover: hover) {
   .btn:not(:disabled):hover { border-color: var(--gold); background: rgba(12, 18, 30, 0.75); }
   .btn-primary:not(:disabled):hover { background: var(--gold-soft); color: var(--bg); }
+  .stage-start:hover::before { filter: brightness(1.08); }
+  .instagram:hover { border-color: var(--gold); color: var(--gold-soft); }
   .chip:not(:disabled):hover { color: var(--ink); }
   .swatch:hover, .language button:hover { color: var(--ink); }
   .result-close:hover { border-color: var(--gold); color: var(--gold-soft); }
@@ -678,14 +665,14 @@ html:lang(ko) .option-label { letter-spacing: 0.06em; font-size: 0.75rem; }
 button:not(:disabled):active { opacity: 0.65; }
 
 :focus-visible { outline: 1px solid var(--gold-soft); outline-offset: 4px; }
-.hero .btn-primary:focus-visible { outline-offset: 6px; }
+.stage-start:focus-visible { outline-offset: 6px; }
 
 @media (prefers-reduced-motion: reduce) {
   .sparkles, .backdrop::after { animation: none; transition: none; }
   .fireworks { display: none; }
   .pose-phrase, .countdown { animation: none; }
   .flash { animation: none; opacity: 0.35; }
-  /* The curtains open at once, and the fairy lights stay lit */
+  /* The curtains open at once, and the diamond lights stay as they are */
   .curtain { transition: none; }
-  .lights i { animation: none; }
+  .dot.current { animation: none; }
 }

@@ -20,8 +20,10 @@ const CONFIG = {
 // ---- Languages ----
 
 const LANGUAGES = ["en", "ko"];
-// Every fresh load starts in Korean. The choice is never saved, so nothing remembers it.
-const DEFAULT_LANGUAGE = "ko";
+// Used until detectLanguage() runs in init(), and when nothing is known about the language
+const FALLBACK_LANGUAGE = "en";
+// A choice made with the EN | 한국어 toggle is remembered under this key, if storage allows
+const LANGUAGE_KEY = "photoria-language";
 
 // Every text in the interface: [English, Korean]. index.html refers to these
 // keys in its data-i18n attributes; names of filters and backgrounds are looked
@@ -36,6 +38,7 @@ const STRINGS = {
   booth: ["Photo booth", "포토부스"],
   start: ["Shoot", "촬영"],
   cancel: ["Cancel", "취소"],
+  instagram: ["Follow along on Instagram", "인스타그램에서 팔로우하기"],
   progress: ["{done} of {total} cuts taken", "{total}컷 중 {done}컷 촬영"],
   progressTaking: ["Taking cut {cut} of {total}", "{total}컷 중 {cut}번째 컷 촬영 중"],
 
@@ -471,6 +474,7 @@ const el = {
   langEn: $("langEn"),
   langKo: $("langKo"),
   booth: $("booth"),
+  boothArt: $("boothArt"),
   posePhrase: $("posePhrase"),
   stage: $("stage"),
   camera: $("camera"),
@@ -500,7 +504,7 @@ const el = {
 };
 
 const state = {
-  language: DEFAULT_LANGUAGE,
+  language: FALLBACK_LANGUAGE,
   status: { key: "", params: {}, tone: "info" }, // see setStatus()
   progress: { done: 0, current: -1 }, // see setProgress()
   onBooth: true, // the booth is on screen; false once the result replaces it
@@ -610,9 +614,39 @@ function applyFilter(filterId) {
 
 // ---- Language switch ----
 
-// Not saved anywhere: a fresh load starts in Korean again.
+// The saved choice, or null. Storage can be blocked (private browsing, some embedded
+// browsers), so every access is guarded and the page works without it.
+function savedLanguage() {
+  try {
+    const saved = localStorage.getItem(LANGUAGE_KEY);
+    return LANGUAGES.includes(saved) ? saved : null;
+  } catch {
+    return null;
+  }
+}
+
+// The browser's first language: the first entry of navigator.languages (its order of
+// preference), or navigator.language without it. Korean only when that first entry is
+// Korean (ko, ko-KR, ko_KR); any other language, or none at all, is English.
+function browserLanguage() {
+  const list = Array.isArray(navigator.languages) ? navigator.languages : [];
+  const first = [...list, navigator.language].find((code) => typeof code === "string" && code.trim()) || "";
+  return /^ko([-_]|$)/i.test(first.trim()) ? "ko" : FALLBACK_LANGUAGE;
+}
+
+// A saved choice wins; otherwise the browser's first language decides.
+function detectLanguage() {
+  return savedLanguage() || browserLanguage();
+}
+
+// The EN | 한국어 toggle: the choice is remembered in this browser, if storage allows.
 function chooseLanguage(language) {
   state.language = language;
+  try {
+    localStorage.setItem(LANGUAGE_KEY, language);
+  } catch {
+    // Not remembered: the choice still holds until the page is closed
+  }
   applyLanguage();
 }
 
@@ -671,7 +705,7 @@ function setProgress(done, current = -1) {
   renderProgress();
 }
 
-// One brass light per cut, lit once the cut is taken
+// One diamond light per cut on the painted banner, lit once the cut is taken
 function renderProgress() {
   const { done, current } = state.progress;
   const total = CONFIG.cuts;
@@ -1269,7 +1303,7 @@ const FIREWORK_COLORS = ["#ffd98a", "#f6e6bd", "#f0a6b5", "#fff8ea"]; // gold, c
 const FIREWORK_GRAVITY = 70; // pixels per second squared, on a screen 400 pixels high
 const FIREWORK_DRAG = 1.6; // the sparks slow down by this share a second
 const FIREWORK_TAIL = 8; // trail points kept behind each rocket and spark
-const FIREWORK_CLEAR = 0.03; // share of the screen height kept clear around the walnut frame
+const FIREWORK_CLEAR = 0.03; // share of the screen height kept clear around the booth
 const fireworks = { ctx: null, rockets: [], sparks: [], width: 0, height: 0, frame: 0, last: 0, clock: 0, next: 0, launched: 0 };
 
 const between = (min, max) => min + Math.random() * (max - min);
@@ -1284,10 +1318,10 @@ function acrossSpot() {
   return Math.random() < 0.5 ? between(0.04, 0.32) : between(0.68, 0.96);
 }
 
-// The walnut frame's rectangle on screen, or null when it cannot be measured (no layout,
-// hidden, or off screen). The section itself is not used: it has padding above the frame.
+// The painted booth's rectangle on screen, or null when it cannot be measured (no layout,
+// hidden, or off screen). The section itself is not used: it has padding above the booth.
 function boothBox() {
-  const frame = el.booth.querySelector?.(".walnut");
+  const frame = el.booth.querySelector?.(".booth");
   if (typeof frame?.getBoundingClientRect !== "function") return null;
   const box = frame.getBoundingClientRect();
   if (!(box.width > 0 && box.height > 0)) return null;
@@ -1305,9 +1339,9 @@ function fallbackSpot() {
 }
 
 // Where a rocket bursts, as fractions of the screen: across and down. The burst stays in
-// exposed sky: the band above the walnut frame (more often, so the centre only appears
-// there), or a gutter clearly to either side of it. Nothing bursts behind the frame; null
-// when the frame leaves no exposed sky at all, and that launch is skipped.
+// exposed sky: the band above the booth (more often, so the centre only appears
+// there), or a gutter clearly to either side of it. Nothing bursts behind the booth; null
+// when the booth leaves no exposed sky at all, and that launch is skipped.
 function burstSpot() {
   const box = boothBox();
   if (!box) return fallbackSpot();
@@ -1500,10 +1534,19 @@ function initFireworks() {
 // ---- Wire up ----
 
 function init() {
+  // Before any text is written: a saved choice, else the browser's first language
+  state.language = detectLanguage();
+
   // The painting behind the booth: assets/backdrop.js is loaded before this file
   if (window.PHOTORIA_BACKDROP) {
     const art = `url("${window.PHOTORIA_BACKDROP}")`;
     $("backdropArt").style.backgroundImage = art;
+  }
+  // The painted booth: assets/booth.js is loaded before this file, as the backdrop is.
+  // The curtains reuse the same painting, so the closed stage is the painted velvet.
+  if (window.PHOTORIA_BOOTH) {
+    el.boothArt.src = window.PHOTORIA_BOOTH;
+    document.documentElement.style.setProperty("--booth-art", `url("${window.PHOTORIA_BOOTH}")`);
   }
   el.langEn.addEventListener("click", () => chooseLanguage("en"));
   el.langKo.addEventListener("click", () => chooseLanguage("ko"));

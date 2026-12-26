@@ -4,21 +4,23 @@ An online photo booth for New Year's Eve in Hollywood, Los Angeles, after a pain
 fireworks burst over the top corners of a palm-lined boulevard at midnight, with
 movie-palace marquees and the Hollywood sign faint in the hills. Open the page on your phone, press **Shoot** (촬영), follow the pose
 phrase under the camera, then pick a filter and a background, and save or share the
-finished strip. In Korean (default) and English.
+finished strip. In English or Korean, chosen from your browser language.
 
 ## How the page works
 
 1. **Header**: the name in gold serif over the top of the painting, with the
    language toggle (EN | 한국어) on a dark-glass pill beside it.
-2. **Booth**: a dark walnut cafe frame with a midnight navy awning, brass corners and
-   fairy lights, around the live camera. The closed stage is hidden behind red velvet
-   curtains, with the **Shoot** (촬영) button in the middle of them. Pressing it asks
-   for the camera first. Once the camera is allowed, the curtains slide open to the
-   sides over about 2 seconds, and then the 3-second timer starts. If the camera is
-   refused or fails, the curtains stay closed and the booth says why.
-   Under the frame, a walnut banner has one brass light per cut, and the pose phrase
-   sits under it on a small glass pill. While shooting, **Cancel** is pinned to the
-   bottom of the screen (beside the camera on short screens) and closes the curtains again.
+2. **Booth**: a painted 1920s Art Deco booth, black lacquer and gold, with burgundy velvet
+   curtains. The camera shows through the painted opening. The closed stage is hidden
+   behind red velvet curtains, and the **Shoot** (촬영) button is on the gold plaque
+   in the middle of them. Pressing it asks for the camera first. Once the camera is
+   allowed, the curtains slide open to the sides, over the painted frame, in about 2 seconds,
+   and then the 3-second timer starts. If the camera is refused or fails, the
+   curtains stay closed and the booth says why.
+   The four diamonds of the painted banner light up as the cuts are taken. The pose
+   phrase sits under the booth on a small glass pill, and the Instagram link is under
+   that. While shooting, **Cancel** is pinned to the bottom of the screen (beside the
+   camera on short screens) and closes the curtains again.
 3. **Your strip**: appears once the four photos are taken. It replaces the booth, so
    the page cannot scroll back up to it. A **×** (닫기 / Close) in the top right corner
    of the panel closes it and returns to the booth. Below the strip, in order: the
@@ -43,8 +45,8 @@ reachable.
   "Happy New Year" line and a small PHOTORIA wordmark in the footer, between a
   double rule of small lights (the marquee frame).
 - **3-second countdown** per shot, fixed like an offline booth. Press **Shoot**
-  (촬영) to start; Cancel stops a shoot in progress. The brass lights show how far
-  the shoot has got, and no status text is shown while shooting.
+  (촬영) to start; Cancel stops a shoot in progress. The diamond lights on the banner
+  show how far the shoot has got, and no status text is shown while shooting.
 - **Pose phrases**: 16 short poses, quoted under the camera only, in Korean and
   English: 꽃받침 / Cup your cheeks, 브이 / Peace sign, 윙크 / Wink, 손 하트 / Heart
   hands, 볼 하트 / Cheek heart, 메롱 / Tongue out, 뽀뽀 입술 / Kissy face, 쌍따봉 /
@@ -52,9 +54,14 @@ reachable.
   토끼 귀 / Bunny ears, 고양이 발 / Cat paws, 손가락 하트 / Finger heart, 양쪽 브이 /
   Double peace, 까꿍 / Peek-a-boo. Every shoot gets a new random set of four, with
   no repeats.
-- **Korean and English**: Korean on every fresh load, whatever the browser language.
-  Switch with "EN | 한국어" in the header, at any time and without losing your photos.
-  The choice is not saved: a new visit or a reload starts in Korean again.
+- **English and Korean**: the language follows the browser on a fresh load. Korean
+  when the browser's first language is Korean (`ko`, `ko-KR`); English for any other
+  language, or when the browser gives none. A choice made with "EN | 한국어" in the
+  header is remembered in this browser (in local storage, if the browser allows it),
+  and the next visit starts with it. Switching at any time keeps your photos.
+- **Instagram**: under the pose phrase, "Follow along on Instagram" (인스타그램에서
+  팔로우하기) opens the profile in a new tab. It is a plain link: the page makes no
+  request to Instagram, and the handle is not shown as text.
 - **New Year only**: one look, the painted Hollywood boulevard behind the booth.
 - **Backgrounds**, exactly five: Midnight Navy (미드나이트 네이비, the default),
   Champagne Gold (샴페인 골드), Burgundy (버건디), Emerald (에메랄드) and Ivory
@@ -81,7 +88,7 @@ reachable.
   the painted backdrop, under all the text and controls, so they never cover them.
   They are off when the device asks for reduced motion, and they pause while the tab
   is hidden.
-- The sparkles and fairy lights twinkle, and the curtains slide open over about 2
+- The sparkles twinkle, and the curtains slide open over about 2
   seconds. Everything stops with reduced motion, and the curtains open at once.
 
 ## Fujifilm
@@ -113,20 +120,25 @@ velvet.
   the calm centre (about 30% to 72% of the height) stays under the camera; on wide
   screens it anchors near the top (5%) so the painted fireworks and the Hollywood
   sign survive the crop. Apart from the fireworks, the page adds no scenery.
-- **The booth**: a dark walnut cafe frame of wood planks, with brass corner brackets,
-  a midnight navy scalloped awning across the top with gold piping, and warm fairy
-  lights along the inner edge of the wood. The banner under it is a walnut plank with
-  brass trim. The closed stage is a painted midnight-blue night, with red velvet
-  curtains over it.
+- **The booth**: one painted picture (`assets/booth.js`, 639 × 937), placed in percent
+  of its own size, so every part stays in place at any size. The camera fills the
+  painted curtain opening: 13.8% to 86.1% across and 20.1% to 73.4% down, valance
+  included; the closed curtains are the painting itself, sliding open over the frame. The Shoot plaque is centred at 49.9% across and 48.3% down, and
+  the four banner diamonds at 82.2% down, from 31.3% to 70% across. The booth is as
+  wide as fits the height left under it, at most 440px: 0.682 is the picture's width
+  to height, so the height is 1.466 times the width. Under the booth, 180px is kept
+  for the phrase, the status and the Instagram link (136px on screens 650px tall or
+  less). Landscape phones use the height instead, with 96px kept.
 - **Layout**: the header is transparent over the top of the painting. The pose
-  phrase is plain text on a glass pill beneath the banner. The status line under the
-  booth is empty when idle. The result panel is dark midnight glass with gold edges.
-- **Palette**: deep midnight navy, walnut brown and brass, the navy awning with gold
-  piping, burgundy velvet curtains, a champagne gold primary button, and cream text.
+  phrase is plain text on a glass pill beneath the booth, with the Instagram link
+  under it. The status line under the booth is empty when idle. The result panel is
+  dark midnight glass with gold edges.
+- **Palette**: deep midnight navy, the painted booth's black lacquer and gold, burgundy
+  velvet curtains, a champagne gold primary button and the Shoot plaque, and cream text.
 - **Type**: a single serif for the name, the phrases and the titles (Georgia,
   then the Myeongjo faces for Korean). Labels are tiny uppercase system sans.
   Every text over the picture has a shadow or a glass backing.
-- **Motion**: the fireworks burst on a canvas, sparkles and fairy lights twinkle on
+- **Motion**: the fireworks burst on a canvas, the sparkles twinkle on
   opacity only, the curtains slide in about 2 s, the result dims the painting a
   little, and everything stops with `prefers-reduced-motion`.
 
@@ -134,6 +146,12 @@ velvet.
 over the movie-palace marquees, palm trees and the Hollywood sign, is AI-generated for
 Photoria, in the nostalgic painting style of Michel Delacroix. It is embedded as a JPEG data URI in `assets/backdrop.js`,
 which the page loads before `app.js`.
+
+**Booth credit**: the painted 1920s Art Deco booth (black lacquer and gold sunburst
+crest, burgundy velvet curtains, a blank gold plaque and a banner with four gold
+diamonds) is an AI-generated painting made for Photoria (mock A, chosen on 2026-12-26).
+It is a transparent WebP embedded as a data URI in `assets/booth.js`, which the page
+loads before `app.js` and `app.js` shows as the booth.
 
 ## Strip marquee
 

@@ -10,12 +10,20 @@ const noop = () => {};
 const tick = () => new Promise(resolve => setImmediate(resolve));
 
 // Run the unmodified script, including init. Record canvas calls without rasterizing.
-// The app always starts in Korean, so by default this helper switches to English
-// (english: true) to keep the English assertions below readable. Tests of the Korean
-// default pass english: false. Storage is only used to check that nothing is saved.
+// The language is chosen on load as in the app: a saved choice in storage, else the
+// browser's first language (language, or languages when given). Most tests read in
+// English, so by default this helper saves English as the choice (english: true), unless
+// storage already holds one. Tests of other languages pass english: false and a language.
+// storage is a Map standing in for localStorage; blocked: true makes it throw, as private
+// browsing can.
+const LANGUAGE_KEY = 'photoria-language';
 function booth(userAgent = '', logger = console, {
-  random = Math.random, language = 'en-US', storage = new Map(), canShare = true, reduce = true, english = true,
+  random = Math.random, language = 'en-US', languages, storage = new Map(), canShare = true, reduce = true, english = true, blocked = false,
 } = {}) {
+  if (english && !storage.has(LANGUAGE_KEY)) storage.set(LANGUAGE_KEY, 'en');
+  const storageApi = blocked
+    ? { getItem() { throw new Error('storage blocked'); }, setItem() { throw new Error('storage blocked'); } }
+    : { getItem: k => storage.get(k), setItem: (k, v) => storage.set(k, v) };
   const ids = new Map(), downloads = [], revoked = [], shares = [], links = [];
   function element(tag) {
     const calls = [];
@@ -76,17 +84,16 @@ function booth(userAgent = '', logger = console, {
     },
   };
   const motion = { ...element(), matches: reduce };
-  const window = { ...element(), location: { href: 'https://example.test/booth#result' }, isSecureContext: true, matchMedia: () => motion };
-  const navigator = { userAgent, language, mediaDevices: {}, canShare: () => canShare,
+  const window = { ...element(), location: { href: 'https://example.test/booth#result' }, isSecureContext: true, matchMedia: () => motion, PHOTORIA_BOOTH: 'data:image/webp;base64,TEST' };
+  const navigator = { userAgent, language, languages, mediaDevices: {}, canShare: () => canShare,
     share: async ({ files }) => shares.push(files) };
   const api = vm.runInNewContext(js + '\n;({ el, state, CONFIG, FILTERS, BACKGROUNDS, POSES, poseName, STRINGS, stripLayout, cropToShot, renderFiltered, filteredCell, shoot, retake, photoSaves, fireworks, syncFireworks, stepFireworks, burstSpot, FIREWORK_LIMIT })', {
-    localStorage: { getItem: k => storage.get(k), setItem: (k, v) => storage.set(k, v) },
+    localStorage: storageApi,
     document, window, navigator, AbortController, Blob, File, console: logger,
     Math: Object.assign(Object.create(Math), { random }),
     URL: { createObjectURL: file => file, revokeObjectURL: url => revoked.push(url) },
     setTimeout: setImmediate, clearTimeout: clearImmediate,
   });
-  if (english) api.el.langEn.click();
   return { ...api, window, links, document, navigator, downloads, revoked, shares };
 }
 
@@ -125,8 +132,11 @@ test('booth comes first: transparent header, Shoot on the stage, phrase under th
     assert.match(result, new RegExp(`id="${id}"[^>]*role="radiogroup"[^>]*aria-label="[^"]+"`));
 });
 
-test('the Shoot button sits on the closed stage between the curtains; no status text while shooting', () => {
-  assert.match(html, /<div id="stagePlaceholder" class="stage-placeholder">\s*<div class="curtain curtain-left"[^>]*><\/div>\s*<div class="curtain curtain-right"[^>]*><\/div>\s*<button id="startButton"[^>]*data-i18n="start">Shoot<\/button>/);
+test('the Shoot button sits on the painted plaque, over the closed curtains; no status text while shooting', () => {
+  assert.match(html, /<div id="stagePlaceholder" class="stage-placeholder">\s*<div class="curtain curtain-left"[^>]*><\/div>\s*<div class="curtain curtain-right"[^>]*><\/div>\s*<\/div>\s*(?:<!--[\s\S]*?-->\s*)?<button id="startButton" class="stage-start" type="button" data-i18n="start">Shoot<\/button>/);
+  // The plaque is centred on the painted plaque, and its button is above the curtains
+  assert.match(css, /\.stage-start \{[^}]*z-index: 3;[^}]*left: 49\.9%;[^}]*top: 48\.3%;/);
+  assert.match(css, /\.stage-start \{[^}]*width: max\(20cqw, 44px\);[^}]*height: max\(9\.1cqw, 44px\);/, 'the touch target is at least 44px');
   assert.doesNotMatch(html, /<span>Photoria<\/span>/);
   assert.doesNotMatch(html, /id="retakeAll"|data-i18n="retakeAll"/);
   assert.doesNotMatch(js, /"shooting"|Shooting…|setStatus\("shooting"/);
@@ -251,9 +261,12 @@ test('one New Year look: five New Year papers and no theme switch', () => {
   assert.match(css.split(':root')[1]?.split('}')[0] || '', /--bg:/);
 });
 
-test('no network APIs or remote assets', () => {
+test('no network APIs or remote assets, except the one link to Instagram that the visitor follows', () => {
   assert.doesNotMatch(js, /\b(fetch|XMLHttpRequest|WebSocket|sendBeacon|EventSource)\b/);
-  assert.doesNotMatch(html + css, /(?:src=|href=|url\()\s*["']?(?:https?:)?\/\/|@import/i);
+  // The Instagram link is the only remote href; it is a plain link, not a request the page makes
+  const INSTAGRAM = 'https://www.instagram.com/minoooo_log/';
+  assert.equal(html.split(`href="${INSTAGRAM}"`).length - 1, 1);
+  assert.doesNotMatch(html.replace(`href="${INSTAGRAM}"`, '') + css, /(?:src=|href=|url\()\s*["']?(?:https?:)?\/\/|@import/i);
 });
 
 test('README covers defaults, options, local processing and static serving', () => {
@@ -616,14 +629,14 @@ test('fireworks: the first rocket goes up soon after load, then one every 0.9 to
   }
 });
 
-// The walnut frame's rectangle, as the browser would report it (left, right, top, bottom in pixels)
+// The painted booth's rectangle, as the browser would report it (left, right, top, bottom in pixels)
 function boothAt(app, [left, right, top, bottom]) {
   const frame = { getBoundingClientRect: () => ({ left, right, top, bottom, width: right - left, height: bottom - top }) };
-  app.el.booth.querySelector = selector => (selector === '.walnut' ? frame : null);
+  app.el.booth.querySelector = selector => (selector === '.booth' ? frame : null);
 }
 
-test('fireworks burst in the sky around the walnut frame, never behind it', () => {
-  // Phone frames: the awning starts at 16% (320x568) and 25% (390x844) of the height
+test('fireworks burst in the sky around the painted booth, never behind it', () => {
+  // Phone booths: the booth's top is at 16% (320x568) and 25% (390x844) of the height
   const cases = [
     { w: 320, h: 568, box: [6.4, 313.6, 0.16 * 568, 0.9 * 568], corners: true },
     { w: 390, h: 844, box: [8, 382, 0.25 * 844, 0.9 * 844], corners: true },
@@ -645,8 +658,8 @@ test('fireworks burst in the sky around the walnut frame, never behind it', () =
     }
     const aboveShare = spots.filter(([, y]) => y <= top - clear + 1e-6).length / spots.length;
     if (corners) {
-      // The frame spans nearly the whole width: every burst sits in the band above the awning
-      assert.equal(aboveShare, 1, `${w}x${h}: all bursts above the awning`);
+      // The booth spans nearly the whole width: every burst sits in the band above it
+      assert.equal(aboveShare, 1, `${w}x${h}: all bursts above the booth`);
       const cornerShare = spots.filter(([x]) => x < 0.32 * w || x > 0.68 * w).length / spots.length;
       assert.ok(cornerShare > 0.8, `${w}x${h}: corner share ${cornerShare}`);
     } else {
@@ -664,7 +677,7 @@ test('fireworks burst in the sky around the walnut frame, never behind it', () =
   }
 });
 
-test('fireworks fall back to the fractions when the walnut frame cannot be measured or is off screen', () => {
+test('fireworks fall back to the fractions when the booth cannot be measured or is off screen', () => {
   const app = fireworkBooth();
   Object.assign(app.window, { innerWidth: 390, innerHeight: 844 });
   app.window.events.resize();
@@ -856,7 +869,7 @@ test('fireworks keep their place on rotation and limit large canvas sizes', () =
   assert.ok(el.fireworks.width * el.fireworks.height < 2110000);
 });
 
-test('the progress lights: one brass light per cut, lit as each is taken', () => {
+test('the progress lights: one diamond light per cut, lit as each is taken', () => {
   assert.match(css, /\.dot\.lit \{/);
   assert.match(js, /classList\.add\("lit"\)/);
   assert.doesNotMatch(js, /classList\.add\("done"\)/);
@@ -1134,27 +1147,98 @@ test('iOS asks for a fresh tap when the strip is still encoding at the tap', asy
   assert.equal(shares.length, 1);
 });
 
-test('the camera is full width of the booth and the phrase sits under it', () => {
+test('the camera fills the painted opening, and the phrase sits under the booth', () => {
   assert.match(html, /id="camera"[^]*id="poseGuide"/);
-  assert.match(css, /\.booth\s*\{[^}]*display: flex;[^}]*\}/);
+  assert.match(css, /\.booth-frame \{[^}]*width: var\(--booth-w\)/);
+  assert.match(css, /\.stage, \.stage-placeholder \{\s*position: absolute; left: 13\.8%; top: 20\.1%; width: 72\.3%; height: 53\.3%;/);
+  assert.match(css, /\.stage \{[^}]*overflow: hidden;/);
   assert.doesNotMatch(css, /grid-template-columns:\s*30%/);
   assert.match(css, /\.is-cancel\s*\{[^}]*position: fixed;[^}]*bottom:/);
 });
 
-test('the walnut booth: wood frame, brass brackets, midnight navy awning, fairy lights and a brass banner', () => {
-  assert.match(html, /<div class="walnut">\s*<div class="awning" aria-hidden="true"><\/div>/);
-  assert.equal((html.match(/class="brass brass-/g) || []).length, 4);
-  assert.match(html, /<div class="lights" aria-hidden="true"><i><\/i><i><\/i><i><\/i><i><\/i><\/div>/);
-  assert.match(html, /<div class="banner">\s*<div id="progressDots"/);
-  assert.match(css, /\.walnut-body \{[^}]*walnut/);
-  assert.match(css, /\.awning \{[^}]*var\(--fold\)/);
-  assert.match(css, /--awning: #1b2d52;/);
-  assert.match(css, /--fold: linear-gradient\(90deg, #0b1830, var\(--awning\)/);
-  assert.doesNotMatch(css, /cranberry|--action-a: #8e2236/);
-  assert.match(css, /\.awning::after \{[\s\S]*radial-gradient\(ellipse/);
-  assert.match(css, /\.banner \{[^}]*brass/);
+test('the painted booth: the picture loads before the script and fills the booth, with the stage, plaque and diamonds in percent', () => {
+  assert.match(html, /<script src="assets\/backdrop\.js"><\/script>\s*<script src="assets\/booth\.js"><\/script>\s*<script src="app\.js"><\/script>/);
+  const picture = read('assets/booth.js');
+  assert.match(picture, /^\/\/ Painted/);
+  assert.match(picture, /window\.PHOTORIA_BOOTH =\s*"data:image\/webp;base64,/);
+  // The painting is a WebP whose canvas is 639 x 937 (the VP8X header), so the booth is 0.682 wide to high.
+  // The data URI is split over several quoted lines, so the quoted pieces are joined first.
+  const payload = [...picture.matchAll(/"([^"]*)"/g)].map(m => m[1]).join('').replace('data:image/webp;base64,', '');
+  const bytes = Buffer.from(payload, 'base64');
+  assert.equal(bytes.toString('ascii', 8, 12), 'WEBP');
+  assert.equal(bytes.toString('ascii', 12, 16), 'VP8X');
+  assert.equal(1 + bytes.readUIntLE(24, 3), 639, 'width');
+  assert.equal(1 + bytes.readUIntLE(27, 3), 937, 'height');
+  assert.match(html, /<img id="boothArt" class="booth-art" alt="" aria-hidden="true" draggable="false" \/>/);
+  assert.match(js, /el\.boothArt\.src = window\.PHOTORIA_BOOTH;/);
+  assert.match(js, /setProperty\("--booth-art"/, 'the curtains reuse the painting');
+  assert.equal(booth().el.boothArt.src, 'data:image/webp;base64,TEST', 'the script sets the picture');
+  assert.match(css, /\.booth \{[^}]*aspect-ratio: 639 \/ 937;/);
+  assert.match(css, /\.booth-art \{[^}]*filter: drop-shadow\(0 22px 26px rgba\(0, 0, 0, 0\.55\)\)/);
+  // Progress diamonds: centres at 31.3%, 44%, 56.5% and 70% across, 82.2% down
+  assert.match(css, /\.dot \{[^}]*top: 82\.2%;/);
+  for (const [n, x] of [[1, '31.3'], [2, '44'], [3, '56.5'], [4, '70']])
+    assert.match(css, new RegExp(`\\.dot:nth-child\\(${n}\\) \\{ left: ${x.replace('.', '\\.')}%; \\}`));
+  assert.match(css, /\.hero:has\(\.is-cancel:not\(\[hidden\]\)\) \.instagram \{ visibility: hidden; \}/, 'Instagram steps aside while shooting');
+  // The closed curtains are the painting itself, offset to line up with the booth
+  assert.match(css, /\.curtain \{[^}]*var\(--booth-art/);
+  assert.match(css, /\.curtain-left \{ background-position: 0 0, -13\.8cqw -29\.5cqw/);
+  assert.match(css, /\.curtain-right \{[^}]*background-position: 0 0, -49\.95cqw -29\.5cqw/);
+  assert.match(html, /<div id="progressDots" class="progress-dots"><\/div>/);
+  // The old walnut booth, its awning, lights and banner are gone from the page and the code
+  assert.doesNotMatch(html, /walnut|awning|class="lights"|brass|class="banner"/);
+  assert.doesNotMatch(css, /walnut|awning|\.lights|\.brass|\.banner|--fold:|cranberry|--action-a: #8e2236/);
+  assert.doesNotMatch(js, /walnut|awning|\.banner\b/);
   assert.doesNotMatch(css + html, /gilt|champagne-gilt|cream mat|\.mat\b/i);
-  assert.match(css, /[.]booth \{[^}]*70dvh[^}]*safe-area-inset-bottom/);
+  // Placeholder backing is dark burgundy and black, not the old flat blue
+  assert.match(css, /\.stage \{[^}]*#3a0812[^}]*#0a0205/);
+  assert.doesNotMatch(css, /#223252|#17223a/);
+});
+
+test('the booth sizes from the height left under it, so the page fits with no scroll', () => {
+  // The stylesheet's formulas, checked at the three sizes named in the design
+  assert.match(css, /--booth-w: min\(100vw - 44px, 440px, calc\(\(100dvh - max\(calc\(var\(--header\) \+ 12px\), 14dvh\) - 180px - env\(safe-area-inset-bottom\)\) \* 0\.682\)\);/);
+  assert.match(css, /@media \(max-height: 650px\) \{\s*\.hero \{\s*--booth-w: min\(100vw - 44px, 440px, calc\(\(100dvh - max\(calc\(var\(--header\) \+ 8px\), 12dvh\) - 136px/);
+  const header = 60;
+  const sizes = [
+    { vw: 320, vh: 568, reserve: 136, top: 8 }, // short: the rule for screens 650px tall or less
+    { vw: 390, vh: 844, reserve: 180, top: 12 },
+    { vw: 1440, vh: 900, reserve: 180, top: 12 },
+  ];
+  const expected = { 320: 248, 390: 346, 1440: 404 };
+  for (const { vw, vh, reserve, top } of sizes) {
+    const booth = Math.min(vw - 44, 440, (vh - Math.max(header + top, vh * (reserve === 136 ? 0.12 : 0.14)) - reserve) * 0.682);
+    assert.ok(Math.abs(booth - expected[vw]) < 3, `${vw}x${vh}: booth ${booth.toFixed(1)}`);
+    // Booth top, then the booth at 1.466 times its width, then the reserve: all within the screen
+    const top0 = Math.max(header + top, vh * (reserve === 136 ? 0.12 : 0.14));
+    assert.ok(top0 + booth / 0.682 + reserve <= vh + 1e-6, `${vw}x${vh}: the booth and its reserve fit`);
+  }
+  // Landscape phones: the booth takes the height left, with the reserve for the phrase
+  assert.match(css, /@media \(max-height: 500px\) \{[\s\S]*--booth-w: min\(51vw, calc\(\(100dvh - var\(--header\) - 96px - env\(safe-area-inset-bottom\)\) \* 0\.682\)\);/);
+  // The under-booth stack on short screens: phrase 46px, status 34px, Instagram 44px, in 136px
+  assert.match(css, /\.instagram \{ min-height: 34px; margin-top: 10px; padding: 4px 14px; \}/);
+});
+
+test('Instagram sits under the phrase: a text link with a gold glyph, no handle in the visible text', () => {
+  const link = html.match(/<a class="instagram" href="([^"]+)" target="_blank" rel="noopener">([\s\S]*?)<\/a>/);
+  assert.ok(link, 'the link is in the page');
+  assert.equal(link[1], 'https://www.instagram.com/minoooo_log/');
+  assert.match(link[2], /<svg class="instagram-glyph"[^>]*aria-hidden="true"/);
+  const visible = link[2].replace(/<svg[\s\S]*?<\/svg>/, '').replace(/<[^>]+>/g, '').trim();
+  assert.equal(visible, 'Follow along on Instagram');
+  assert.doesNotMatch(visible, /minoooo|_log|@/);
+  assert.deepEqual([...booth().STRINGS.instagram], ['Follow along on Instagram', '인스타그램에서 팔로우하기']);
+  // Below the phrase and the status, above Cancel (which is pinned while shooting)
+  assert.ok(html.indexOf('id="poseGuide"') < html.indexOf('id="statusMessage"'));
+  assert.ok(html.indexOf('id="statusMessage"') < html.indexOf('class="instagram"'));
+  assert.ok(html.indexOf('class="instagram"') < html.indexOf('id="cancelButton"'));
+  assert.match(css, /\.instagram \{[^}]*border-radius: 999px;[^}]*background: var\(--sign\);/);
+  // The text follows the language, and the link keeps its target
+  const en = booth();
+  const node = app => app.document.querySelectorAll('[data-i18n]').find(n => n.dataset.i18n === 'instagram');
+  assert.equal(node(en).textContent, 'Follow along on Instagram');
+  const ko = booth('', console, { language: 'ko-KR', storage: new Map(), english: false });
+  assert.equal(node(ko).textContent, '인스타그램에서 팔로우하기');
 });
 
 test('only a failed current strip encoding clears the cached promise', async () => {
@@ -1214,41 +1298,73 @@ test('a second download retries failed on-demand encoding when sharing is unavai
   assert.equal(downloads.length, 1);
 });
 
-test('Korean on every fresh load, whatever the browser language; the choice is never saved', () => {
-  const fresh = booth('', console, { language: 'en-US', storage: new Map(), english: false });
-  assert.equal(fresh.state.language, 'ko');
-  assert.equal(fresh.document.documentElement.lang, 'ko');
-  assert.equal(fresh.el.langKo['aria-pressed'], 'true');
-  assert.equal(fresh.el.langEn['aria-pressed'], 'false');
-  assert.equal(fresh.el.downloadStripButton.textContent, '사진 저장');
-  assert.equal(fresh.el.downloadPhotosButton.textContent, '한 컷씩 저장');
-  assert.equal(fresh.el.shareButton.textContent, '공유');
-  assert.match(html, /<html lang="ko"/);
-  assert.match(html, /<button id="langEn" type="button" lang="en" aria-pressed="false">EN<\/button>\s*<span aria-hidden="true">\|<\/span>\s*<button id="langKo" type="button" lang="ko" aria-pressed="true">한국어<\/button>/);
-  assert.equal(booth('iPhone', console, { language: 'ko-KR', storage: new Map(), english: false }).el.shareButton.textContent, '공유');
+test('the language follows the browser: Korean only when its first language is Korean, English otherwise', () => {
+  const cases = [
+    { language: 'ko-KR', languages: undefined, want: 'ko' },
+    { language: 'ko', languages: undefined, want: 'ko' },
+    { language: 'ko_KR', languages: undefined, want: 'ko' },
+    { language: 'en-US', languages: undefined, want: 'en' },
+    { language: 'ja-JP', languages: undefined, want: 'en' },
+    { language: 'kok', languages: undefined, want: 'en', note: 'not Korean: no separator after ko' },
+    { language: '', languages: undefined, want: 'en', note: 'no language information' },
+    { language: 'en-US', languages: ['ko-KR', 'en-US'], want: 'ko', note: 'the first entry decides' },
+    { language: 'ko-KR', languages: ['en-US', 'ko-KR'], want: 'en', note: 'a Korean second choice does not count' },
+    { language: 'en-US', languages: [], want: 'en', note: 'an empty list falls back to language' },
+  ];
+  for (const { language, languages, want, note } of cases) {
+    const app = booth('', console, { language, languages, storage: new Map(), english: false });
+    const label = `${JSON.stringify(languages ?? language)}${note ? ` (${note})` : ''}`;
+    assert.equal(app.state.language, want, label);
+    assert.equal(app.document.documentElement.lang, want, label);
+    assert.equal(app.el.langKo['aria-pressed'], String(want === 'ko'), label);
+    assert.equal(app.el.langEn['aria-pressed'], String(want === 'en'), label);
+    assert.equal(app.el.shareButton.textContent, want === 'ko' ? '공유' : 'Share', label);
+  }
+  assert.match(html, /<html lang="en">/, 'the page starts in English until the script decides');
+  assert.match(html, /<button id="langEn" type="button" lang="en" aria-pressed="true">EN<\/button>\s*<span aria-hidden="true">\|<\/span>\s*<button id="langKo" type="button" lang="ko" aria-pressed="false">한국어<\/button>/);
   for (const [key, pair] of Object.entries(booth().STRINGS)) {
     assert.equal(pair.length, 2, key);
     assert.match(pair[1], key === 'filter.mono' ? /^B\/W$/ : /[가-힣]/, key);
     const params = s => (s.match(/\{\w+\}/g) || []).sort();
     assert.deepEqual(params(pair[0]), params(pair[1]), key);
   }
+  assert.doesNotMatch(js, /DEFAULT_LANGUAGE|Every fresh load starts in Korean/);
+});
 
-  // Switching works both ways, and nothing is written to storage
+test('a saved language wins over the browser; an unknown saved value is ignored', () => {
+  assert.equal(booth('', console, { language: 'ko-KR', storage: new Map([[LANGUAGE_KEY, 'en']]), english: false }).state.language, 'en');
+  assert.equal(booth('', console, { language: 'en-US', storage: new Map([[LANGUAGE_KEY, 'ko']]), english: false }).state.language, 'ko');
+  assert.equal(booth('', console, { language: 'ko-KR', storage: new Map([[LANGUAGE_KEY, 'fr']]), english: false }).state.language, 'ko');
+});
+
+test('the toggle remembers the choice, and the next visit starts with it', () => {
   const storage = new Map();
-  const app = booth('', console, { storage });
-  assert.equal(app.document.documentElement.lang, 'en');
+  const app = booth('', console, { language: 'en-US', storage, english: false });
+  assert.equal(app.state.language, 'en');
   app.el.langKo.click();
   assert.equal(app.document.documentElement.lang, 'ko');
   assert.equal(app.el.downloadStripButton.textContent, '사진 저장');
-  app.el.langEn.click();
+  assert.equal(storage.get(LANGUAGE_KEY), 'ko', 'the choice is saved');
+  // A new visit, in the same browser, with English as the browser language: Korean again
+  const next = booth('', console, { language: 'en-US', storage, english: false });
+  assert.equal(next.state.language, 'ko');
+  next.el.langEn.click();
+  assert.equal(storage.get(LANGUAGE_KEY), 'en');
+  assert.equal(next.el.downloadStripButton.textContent, 'Download strip');
+});
+
+test('blocked storage does not break the page: the language still follows the browser, and the toggle still works', () => {
+  const app = booth('', console, { language: 'ko-KR', blocked: true, english: false });
+  assert.equal(app.state.language, 'ko');
+  assert.equal(app.el.shareButton.textContent, '공유');
+  assert.doesNotThrow(() => app.el.langEn.click());
+  assert.equal(app.state.language, 'en');
   assert.equal(app.el.downloadStripButton.textContent, 'Download strip');
-  assert.equal(storage.size, 0, 'the choice is not saved');
-  assert.equal(booth('', console, { language: 'en-US', storage, english: false }).state.language, 'ko');
-  assert.doesNotMatch(js, /localStorage|photoria-language|LANGUAGE_KEY|detectLanguage/);
+  assert.doesNotThrow(() => booth('', console, { blocked: true, english: false }));
 });
 
 test('Korean labels for filters, papers and poses', () => {
-  const { el, poseName } = booth('', console, { storage: new Map(), english: false });
+  const { el, poseName } = booth('', console, { language: 'ko-KR', storage: new Map(), english: false });
   const labels = picker => picker.children.map(c => c.textContent);
   assert.deepEqual(labels(el.resultFilterPicker), ['일반', '후지 필름', 'B/W']);
   assert.deepEqual(labels(el.resultBackgroundPicker), ['미드나이트 네이비', '샴페인 골드', '버건디', '에메랄드', '아이보리']);
@@ -1397,7 +1513,7 @@ test('the × closes the result and returns to the booth like Retake: closed curt
   const { el, state } = app;
   await capture(app);
   assert.equal(el.closeResultButton['aria-label'], 'Close');
-  assert.equal(booth('', console, { english: false }).el.closeResultButton['aria-label'], '닫기');
+  assert.equal(booth('', console, { language: 'ko-KR', english: false }).el.closeResultButton['aria-label'], '닫기');
   app.constraints = null;
   el.closeResultButton.click();
   assert.equal(el.booth.hidden, false);
