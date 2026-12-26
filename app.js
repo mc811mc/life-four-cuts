@@ -8,7 +8,7 @@
 const CONFIG = {
   cuts: 4, // always four
   timerSeconds: 3,
-  caption: "Merry Christmas", // fixed under the photos on every strip
+  caption: "Happy New Year", // fixed under the photos on every strip
   defaultFilter: "natural",
   defaultBackground: "midnight",
   shotWidth: 1200, // each stored cut, 4:3
@@ -20,8 +20,10 @@ const CONFIG = {
 // ---- Languages ----
 
 const LANGUAGES = ["en", "ko"];
-// Every fresh load starts in Korean. The choice is never saved, so nothing remembers it.
-const DEFAULT_LANGUAGE = "ko";
+// Used until detectLanguage() runs in init(), and when nothing is known about the language
+const FALLBACK_LANGUAGE = "en";
+// A choice made with the EN | 한국어 toggle is remembered under this key, if storage allows
+const LANGUAGE_KEY = "photoria-language";
 
 // Every text in the interface: [English, Korean]. index.html refers to these
 // keys in its data-i18n attributes; names of filters and backgrounds are looked
@@ -36,6 +38,7 @@ const STRINGS = {
   booth: ["Photo booth", "포토부스"],
   start: ["Shoot", "촬영"],
   cancel: ["Cancel", "취소"],
+  instagram: ["Follow along on Instagram", "인스타그램에서 팔로우하기"],
   progress: ["{done} of {total} cuts taken", "{total}컷 중 {done}컷 촬영"],
   progressTaking: ["Taking cut {cut} of {total}", "{total}컷 중 {cut}번째 컷 촬영 중"],
 
@@ -55,6 +58,7 @@ const STRINGS = {
   filter: ["Filter", "필터"],
   background: ["Background", "배경"],
   retakePhotos: ["Retake photos", "사진 다시 찍기"],
+  close: ["Close", "닫기"],
   stripLabel: ["Photo strip, {cuts} cuts", "{cuts}컷 사진"],
 
   // Status messages
@@ -90,11 +94,11 @@ const STRINGS = {
   "filter.fuji": ["Fujifilm", "후지 필름"],
   "filter.mono": ["B/W", "B/W"],
 
-  "background.evergreen": ["Evergreen", "에버그린"],
-  "background.cranberry": ["Cranberry", "크랜베리"],
-  "background.cream": ["Cream", "크림"],
-  "background.champagne": ["Champagne Gold", "샴페인 골드"],
   "background.midnight": ["Midnight Navy", "미드나이트 네이비"],
+  "background.champagne": ["Champagne Gold", "샴페인 골드"],
+  "background.burgundy": ["Burgundy", "버건디"],
+  "background.emerald": ["Emerald", "에메랄드"],
+  "background.ivory": ["Ivory", "아이보리"],
 };
 
 // The pose phrases: [English, Korean]. Sixteen to choose from, four per shoot.
@@ -211,13 +215,14 @@ const INKS = {
   light: { ink: "#2a0b10", sub: "#5e1220", line: "#9c7a3e", bulb: "#d9a94e", halo: "rgba(190, 140, 60, 0.2)" },
 };
 
-// Exactly five papers, all Christmas colours. dark: the paper is dark, so the ink is light.
+// Exactly five papers, in the order of the picker, all New Year colours. The first is
+// the default. dark: the paper is dark, so the ink is light.
 const BACKGROUNDS = {
-  evergreen: { color: "#1d4330", dark: true },
-  cranberry: { color: "#7a1a2c", dark: true },
-  cream: { color: "#f4ecda", dark: false },
-  champagne: { color: "#e6cd98", dark: false },
   midnight: { color: "#17223a", dark: true },
+  champagne: { color: "#e6cd98", dark: false },
+  burgundy: { color: "#6b1528", dark: true },
+  emerald: { color: "#1d4330", dark: true },
+  ivory: { color: "#f4ecda", dark: false },
 };
 
 // ---- Filters ----
@@ -469,6 +474,7 @@ const el = {
   langEn: $("langEn"),
   langKo: $("langKo"),
   booth: $("booth"),
+  boothArt: $("boothArt"),
   posePhrase: $("posePhrase"),
   stage: $("stage"),
   camera: $("camera"),
@@ -482,6 +488,7 @@ const el = {
   cancelButton: $("cancelButton"),
   retakeButton: $("retakeButton"),
   resultSection: $("resultSection"),
+  closeResultButton: $("closeResultButton"),
   stripPrint: $("stripPrint"),
   stripCanvas: $("stripCanvas"),
   shareButton: $("shareButton"),
@@ -493,11 +500,11 @@ const el = {
   resultStatus: $("resultStatus"),
   resultFilterPicker: $("resultFilterPicker"),
   resultBackgroundPicker: $("resultBackgroundPicker"),
-  snow: $("snow"),
+  fireworks: $("fireworks"),
 };
 
 const state = {
-  language: DEFAULT_LANGUAGE,
+  language: FALLBACK_LANGUAGE,
   status: { key: "", params: {}, tone: "info" }, // see setStatus()
   progress: { done: 0, current: -1 }, // see setProgress()
   onBooth: true, // the booth is on screen; false once the result replaces it
@@ -607,9 +614,39 @@ function applyFilter(filterId) {
 
 // ---- Language switch ----
 
-// Not saved anywhere: a fresh load starts in Korean again.
+// The saved choice, or null. Storage can be blocked (private browsing, some embedded
+// browsers), so every access is guarded and the page works without it.
+function savedLanguage() {
+  try {
+    const saved = localStorage.getItem(LANGUAGE_KEY);
+    return LANGUAGES.includes(saved) ? saved : null;
+  } catch {
+    return null;
+  }
+}
+
+// The browser's first language: the first entry of navigator.languages (its order of
+// preference), or navigator.language without it. Korean only when that first entry is
+// Korean (ko, ko-KR, ko_KR); any other language, or none at all, is English.
+function browserLanguage() {
+  const list = Array.isArray(navigator.languages) ? navigator.languages : [];
+  const first = [...list, navigator.language].find((code) => typeof code === "string" && code.trim()) || "";
+  return /^ko([-_]|$)/i.test(first.trim()) ? "ko" : FALLBACK_LANGUAGE;
+}
+
+// A saved choice wins; otherwise the browser's first language decides.
+function detectLanguage() {
+  return savedLanguage() || browserLanguage();
+}
+
+// The EN | 한국어 toggle: the choice is remembered in this browser, if storage allows.
 function chooseLanguage(language) {
   state.language = language;
+  try {
+    localStorage.setItem(LANGUAGE_KEY, language);
+  } catch {
+    // Not remembered: the choice still holds until the page is closed
+  }
   applyLanguage();
 }
 
@@ -668,7 +705,7 @@ function setProgress(done, current = -1) {
   renderProgress();
 }
 
-// One brass light per cut, lit once the cut is taken
+// One diamond light per cut on the painted banner, lit once the cut is taken
 function renderProgress() {
   const { done, current } = state.progress;
   const total = CONFIG.cuts;
@@ -1253,118 +1290,263 @@ function onSaveClick(button, action) {
   });
 }
 
-// ---- Snow ----
-// Gentle snow over the painting: one canvas in the backdrop, under all the UI, so the
-// flakes never cover text. Each flake has its own size, brightness, fall speed and
-// sway. Nothing is drawn with reduced motion, and the snow pauses while the tab is hidden.
-const SNOW_FLAKES = 75;
-const snow = { ctx: null, flakes: [], width: 0, height: 0, frame: 0, last: 0 };
+// ---- Fireworks ----
+// Fireworks over the painting: rockets rise from the bottom edge and burst in the sky
+// around the booth, never behind its frame. One canvas
+// in the backdrop, under all the UI, so the sparks never cover text. Nothing is drawn with
+// reduced motion, and the show pauses while the tab is hidden.
+const FIREWORK_LIMIT = 400; // live sparks at most: a launch waits until its burst has room
+const FIREWORK_BURST = [44, 58]; // sparks in one burst
+const FIREWORK_GAP = [0.9, 1.8]; // seconds between launches
+const FIREWORK_FIRST = [0.2, 0.5]; // the first launch comes soon after the page opens
+const FIREWORK_COLORS = ["#ffd98a", "#f6e6bd", "#f0a6b5", "#fff8ea"]; // gold, champagne, rose, white
+const FIREWORK_GRAVITY = 70; // pixels per second squared, on a screen 400 pixels high
+const FIREWORK_DRAG = 1.6; // the sparks slow down by this share a second
+const FIREWORK_TAIL = 8; // trail points kept behind each rocket and spark
+const FIREWORK_CLEAR = 0.03; // share of the screen height kept clear around the booth
+const fireworks = { ctx: null, rockets: [], sparks: [], width: 0, height: 0, frame: 0, last: 0, clock: 0, next: 0, launched: 0 };
 
-function makeFlake() {
-  const r = 0.7 + Math.random() * 2; // radius in CSS pixels
-  return {
-    x: Math.random() * snow.width,
-    y: Math.random() * snow.height,
-    r,
-    fall: 10 + r * 7 + Math.random() * 8, // pixels per second; bigger flakes fall faster
-    drift: (Math.random() - 0.5) * 8, // steady sideways pixels per second
-    sway: 4 + Math.random() * 10, // pixels swung from side to side
-    swayRate: 0.4 + Math.random() * 0.6, // radians per second
-    phase: Math.random() * Math.PI * 2,
-    alpha: 0.35 + Math.random() * 0.5,
-  };
+const between = (min, max) => min + Math.random() * (max - min);
+const oneOf = (items) => items[Math.floor(Math.random() * items.length)];
+
+// Sizes scale with the screen, within limits, so the bursts look alike on phones and desktops
+const fireworkUnit = () => Math.min(Math.min(fireworks.width, fireworks.height) / 400, 1.6);
+
+// Across the screen, as a fraction: mostly the top corners and the sides, now and then the middle
+function acrossSpot() {
+  if (Math.random() < 0.12) return between(0.4, 0.6);
+  return Math.random() < 0.5 ? between(0.04, 0.32) : between(0.68, 0.96);
 }
 
-// Moves every flake on. A flake that leaves the bottom starts again above the top.
-function stepSnow(dt, seconds) {
-  const { width, height } = snow;
-  for (const f of snow.flakes) {
-    f.y += f.fall * dt;
-    // The sway is the rate of change of sway * sin(swayRate * t + phase)
-    f.x += (f.drift + f.sway * f.swayRate * Math.cos(seconds * f.swayRate + f.phase)) * dt;
-    if (f.y - f.r > height) {
-      f.y = -f.r * 2;
-      f.x = Math.random() * width;
-    }
-    if (width > 0) f.x = ((f.x % width) + width) % width; // wrap at the sides
+// The painted booth's rectangle on screen, or null when it cannot be measured (no layout,
+// hidden, or off screen). The section itself is not used: it has padding above the booth.
+function boothBox() {
+  const frame = el.booth.querySelector?.(".booth");
+  if (typeof frame?.getBoundingClientRect !== "function") return null;
+  const box = frame.getBoundingClientRect();
+  if (!(box.width > 0 && box.height > 0)) return null;
+  const { width, height } = fireworks;
+  if (box.right <= 0 || box.left >= width || box.bottom <= 0 || box.top >= height) return null;
+  return box;
+}
+
+// Without the booth's rectangle: fractions of the screen, across and down. Mostly the top
+// corners and the sides; now and then the middle, kept high.
+function fallbackSpot() {
+  if (Math.random() < 0.12) return [between(0.4, 0.6), between(0.06, 0.24)];
+  const across = Math.random() < 0.5 ? between(0.04, 0.32) : between(0.68, 0.96);
+  return [across, between(0.06, 0.42)];
+}
+
+// Where a rocket bursts, as fractions of the screen: across and down. The burst stays in
+// exposed sky: the band above the booth (more often, so the centre only appears
+// there), or a gutter clearly to either side of it. Nothing bursts behind the booth; null
+// when the booth leaves no exposed sky at all, and that launch is skipped.
+function burstSpot() {
+  const box = boothBox();
+  if (!box) return fallbackSpot();
+  const { width, height } = fireworks;
+  const clear = FIREWORK_CLEAR * height;
+  const lanes = [];
+  const above = [0.04 * height, box.top - clear]; // sky above the frame
+  if (above[1] - above[0] > 0.03 * height) lanes.push({ weight: 2, y: above });
+  for (const [left, right] of [[0.03 * width, box.left - clear], [box.right + clear, 0.97 * width]]) {
+    if (right - left > 0.04 * width) lanes.push({ weight: 1, x: [left, right], y: [0.06 * height, 0.42 * height] });
+  }
+  if (!lanes.length) return null; // no exposed sky for a burst: this launch is skipped
+  const total = lanes.reduce((sum, lane) => sum + lane.weight, 0);
+  let pick = Math.random() * total;
+  const lane = lanes.find((candidate) => (pick -= candidate.weight) < 0) || lanes[lanes.length - 1];
+  const across = lane.x ? between(...lane.x) / width : acrossSpot();
+  return [across, between(...lane.y) / height];
+}
+
+// A rocket rises straight up from the bottom edge and bursts at its spot
+function launchRocket() {
+  const { width, height } = fireworks;
+  const spot = burstSpot();
+  if (!spot) return;
+  const [across, down] = spot;
+  const burstY = down * height;
+  const flight = between(0.8, 1.2); // seconds to the burst
+  fireworks.rockets.push({
+    x: across * width, y: height, burstY, vy: -(height - burstY) / flight, color: oneOf(FIREWORK_COLORS), tail: [],
+  });
+  fireworks.launched++;
+}
+
+// A burst: sparks fly out in every direction, slow down, fall and fade out
+function burst(rocket) {
+  const unit = fireworkUnit();
+  const count = Math.round(between(...FIREWORK_BURST));
+  for (let i = 0; i < count; i++) {
+    const angle = Math.random() * Math.PI * 2;
+    const speed = between(90, 210) * unit;
+    fireworks.sparks.push({
+      x: rocket.x, y: rocket.y, ox: rocket.x, oy: rocket.y, // ox, oy: where it burst
+      vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed,
+      age: 0, life: between(1.3, 2.2), r: between(1.4, 2.4),
+      color: Math.random() < 0.7 ? rocket.color : oneOf(FIREWORK_COLORS), tail: [],
+    });
   }
 }
 
-function drawSnow() {
-  const { ctx, width, height, flakes } = snow;
+// Remembers the last few points, so each rocket and spark leaves a short trail
+function addTail(item) {
+  item.tail.push(item.x, item.y);
+  if (item.tail.length > FIREWORK_TAIL * 2) item.tail.splice(0, 2);
+}
+
+// Moves the show on by dt seconds: a launch when one is due, the rockets rise and burst,
+// and the sparks fly, fall and fade
+function stepFireworks(dt) {
+  const { width, height } = fireworks;
+  const unit = fireworkUnit();
+  fireworks.clock += dt;
+  if (fireworks.clock >= fireworks.next) {
+    // A launch waits when the sky has no room left for its burst, so the cap holds
+    const room = fireworks.sparks.length + (fireworks.rockets.length + 1) * FIREWORK_BURST[1] <= FIREWORK_LIMIT;
+    if (room) launchRocket();
+    fireworks.next = fireworks.clock + between(...FIREWORK_GAP);
+  }
+  fireworks.rockets = fireworks.rockets.filter((rocket) => {
+    addTail(rocket);
+    rocket.y += rocket.vy * dt;
+    if (rocket.y > rocket.burstY) return true;
+    rocket.y = rocket.burstY; // a slow frame must not overshoot the burst height
+    burst(rocket);
+    return false;
+  });
+  const drag = Math.exp(-FIREWORK_DRAG * dt);
+  fireworks.sparks = fireworks.sparks.filter((s) => {
+    addTail(s);
+    s.vx *= drag;
+    s.vy = s.vy * drag + FIREWORK_GRAVITY * unit * dt;
+    s.x += s.vx * dt;
+    s.y += s.vy * dt;
+    s.age += dt;
+    return s.age < s.life && s.y < height + 20 && s.x > -20 && s.x < width + 20;
+  });
+}
+
+// A rocket or a spark: a short trail, a soft halo and a bright head
+function drawStreak(ctx, item, alpha, radius) {
+  const { tail, x, y, color } = item;
+  ctx.globalAlpha = alpha * 0.5;
+  ctx.strokeStyle = color;
+  ctx.lineWidth = radius * 1.2;
+  ctx.beginPath();
+  ctx.moveTo(tail.length ? tail[0] : x, tail.length ? tail[1] : y);
+  for (let i = 2; i < tail.length; i += 2) ctx.lineTo(tail[i], tail[i + 1]);
+  ctx.lineTo(x, y);
+  ctx.stroke();
+  ctx.globalAlpha = alpha * 0.2;
+  fillCircle(ctx, x, y, radius * 2.6, color);
+  ctx.globalAlpha = alpha;
+  fillCircle(ctx, x, y, radius, color);
+}
+
+function drawFireworks() {
+  const { ctx, width, height, rockets, sparks } = fireworks;
   ctx.clearRect(0, 0, width, height);
-  ctx.fillStyle = "#fff4dc";
-  for (const f of flakes) {
-    ctx.globalAlpha = f.alpha;
-    ctx.beginPath();
-    ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
-    ctx.fill();
-  }
+  ctx.globalCompositeOperation = "lighter"; // overlapping light adds up, as real sparks do
+  for (const rocket of rockets) drawStreak(ctx, rocket, 0.9, 1.6);
+  for (const s of sparks) drawStreak(ctx, s, Math.max(0, 1 - s.age / s.life), s.r);
   ctx.globalAlpha = 1;
+  ctx.globalCompositeOperation = "source-over";
 }
 
-function snowFrame(now) {
-  snow.frame = 0;
-  // After a long pause the flakes move at most 50 ms' worth
-  const dt = snow.last ? Math.min((now - snow.last) / 1000, 0.05) : 0;
-  snow.last = now;
-  stepSnow(dt, now / 1000);
-  drawSnow();
-  snow.frame = window.requestAnimationFrame(snowFrame);
+function fireworksFrame(now) {
+  fireworks.frame = 0;
+  // After a long pause the show moves at most 50 ms' worth
+  const dt = fireworks.last ? Math.min((now - fireworks.last) / 1000, 0.05) : 0;
+  fireworks.last = now;
+  stepFireworks(dt);
+  drawFireworks();
+  fireworks.frame = window.requestAnimationFrame(fireworksFrame);
 }
 
-// Runs the snow only while the page is visible and motion is allowed
-function syncSnow() {
-  if (!snow.ctx || !window.requestAnimationFrame) return;
+// Empties the sky. Used with reduced motion, where nothing is drawn.
+function clearFireworks() {
+  fireworks.rockets = [];
+  fireworks.sparks = [];
+  if (fireworks.ctx) fireworks.ctx.clearRect(0, 0, fireworks.width, fireworks.height);
+}
+
+// Runs the show only while the page is visible and motion is allowed
+function syncFireworks() {
+  if (!fireworks.ctx || !window.requestAnimationFrame) return;
+  if (reducedMotion()) clearFireworks();
   const wanted = !document.hidden && !reducedMotion();
-  if (wanted && !snow.frame) {
-    snow.last = 0;
-    snow.frame = window.requestAnimationFrame(snowFrame);
-  } else if (!wanted && snow.frame) {
-    window.cancelAnimationFrame(snow.frame);
-    snow.frame = 0;
+  if (wanted && !fireworks.frame) {
+    fireworks.last = 0;
+    fireworks.frame = window.requestAnimationFrame(fireworksFrame);
+  } else if (!wanted && fireworks.frame) {
+    window.cancelAnimationFrame(fireworks.frame);
+    fireworks.frame = 0;
   }
 }
 
-// Sizes the canvas to the window, sharp on dense screens. The flakes are made once
-// the window has a size.
-function sizeSnow() {
-  const { width, height } = snow;
-  snow.width = window.innerWidth || 0;
-  snow.height = window.innerHeight || 0;
-  // Preserve coverage on rotation and limit the full-screen redraw to about 2 MP.
+// Sizes the canvas to the window, sharp on dense screens. The show starts once the
+// window has a size.
+function sizeFireworks() {
+  const { width, height } = fireworks;
+  fireworks.width = window.innerWidth || 0;
+  fireworks.height = window.innerHeight || 0;
+  // Keep every rocket and spark in the same place on the screen after a rotation, and
+  // scale its speed with the screen so the time left to the burst or the fade stays the same
   if (width && height) {
-    for (const f of snow.flakes) {
-      f.x *= snow.width / width;
-      f.y *= snow.height / height;
+    const across = fireworks.width / width;
+    const down = fireworks.height / height;
+    for (const item of [...fireworks.rockets, ...fireworks.sparks]) {
+      item.x *= across;
+      item.y *= down;
+      item.vy *= down;
+      if (item.vx !== undefined) item.vx *= across; // rockets only move up
+      if (item.burstY !== undefined) item.burstY *= down;
+      if (item.ox !== undefined) {
+        item.ox *= across;
+        item.oy *= down;
+      }
+      for (let i = 0; i < item.tail.length; i += 2) {
+        item.tail[i] *= across;
+        item.tail[i + 1] *= down;
+      }
     }
   }
-  const dpr = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(2100000 / (snow.width * snow.height)));
-  el.snow.width = Math.round(snow.width * dpr);
-  el.snow.height = Math.round(snow.height * dpr);
-  if (snow.ctx) snow.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  if (!snow.flakes.length && snow.width && snow.height) {
-    snow.flakes = Array.from({ length: SNOW_FLAKES }, makeFlake);
-  }
+  // Limit the full-screen redraw to about 2 MP
+  const dpr = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(2100000 / (fireworks.width * fireworks.height)));
+  el.fireworks.width = Math.round(fireworks.width * dpr);
+  el.fireworks.height = Math.round(fireworks.height * dpr);
+  if (fireworks.ctx) fireworks.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 }
 
-function initSnow() {
-  snow.ctx = el.snow.getContext ? el.snow.getContext("2d") : null; // null without canvas support
-  if (!snow.ctx) return;
-  sizeSnow();
-  window.addEventListener("resize", sizeSnow);
-  window.matchMedia("(prefers-reduced-motion: reduce)").addEventListener?.("change", syncSnow);
-  syncSnow();
+function initFireworks() {
+  fireworks.ctx = el.fireworks.getContext ? el.fireworks.getContext("2d") : null; // null without canvas support
+  if (!fireworks.ctx) return;
+  sizeFireworks();
+  fireworks.next = between(...FIREWORK_FIRST); // the first rocket goes up soon after the page opens
+  window.addEventListener("resize", sizeFireworks);
+  window.matchMedia("(prefers-reduced-motion: reduce)").addEventListener?.("change", syncFireworks);
+  syncFireworks();
 }
 
 // ---- Wire up ----
 
 function init() {
+  // Before any text is written: a saved choice, else the browser's first language
+  state.language = detectLanguage();
+
   // The painting behind the booth: assets/backdrop.js is loaded before this file
   if (window.PHOTORIA_BACKDROP) {
     const art = `url("${window.PHOTORIA_BACKDROP}")`;
     $("backdropArt").style.backgroundImage = art;
-    $("backdropFill").style.backgroundImage = art;
+  }
+  // The painted booth: assets/booth.js is loaded before this file, as the backdrop is.
+  // The curtains reuse the same painting, so the closed stage is the painted velvet.
+  if (window.PHOTORIA_BOOTH) {
+    el.boothArt.src = window.PHOTORIA_BOOTH;
+    document.documentElement.style.setProperty("--booth-art", `url("${window.PHOTORIA_BOOTH}")`);
   }
   el.langEn.addEventListener("click", () => chooseLanguage("en"));
   el.langKo.addEventListener("click", () => chooseLanguage("ko"));
@@ -1391,6 +1573,8 @@ function init() {
     if (state.run) cancelRun(state.run, "shootCancelled");
   });
   el.retakeButton.addEventListener("click", () => retake());
+  // The × in the result panel: same as Retake, the booth comes back with closed curtains
+  el.closeResultButton.addEventListener("click", () => retake());
 
   onSaveClick(el.shareButton, shareStrip);
   onSaveClick(el.downloadStripButton, downloadStrip);
@@ -1402,7 +1586,7 @@ function init() {
   // Phones freeze the camera in the background, so stop instead of capturing a stale frame.
   document.addEventListener("visibilitychange", () => {
     if (document.hidden && state.run) cancelRun(state.run, "shootHidden");
-    syncSnow(); // the snow pauses while the tab is hidden
+    syncFireworks(); // the show pauses while the tab is hidden
   });
   window.addEventListener("pagehide", () => {
     if (state.run) cancelRun(state.run, "shootStopped");
@@ -1412,7 +1596,7 @@ function init() {
   applyBackground(state.background);
   applyFilter(state.filter);
   applyLanguage();
-  initSnow();
+  initFireworks();
 }
 
 init();
