@@ -1,16 +1,16 @@
 # Photoria
 
-An online photo booth for a Christmas evening in Paris, after a winter painting: a
-snowy street at dusk, lit cafés, garland with lights, the Eiffel Tower faint in the
-sky and a Christmas tree on the right. Open the page on your phone, press **Shoot**
-(촬영), follow the pose phrase under the camera, then pick a filter and a background,
-and save or share the finished strip. In Korean (default) and English.
+An online photo booth for New Year's Eve in Hollywood, Los Angeles, after a painting:
+fireworks burst over the top corners of a palm-lined boulevard at midnight, with
+movie-palace marquees and the Hollywood sign faint in the hills. Open the page on your phone, press **Shoot** (촬영), follow the pose
+phrase under the camera, then pick a filter and a background, and save or share the
+finished strip. In Korean (default) and English.
 
 ## How the page works
 
 1. **Header**: the name in gold serif over the top of the painting, with the
    language toggle (EN | 한국어) on a dark-glass pill beside it.
-2. **Booth**: a dark walnut cafe frame with a cranberry awning, brass corners and
+2. **Booth**: a dark walnut cafe frame with a midnight navy awning, brass corners and
    fairy lights, around the live camera. The closed stage is hidden behind red velvet
    curtains, with the **Shoot** (촬영) button in the middle of them. Pressing it asks
    for the camera first. Once the camera is allowed, the curtains slide open to the
@@ -40,7 +40,7 @@ reachable.
 ## Features
 
 - **4 cuts**, always. They are stacked in a single column with the date, a
-  "Merry Christmas" line and a small PHOTORIA wordmark in the footer, between a
+  "Happy New Year" line and a small PHOTORIA wordmark in the footer, between a
   double rule of small lights (the marquee frame).
 - **3-second countdown** per shot, fixed like an offline booth. Press **Shoot**
   (촬영) to start; Cancel stops a shoot in progress. The brass lights show how far
@@ -55,10 +55,10 @@ reachable.
 - **Korean and English**: Korean on every fresh load, whatever the browser language.
   Switch with "EN | 한국어" in the header, at any time and without losing your photos.
   The choice is not saved: a new visit or a reload starts in Korean again.
-- **Christmas only**: one look, the painted Paris street behind the booth.
-- **Backgrounds**, exactly five: Evergreen (에버그린), Cranberry (크랜베리), Cream
-  (크림), Champagne Gold (샴페인 골드) and Midnight Navy (미드나이트 네이비, the
-  default). Type and lights adapt to light and dark paper.
+- **New Year only**: one look, the painted Hollywood boulevard behind the booth.
+- **Backgrounds**, exactly five: Midnight Navy (미드나이트 네이비, the default),
+  Champagne Gold (샴페인 골드), Burgundy (버건디), Emerald (에메랄드) and Ivory
+  (아이보리). Type and lights adapt to light and dark paper.
 - **Filters**, chosen after shooting, exactly three: **Normal** (일반), **Fujifilm**
   (후지 필름) and **B/W**. See the Fujifilm recipe below.
   - The strip and the saved photos use the full pass; the live camera preview uses
@@ -74,9 +74,13 @@ reachable.
   the booth says what to do about it.
 - Everything runs locally in the browser. Photos are not sent anywhere unless you
   share them.
-- **Snow**: gentle snow falls over the whole page, drawn on a canvas inside the
-  painted backdrop, under all the text and controls, so it never covers them. It is
-  off when the device asks for reduced motion, and it pauses while the tab is hidden.
+- **Fireworks**: rockets rise from the bottom of the page and burst in the upper part
+  of the screen, mostly over the top corners and the sides so the bursts stay clear of
+  the booth. A new rocket goes up every 0.9 to 1.8 seconds (the first soon after the
+  page opens), in gold, champagne, rose and white. They are drawn on a canvas inside
+  the painted backdrop, under all the text and controls, so they never cover them.
+  They are off when the device asks for reduced motion, and they pause while the tab
+  is hidden.
 - The sparkles and fairy lights twinkle, and the curtains slide open over about 2
   seconds. Everything stops with reduced motion, and the curtains open at once.
 
@@ -99,34 +103,37 @@ run the full pass, and each filtered cut is cached.
 
 ## Design
 
-A painterly Christmas evening in Paris: blue-grey snow and dusk, warm amber light
-in the windows and the lamps, cream type and cranberry red.
+A painterly New Year's Eve in Hollywood: midnight navy and warm marquee light, with
+fireworks in gold, champagne and rose over the palm trees, cream type and burgundy
+velvet.
 
 - **The painting**: one backdrop image (`assets/backdrop.js`) covers the screen edge
   to edge, fixed behind everything, on phones and desktops alike (no side bars and
-  no blurred fill). It is positioned at 35% of its height, so the calm centre
-  (about 30% to 72% of the height) stays under the camera; on wide screens its top
-  and bottom are cropped. Apart from the snow, the page adds no scenery.
+  no blurred fill). On portrait screens it is positioned at 35% of its height, so
+  the calm centre (about 30% to 72% of the height) stays under the camera; on wide
+  screens it anchors near the top (5%) so the painted fireworks and the Hollywood
+  sign survive the crop. Apart from the fireworks, the page adds no scenery.
 - **The booth**: a dark walnut cafe frame of wood planks, with brass corner brackets,
-  a cranberry scalloped awning across the top and warm fairy lights along the inner
-  edge of the wood. The banner under it is a walnut plank with brass trim. The
-  closed stage is a painted blue-grey night, with red velvet curtains over it.
+  a midnight navy scalloped awning across the top with gold piping, and warm fairy
+  lights along the inner edge of the wood. The banner under it is a walnut plank with
+  brass trim. The closed stage is a painted midnight-blue night, with red velvet
+  curtains over it.
 - **Layout**: the header is transparent over the top of the painting. The pose
   phrase is plain text on a glass pill beneath the banner. The status line under the
-  booth is empty when idle. The result panel is dark blue-grey glass with gold edges.
-- **Palette**: deep blue-grey night, walnut brown and brass, cranberry red for the
-  awning, the curtains and the primary button, and cream text.
+  booth is empty when idle. The result panel is dark midnight glass with gold edges.
+- **Palette**: deep midnight navy, walnut brown and brass, the navy awning with gold
+  piping, burgundy velvet curtains, a champagne gold primary button, and cream text.
 - **Type**: a single serif for the name, the phrases and the titles (Georgia,
   then the Myeongjo faces for Korean). Labels are tiny uppercase system sans.
   Every text over the picture has a shadow or a glass backing.
-- **Motion**: the snow falls on a canvas, sparkles and fairy lights twinkle on
+- **Motion**: the fireworks burst on a canvas, sparkles and fairy lights twinkle on
   opacity only, the curtains slide in about 2 s, the result dims the painting a
   little, and everything stops with `prefers-reduced-motion`.
 
-**Backdrop credit**: the painterly Paris Christmas backdrop is AI-generated for
-Photoria, in the nostalgic winter-Paris painting style of Michel Delacroix. It is
-embedded as a JPEG data URI in `assets/backdrop.js`, which the page loads before
-`app.js`.
+**Backdrop credit**: the painterly Hollywood New Year's Eve backdrop, with fireworks
+over the movie-palace marquees, palm trees and the Hollywood sign, is AI-generated for
+Photoria, in the nostalgic painting style of Michel Delacroix. It is embedded as a JPEG data URI in `assets/backdrop.js`,
+which the page loads before `app.js`.
 
 ## Strip marquee
 

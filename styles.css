@@ -1,10 +1,10 @@
-/* Photoria — a Christmas evening in Paris, after a winter painting.
+/* Photoria — a New Year's Eve in Hollywood, after a painting.
 
-   One painterly backdrop (assets/backdrop.js) is the whole room: a snowy street at
-   dusk, lit cafés, garland with lights across the top, the Eiffel Tower faint in the
-   sky and a Christmas tree on the right. Its calm blue-grey centre, from about 30%
-   to 72% of the height, holds the camera in a dark walnut cafe frame with a cranberry
-   awning and brass trim. The page is UI laid over the painting: a transparent header
+   One painterly backdrop (assets/backdrop.js) is the whole room: a Hollywood
+   boulevard in Los Angeles at midnight, movie-palace marquees and palm trees,
+   fireworks over the top corners and the Hollywood sign faint in the hills. Its calm midnight-navy centre, from about 30% to 72% of the height, holds the
+   camera in a dark walnut cafe frame with a midnight navy awning and brass trim. Fireworks
+   burst over the painting on a canvas in app.js. The page is UI laid over the painting: a transparent header
    with the name and the language toggle, dark blue-grey glass panels with gold
    hairlines, and the phrase as plain text under the camera on a glass pill. The
    strip's marquee frame is painted on canvas in app.js. Only opacity, transform and
@@ -14,14 +14,14 @@
    --bg, --sky, --wall, --stone       the night behind the painting, and the stone
    --walnut-*                         the booth frame and banner: dark walnut wood
    --brass-*                          the brass trim, corner brackets and progress lights
-   --cranberry                        the awning valance
+   --awning                           the midnight navy awning valance, with gold piping
    --gold, --gold-soft, --gold-dim    hairlines, rules and small type (warm amber, cream)
    --gold-hair                        the finest rules and panel edges
    --bulb, --halo, --spark            tiny light points, their soft glow, and sparkles
    --velvet…                          the red velvet curtains over the closed stage
    --ink, --muted                     type (cream)
    --panel                            dark blue-grey glass behind the controls
-   --action-a, --action-b, --action-ink   the primary button (cranberry red)
+   --action-a, --action-b, --action-ink   the primary button (champagne gold)
    --sign, --sign-ink, --sign-accent  the phrase pill */
 :root {
   --bg: #111b2b;
@@ -44,16 +44,16 @@
   --brass-light: #f4d792;
   --brass: #d6a65a;
   --brass-deep: #8a5d24;
-  --cranberry: #8a1f35;
+  --awning: #1b2d52;
   --ink: #f7f0e0;
   --muted: #d8d3c4;
   --panel: rgba(12, 19, 31, 0.78);
   --sign: rgba(10, 16, 27, 0.8);
   --sign-ink: #f7f0e0;
   --sign-accent: #e9c77f;
-  --action-a: #8e2236;
-  --action-b: #54101f;
-  --action-ink: #fbf3e2;
+  --action-a: #f7e3a8;
+  --action-b: #c99d52;
+  --action-ink: #2a1a06;
 
   color-scheme: dark;
   --serif: Georgia, "Times New Roman", "AppleMyungjo", "Nanum Myeongjo", "Noto Serif KR", Batang, "Apple SD Gothic Neo",
@@ -124,6 +124,11 @@ main:has(.result:not([hidden])) {
   position: absolute; inset: 0;
   background-repeat: no-repeat; background-size: cover; background-position: center 35%;
 }
+/* Wide screens crop the portrait painting hard top and bottom; anchor near the
+   top there so the painted fireworks and the Hollywood sign stay in frame. */
+@media (min-aspect-ratio: 1/1) {
+  .backdrop-art { background-position: center 5%; }
+}
 
 /* Gentle darkening only where the header and the bottom edge carry text */
 .backdrop::before {
@@ -137,7 +142,7 @@ main:has(.result:not([hidden])) {
 }
 body:has(.result:not([hidden])) .backdrop::after { background: rgba(4, 8, 14, 0.36); }
 
-/* A few sparkles over the snow, drifting on opacity only */
+/* A few sparkles over the painting, drifting on opacity only */
 .sparkles {
   position: absolute; inset: 0; opacity: 0.8;
   background:
@@ -155,9 +160,9 @@ body:has(.result:not([hidden])) .backdrop::after { background: rgba(4, 8, 14, 0.
   to { opacity: 0.35; }
 }
 
-/* Gentle snow: one canvas over the painting, drawn by app.js. It sits under the UI
+/* Fireworks: one canvas over the painting, drawn by app.js. It sits under the UI
    and takes no pointer events. */
-.snow { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.fireworks { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 
 /* ---- Header: transparent over the top of the painting; the name in cream and gold,
    the language toggle on one dark glass pill ---- */
@@ -214,7 +219,7 @@ html:lang(ko) .app-header h1 { letter-spacing: 0.04em; }
 }
 
 /* The frame: dark walnut planks with a warm grain, a brass bracket at each corner and
-   a cranberry awning across the top. The stage sits inside its 5% of wood. */
+   a midnight navy awning across the top. The stage sits inside its 5% of wood. */
 .walnut { position: relative; min-width: 0; container-type: inline-size; }
 .walnut-body {
   position: relative; padding: 5%;
@@ -240,14 +245,14 @@ html:lang(ko) .app-header h1 { letter-spacing: 0.04em; }
 .awning {
   position: absolute; left: -3%; right: -3%; top: -6cqw; height: 6cqw; z-index: 2;
   border-radius: 4px 4px 0 0;
-  --fold: linear-gradient(90deg, #460e1d, var(--cranberry) 24%, #ad3946 56%, #651123 96%, #3e0a17);
-  background: linear-gradient(#ffcc8766, transparent 20%, #20000766 86%, #ce995b 90%, #571020 97%),
+  --fold: linear-gradient(90deg, #0b1830, var(--awning) 24%, #36537f 56%, #15274a 96%, #081124);
+  background: linear-gradient(#ffe2a066, transparent 20%, #02060f66 86%, #d6aa62 90%, #0a1530 97%),
     var(--fold) 0 0 / calc(100% / 9) 100%;
-  filter: drop-shadow(0 3px 3px #1e0709aa);
+  filter: drop-shadow(0 3px 3px #050a16aa);
 }
 .awning::after {
   content: ""; position: absolute; left: 0; right: 0; top: 98%; height: 3.5cqw;
-  background: radial-gradient(ellipse 50% 100% at 50% 0, transparent 78%, #d49857 86%, #511322 98%),
+  background: radial-gradient(ellipse 50% 100% at 50% 0, transparent 78%, #e0b46a 86%, #0c1a33 98%),
     var(--fold);
   background-size: calc(100% / 9) 100%;
   mask: radial-gradient(ellipse 50% 100% at 50% 0, black 96%, transparent) 0 0 / calc(100% / 9) 100%;
@@ -410,7 +415,7 @@ html:lang(ko) .hero .status:not(:empty) { font-size: 0.8125rem; letter-spacing: 
 .result-status { margin: 0; max-width: none; color: var(--gold-soft); text-align: center; }
 .result-status:empty { display: none; }
 
-/* ---- Buttons: dark glass with a gold hairline; the primary one is a cranberry gradient ---- */
+/* ---- Buttons: dark glass with a gold hairline; the primary one is a champagne gold gradient ---- */
 .actions { display: flex; flex-direction: column; align-items: center; gap: 10px; }
 .btn {
   min-height: 44px; padding: 8px 20px; border: 1px solid var(--gold-dim); border-radius: 2px;
@@ -677,7 +682,7 @@ button:not(:disabled):active { opacity: 0.65; }
 
 @media (prefers-reduced-motion: reduce) {
   .sparkles, .backdrop::after { animation: none; transition: none; }
-  .snow { display: none; }
+  .fireworks { display: none; }
   .pose-phrase, .countdown { animation: none; }
   .flash { animation: none; opacity: 0.35; }
   /* The curtains open at once, and the fairy lights stay lit */

@@ -75,10 +75,11 @@ function booth(userAgent = '', logger = console, {
       return ids.get(id);
     },
   };
-  const window = { ...element(), location: { href: 'https://example.test/booth#result' }, isSecureContext: true, matchMedia: () => ({ matches: reduce }) };
+  const motion = { ...element(), matches: reduce };
+  const window = { ...element(), location: { href: 'https://example.test/booth#result' }, isSecureContext: true, matchMedia: () => motion };
   const navigator = { userAgent, language, mediaDevices: {}, canShare: () => canShare,
     share: async ({ files }) => shares.push(files) };
-  const api = vm.runInNewContext(js + '\n;({ el, state, CONFIG, FILTERS, BACKGROUNDS, POSES, poseName, STRINGS, stripLayout, cropToShot, renderFiltered, filteredCell, shoot, retake, photoSaves, snow, syncSnow })', {
+  const api = vm.runInNewContext(js + '\n;({ el, state, CONFIG, FILTERS, BACKGROUNDS, POSES, poseName, STRINGS, stripLayout, cropToShot, renderFiltered, filteredCell, shoot, retake, photoSaves, fireworks, syncFireworks, stepFireworks, burstSpot, FIREWORK_LIMIT })', {
     localStorage: { getItem: k => storage.get(k), setItem: (k, v) => storage.set(k, v) },
     document, window, navigator, AbortController, Blob, File, console: logger,
     Math: Object.assign(Object.create(Math), { random }),
@@ -241,9 +242,10 @@ test('four cuts by default with a fixed three-second timer', () => {
   assert.equal(el.progressDots.children.length, 4);
 });
 
-test('one Christmas look: five Christmas papers and no theme switch', () => {
+test('one New Year look: five New Year papers and no theme switch', () => {
   const { BACKGROUNDS } = booth();
-  assert.deepEqual(Object.keys(BACKGROUNDS), ['evergreen', 'cranberry', 'cream', 'champagne', 'midnight']);
+  assert.deepEqual(Object.keys(BACKGROUNDS), ['midnight', 'champagne', 'burgundy', 'emerald', 'ivory']);
+  assert.deepEqual(Object.values(BACKGROUNDS).map(paper => paper.dark), [true, false, true, true, false]);
   for (const paper of Object.values(BACKGROUNDS)) assert.match(paper.color, /^#[0-9a-f]{6}$/);
   assert.doesNotMatch(html + css + js, /data-theme|THEMES|applyTheme|themeSelect|newyear|\bbw\b|menu\.|frameHint/i);
   assert.match(css.split(':root')[1]?.split('}')[0] || '', /--bg:/);
@@ -256,25 +258,31 @@ test('no network APIs or remote assets', () => {
 
 test('README covers defaults, options, local processing and static serving', () => {
   const doc = read('README.md').replaceAll('*', '');
-  for (const pattern of [/4 cuts/, /3-second countdown per shot, fixed/, /Christmas only/,
+  for (const pattern of [/4 cuts/, /3-second countdown per shot, fixed/, /New Year only/,
     /Normal/, /Korean/, /PNG/, /camera is the only way/, /runs locally/, /AI-generated/, /Backdrop credit/,
-    /HTTPS/, /localhost/, /python3 -m http.server 8000/, /No\s+dependencies/, /curtain/i, /snow/i,
-    /Download strip/, /Download photos/, /2 seconds/])
+    /HTTPS/, /localhost/, /python3 -m http.server 8000/, /No\s+dependencies/, /curtain/i, /fireworks/i,
+    /Download strip/, /Download photos/, /2 seconds/, /Happy New Year/])
     assert.match(doc, pattern);
   assert.match(doc, /Fujifilm/);
   assert.match(doc, /Ilfordcolor 400/);
-  assert.doesNotMatch(doc, /New Year|B\/W theme|6 or 8|Themes/);
+  assert.doesNotMatch(doc, /B\/W theme|6 or 8|Themes/);
   assert.doesNotMatch(doc, /Pixelated|pixelat|mosaic|84 /i);
+});
+
+test('no retired seasonal wording in the page, the stylesheet, the script or the README', () => {
+  const readme = read('README.md');
+  assert.doesNotMatch(html + js + css + readme, /christmas|merry|snow|cranberry|evergreen|garland|paris|eiffel|\btree\b/i);
+  assert.equal(booth().CONFIG.caption, 'Happy New Year');
 });
 
 test('README no longer documents the removed features', () => {
   const doc = read('README.md');
   assert.doesNotMatch(doc, /Text to (a )?phone|text message|sms:|Pose phrases? (on|column|to the left)|phrase column|Caption|Retake the whole strip or a single cut|one cut/i);
-  assert.doesNotMatch(doc, /Background[^\n]*Stone|Sand|Dusty Rose|Burgundy|Slate Blue/);
+  assert.doesNotMatch(doc, /Background[^\n]*Stone|Sand|Dusty Rose|Slate Blue/);
   assert.doesNotMatch(doc, /Facade Arch|Garland|Marquee|Painting|Frame picker|Frames\b|\bDone\b|frame option/);
   assert.doesNotMatch(doc, /Gilt|gilt|champagne-gilt/);
-  assert.match(doc, /Evergreen/);
-  assert.match(doc, /Midnight Navy/);
+  for (const name of ['Midnight Navy', 'Champagne Gold', 'Burgundy', 'Emerald', 'Ivory']) assert.match(doc, new RegExp(name));
+  assert.doesNotMatch(doc, /Evergreen|Cranberry|Cream/);
   assert.match(doc, /1080 × 3222/);
   assert.doesNotMatch(doc, /1228 × 2514/);
 });
@@ -344,7 +352,7 @@ test('the strip draws four stacked images, the fixed caption and the date and wo
   const { cells, width, height, footerY } = stripLayout();
   const { calls } = el.stripCanvas;
   calls.length = 0;
-  el.resultBackgroundPicker.children[1].click(); // Cranberry: repaints the whole strip
+  el.resultBackgroundPicker.children[2].click(); // Burgundy: repaints the whole strip
   assert.deepEqual([el.stripCanvas.width, el.stripCanvas.height], [width, height]);
   const images = calls.filter(([op]) => op === 'drawImage');
   assert.deepEqual(images.map(call => call.slice(2)),
@@ -352,7 +360,7 @@ test('the strip draws four stacked images, the fixed caption and the date and wo
   const rows = calls.filter(([op, , x]) => op === 'fillText' && x === width / 2)
     .sort((a, b) => a[3] - b[3]);
   assert.equal(rows.length, 3);
-  assert.equal(rows[0][1], 'Merry Christmas');
+  assert.equal(rows[0][1], 'Happy New Year');
   assert.match(rows[1][1], /^\d{4}\.\d{2}\.\d{2}$/);
   assert.equal(rows[2][1], 'PHOTORIA');
   assert.ok(rows[2][3] > rows[1][3] && rows[2][3] < height);
@@ -372,7 +380,7 @@ test('live result edits repaint the paper and the filtered photos', async () => 
   assert.equal(state.filter, 'mono');
   assert.notEqual(photo(), original);
   assert.equal(paper(), BACKGROUNDS.midnight.color);
-  el.resultBackgroundPicker.children[3].click(); // Champagne Gold
+  el.resultBackgroundPicker.children[1].click(); // Champagne Gold
   assert.equal(paper(), '#e6cd98');
   el.resultFilterPicker.children[1].click(); // Fujifilm
   assert.equal(state.filter, 'fuji');
@@ -553,67 +561,299 @@ test('the booth stays put: the first page is locked while the booth is on screen
   assert.match(js, /el\.booth\.addEventListener\("touchmove"/);
 });
 
-test('snow: one canvas in the backdrop under the UI, pointer-free, off with reduced motion', () => {
-  assert.match(html, /<div class="backdrop"[\s\S]*<canvas id="snow" class="snow" aria-hidden="true"><\/canvas>\s*<\/div>\s*<!-- Transparent/);
-  assert.match(css, /\.snow \{[^}]*pointer-events: none;/);
-  assert.match(css, /\.snow \{[^}]*position: absolute;[^}]*inset: 0;/);
-  assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{[\s\S]*\.snow \{ display: none; \}/);
-  const flakes = Number(js.match(/const SNOW_FLAKES = (\d+);/)?.[1]);
-  assert.ok(flakes >= 60 && flakes <= 90, `about 60 to 90 flakes, not ${flakes}`);
-  assert.doesNotMatch(js, /\bsnow\b[^\n]*\b(fetch|XMLHttpRequest)\b/);
+// Each test below runs the real frame loop through the stubbed requestAnimationFrame
+// or steps the show directly with a fixed time step.
+// Use a repeatable sample so an unusually central run cannot fail the side-share check.
+function fireworkBooth() {
+  let seed = 42;
+  const random = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+  return booth('', console, { reduce: false, random });
+}
+
+function runShow(app, seconds, step = 1 / 60) {
+  for (let t = 0; t < seconds; t += step) app.stepFireworks(step);
+}
+
+test('fireworks: one canvas in the backdrop under the UI, pointer-free, off with reduced motion', () => {
+  assert.match(html, /<div class="backdrop"[\s\S]*<canvas id="fireworks" class="fireworks" aria-hidden="true"><\/canvas>\s*<\/div>\s*<!-- Transparent/);
+  assert.match(css, /\.fireworks \{[^}]*pointer-events: none;/);
+  assert.match(css, /\.fireworks \{[^}]*position: absolute;[^}]*inset: 0;/);
+  assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{[\s\S]*\.fireworks \{ display: none; \}/);
+  assert.doesNotMatch(js, /\bfetch\b[^\n]*firework|firework[^\n]*\b(fetch|XMLHttpRequest)\b/);
+  assert.equal(booth().FIREWORK_LIMIT, 400);
 });
 
-test('snow keeps its relative positions on rotation and limits large canvas sizes', () => {
-  const { window, snow, el } = booth();
-  const resize = (innerWidth, innerHeight) => {
-    Object.assign(window, { innerWidth, innerHeight, devicePixelRatio: 3 });
+test('fireworks use gold, champagne, rose and white, with trails and a soft glow in additive light', () => {
+  const colours = js.match(/const FIREWORK_COLORS = \[([^\]]+)\]/)[1].match(/#[0-9a-f]{6}/gi);
+  assert.equal(colours.length, 4);
+  for (const hex of colours) {
+    const [r, , b] = [0, 2, 4].map(i => parseInt(hex.slice(1 + i, 3 + i), 16));
+    assert.ok(r >= b, `${hex} is warm`);
+  }
+  assert.match(js, /ctx\.globalCompositeOperation = "lighter"/);
+  assert.match(js, /ctx\.lineTo\(x, y\);\n  ctx\.stroke\(\);/, 'trails are lines from earlier points');
+  assert.doesNotMatch(js, /shadowBlur/, 'no per-spark blur, to keep phones smooth');
+});
+
+test('fireworks: the first rocket goes up soon after load, then one every 0.9 to 1.8 seconds', () => {
+  assert.match(js, /const FIREWORK_GAP = \[0\.9, 1\.8\];/);
+  assert.match(js, /const FIREWORK_FIRST = \[0\.2, 0\.5\];/);
+  const app = fireworkBooth();
+  const { fireworks } = app;
+  Object.assign(app.window, { innerWidth: 390, innerHeight: 844 });
+  app.window.events.resize();
+  const times = [];
+  let seen = 0;
+  for (let t = 0; t < 40 && times.length < 15; t += 1 / 60) {
+    app.stepFireworks(1 / 60);
+    if (fireworks.launched !== seen) { seen = fireworks.launched; times.push(fireworks.clock); }
+  }
+  assert.equal(times.length, 15);
+  assert.ok(times[0] >= 0.2 && times[0] <= 0.5 + 1 / 60, `first launch at ${times[0]}`);
+  for (let i = 1; i < times.length; i++) {
+    const gap = times[i] - times[i - 1];
+    assert.ok(gap >= 0.9 - 1 / 60 && gap <= 1.8 + 1 / 60, `gap ${gap}`);
+  }
+});
+
+// The walnut frame's rectangle, as the browser would report it (left, right, top, bottom in pixels)
+function boothAt(app, [left, right, top, bottom]) {
+  const frame = { getBoundingClientRect: () => ({ left, right, top, bottom, width: right - left, height: bottom - top }) };
+  app.el.booth.querySelector = selector => (selector === '.walnut' ? frame : null);
+}
+
+test('fireworks burst in the sky around the walnut frame, never behind it', () => {
+  // Phone frames: the awning starts at 16% (320x568) and 25% (390x844) of the height
+  const cases = [
+    { w: 320, h: 568, box: [6.4, 313.6, 0.16 * 568, 0.9 * 568], corners: true },
+    { w: 390, h: 844, box: [8, 382, 0.25 * 844, 0.9 * 844], corners: true },
+    { w: 1440, h: 900, box: [0.3 * 1440, 0.7 * 1440, 0.12 * 900, 0.9 * 900], corners: false },
+  ];
+  for (const { w, h, box, corners } of cases) {
+    const app = fireworkBooth();
+    const { fireworks, window } = app;
+    Object.assign(window, { innerWidth: w, innerHeight: h });
     window.events.resize();
-  };
-  resize(390, 844);
-  assert.equal(el.snow.width, 780);
-  Object.assign(snow.flakes[0], { x: 195, y: 422 });
-  resize(844, 390);
-  assert.equal(snow.flakes[0].x, 422);
-  assert.equal(snow.flakes[0].y, 195);
-  resize(3840, 2160);
-  assert.ok(el.snow.width * el.snow.height < 2110000);
+    boothAt(app, box);
+    const [left, right, top] = box;
+    const clear = 0.03 * h;
+    const inside = (x, y) => y > top - clear + 1e-6 && x > left - clear + 1e-6 && x < right + clear - 1e-6;
+    const spots = Array.from({ length: 4000 }, () => app.burstSpot()).map(([x, y]) => [x * w, y * h]);
+    for (const [x, y] of spots) {
+      assert.ok(!inside(x, y), `${w}x${h}: burst at ${x.toFixed(1)},${y.toFixed(1)} is behind the frame`);
+      assert.ok(x >= 0 && x <= w && y >= 0.04 * h - 1e-6 && y <= h, `${w}x${h}: burst at ${x},${y} is off the sky`);
+    }
+    const aboveShare = spots.filter(([, y]) => y <= top - clear + 1e-6).length / spots.length;
+    if (corners) {
+      // The frame spans nearly the whole width: every burst sits in the band above the awning
+      assert.equal(aboveShare, 1, `${w}x${h}: all bursts above the awning`);
+      const cornerShare = spots.filter(([x]) => x < 0.32 * w || x > 0.68 * w).length / spots.length;
+      assert.ok(cornerShare > 0.8, `${w}x${h}: corner share ${cornerShare}`);
+    } else {
+      // Desktop: a share goes to the sides of the frame, the rest sits high above it
+      assert.ok(aboveShare > 0.3 && aboveShare < 0.7, `${w}x${h}: above-frame share ${aboveShare}`);
+    }
+    // The bursts the show actually makes, over a minute, obey the same rule
+    const bursts = new Map();
+    for (let t = 0; t < 60; t += 1 / 60) {
+      app.stepFireworks(1 / 60);
+      for (const s of fireworks.sparks) bursts.set(`${s.ox},${s.oy}`, [s.ox, s.oy]);
+    }
+    assert.ok(bursts.size >= 20, `${w}x${h}: ${bursts.size} bursts in a minute`);
+    for (const [x, y] of bursts.values()) assert.ok(!inside(x, y), `${w}x${h}: show burst at ${x},${y} is behind the frame`);
+  }
 });
 
-test('snow falls on the canvas, varies from flake to flake, and pauses while the tab is hidden', () => {
-  const app = booth('', console, { reduce: false });
-  const { el, snow, syncSnow, document } = app;
+test('fireworks fall back to the fractions when the walnut frame cannot be measured or is off screen', () => {
+  const app = fireworkBooth();
+  Object.assign(app.window, { innerWidth: 390, innerHeight: 844 });
+  app.window.events.resize();
+  const expectFallback = () => {
+    const spots = Array.from({ length: 2000 }, () => app.burstSpot());
+    assert.ok(spots.every(([x, y]) => x >= 0.04 && x <= 0.96 && y >= 0.06 && y <= 0.42));
+  };
+  expectFallback(); // no frame at all, as in the test harness
+  boothAt(app, [0, 0, 0, 0]); // zero size: not laid out
+  expectFallback();
+  boothAt(app, [8, 382, 900, 1100]); // below the screen
+  expectFallback();
+});
+
+test('fireworks burst in the upper 42% of the screen, mostly over the top corners and sides, without a frame', () => {
+  const app = fireworkBooth();
+  const { fireworks, window } = app;
+  Object.assign(window, { innerWidth: 400, innerHeight: 800 });
+  window.events.resize();
+  // Each burst's sparks carry the point they came from; collect the distinct points over a minute
+  const bursts = new Map();
+  for (let t = 0; t < 60; t += 1 / 60) {
+    app.stepFireworks(1 / 60);
+    for (const s of fireworks.sparks) bursts.set(`${s.ox},${s.oy}`, [s.ox, s.oy]);
+  }
+  assert.ok(bursts.size >= 20, `${bursts.size} bursts in a minute`);
+  for (const [x, y] of bursts.values()) {
+    // A rocket bursts on the first step that takes it past its height, so allow one step of rise
+    assert.ok(y >= 0.06 * 800 - 20 && y <= 0.42 * 800 + 1e-6, `burst at y ${y}`);
+    assert.ok(x >= 0.04 * 400 && x <= 0.96 * 400, `burst at x ${x}`);
+  }
+  const sides = [...bursts.values()].filter(([x]) => x < 0.32 * 400 || x > 0.68 * 400).length;
+  assert.ok(sides / bursts.size > 0.8, 'mostly over the corners and sides');
+});
+
+test('fireworks launch points without a frame favour the top corners and sides; the middle is occasional and high', () => {
+  const app = fireworkBooth();
+  const spots = Array.from({ length: 4000 }, () => app.burstSpot());
+  const middle = spots.filter(([x]) => x > 0.32 && x < 0.68).length / spots.length;
+  assert.ok(middle > 0.05 && middle < 0.2, `middle share ${middle}`);
+  assert.ok(spots.every(([x, y]) => x >= 0.04 && x <= 0.96 && y >= 0.06 && y <= 0.42));
+  assert.ok(spots.filter(([x]) => x > 0.32 && x < 0.68).every(([, y]) => y <= 0.24), 'the middle bursts sit high above the booth');
+});
+
+test('resizing or rotating scales each rocket and spark\'s speed with its position, so the time left stays the same', () => {
+  const app = fireworkBooth();
+  const { fireworks } = app;
+  Object.assign(app.window, { innerWidth: 400, innerHeight: 800 });
+  app.window.events.resize();
+  fireworks.next = 1e9; // no launches during the test
+  fireworks.rockets.push({ x: 300, y: 800, burstY: 300, vy: -400, color: '#ffd98a', tail: [] });
+  fireworks.sparks.push({ x: 200, y: 300, ox: 200, oy: 300, vx: 120, vy: -60, age: 0, life: 2, r: 1.5, color: '#fff', tail: [] });
+  const [rocket, spark] = [fireworks.rockets[0], fireworks.sparks[0]];
+  const rocketTime = () => (rocket.y - rocket.burstY) / -rocket.vy;
+  const sparkTimes = () => [spark.x / spark.vx, spark.y / spark.vy];
+  const [rocketBefore, [xBefore, yBefore]] = [rocketTime(), sparkTimes()];
+
+  // 300x1000: across 0.75, down 1.25
+  Object.assign(app.window, { innerWidth: 300, innerHeight: 1000 });
+  app.window.events.resize();
+  assert.equal(rocket.y, 1000);
+  assert.equal(rocket.burstY, 375);
+  assert.equal(rocket.vy, -500, 'the rocket speeds up with the screen');
+  assert.ok(Math.abs(rocketTime() - rocketBefore) < 1e-9, `rocket time to burst ${rocketTime()} vs ${rocketBefore}`);
+  assert.equal(spark.vx, 90);
+  assert.equal(spark.vy, -75);
+  const [xAfter, yAfter] = sparkTimes();
+  assert.ok(Math.abs(xAfter - xBefore) < 1e-9 && Math.abs(yAfter - yBefore) < 1e-9, 'sparks keep their timing');
+  assert.equal(rocket.vx, undefined, 'rockets have no sideways speed to scale');
+});
+
+test('fireworks: live sparks never exceed the cap, and a launch waits when the sky has no room', () => {
+  const app = fireworkBooth();
+  const { fireworks, stepFireworks, FIREWORK_LIMIT } = app;
+  Object.assign(app.window, { innerWidth: 390, innerHeight: 844 });
+  app.window.events.resize();
+  let peak = 0;
+  for (let t = 0; t < 120; t += 1 / 60) {
+    stepFireworks(1 / 60);
+    peak = Math.max(peak, fireworks.sparks.length);
+  }
+  assert.ok(peak > 60, `the show is busy: peak ${peak}`);
+  assert.ok(peak <= FIREWORK_LIMIT, `peak ${peak}`);
+
+  // A full sky: the next launch is due, but its burst has no room
+  const filler = () => ({ x: 200, y: 400, ox: 200, oy: 400, vx: 0, vy: 0, age: 0, life: 1e9, r: 1, color: '#fff', tail: [] });
+  fireworks.sparks = Array.from({ length: FIREWORK_LIMIT }, filler);
+  fireworks.rockets = [];
+  const before = fireworks.launched;
+  fireworks.next = 0;
+  stepFireworks(0);
+  assert.equal(fireworks.launched, before, 'no launch while the sky is full');
+  assert.equal(fireworks.rockets.length, 0);
+  assert.ok(fireworks.next > fireworks.clock, 'the next launch is scheduled anyway');
+});
+
+test('fireworks rise, burst into sparks that fall and fade, and leave nothing behind', () => {
+  const app = fireworkBooth();
+  const { fireworks, stepFireworks } = app;
+  Object.assign(app.window, { innerWidth: 400, innerHeight: 800 });
+  app.window.events.resize();
+  fireworks.next = 1e9; // no other launches
+  fireworks.rockets.push({ x: 300, y: 800, burstY: 300, vy: -400, color: '#ffd98a', tail: [] });
+  stepFireworks(1 / 60);
+  assert.equal(fireworks.rockets.length, 1);
+  assert.ok(fireworks.rockets[0].y < 800, 'the rocket rises');
+  runShow(app, 1.5, 1 / 60); // 500 pixels at 400 a second: the burst comes after 1.25 seconds
+  assert.equal(fireworks.rockets.length, 0, 'the rocket has burst');
+  assert.ok(fireworks.sparks.length >= 44 && fireworks.sparks.length <= 58, `${fireworks.sparks.length} sparks`);
+  assert.ok(fireworks.sparks.every(s => s.ox === 300 && Math.abs(s.oy - 300) < 7), 'the sparks come from the burst point');
+  const before = fireworks.sparks.map(s => s.y);
+  stepFireworks(1 / 60);
+  assert.ok(fireworks.sparks.some((s, i) => s.y > before[i]), 'gravity pulls the sparks down');
+  runShow(app, 3, 1 / 60);
+  assert.equal(fireworks.sparks.length, 0, 'every spark has faded out');
+});
+
+test('fireworks: the show runs on the canvas, varies from burst to burst, and pauses while the tab is hidden', () => {
+  const app = fireworkBooth();
+  const { el, fireworks, syncFireworks, document } = app;
   const frames = [], cancelled = [];
   app.window.requestAnimationFrame = callback => { frames.push(callback); return frames.length; };
   app.window.cancelAnimationFrame = id => cancelled.push(id);
   app.window.innerWidth = 400;
   app.window.innerHeight = 800;
-  app.window.events.resize(); // the window has a size: the flakes are made
-  assert.equal(snow.flakes.length, 75);
-  assert.equal(el.snow.width, 400, 'sharp at device pixel ratio 1');
+  app.window.events.resize(); // the window has a size: the canvas is sized
+  assert.equal(el.fireworks.width, 400, 'sharp at device pixel ratio 1');
 
-  syncSnow();
+  syncFireworks();
   assert.equal(frames.length, 1, 'the loop starts while the page is visible');
-  const before = snow.flakes.map(f => f.y);
-  frames.shift()(16); // one frame runs and asks for the next
+  const colours = new Set(), sizes = new Set();
+  let now = 1000; // browsers time frames from the page load, never from zero
+  frames.shift()(now);
+  assert.equal(frames.length, 1, 'the first frame asks for the next');
+  for (let i = 0; i < 240; i++) { // about four seconds of frames
+    now += 16;
+    frames.shift()(now);
+    for (const s of fireworks.sparks) { colours.add(s.color); sizes.add(s.r.toFixed(2)); }
+  }
   assert.equal(frames.length, 1);
-  frames.shift()(48);
-  assert.equal(frames.length, 1);
-  assert.ok(snow.flakes.some((f, i) => f.y !== before[i]), 'the flakes fall');
-  assert.ok(snow.flakes.every(f => f.x >= 0 && f.x < 400), 'sideways wrap keeps flakes on the screen');
-  assert.ok(new Set(snow.flakes.map(f => f.r.toFixed(2))).size > 40, 'sizes vary');
-  assert.ok(new Set(snow.flakes.map(f => f.alpha.toFixed(3))).size > 40, 'brightness varies');
+  assert.ok(fireworks.launched >= 2, 'rockets went up');
+  assert.ok(colours.size > 1, 'the colours vary');
+  assert.ok(sizes.size > 10, 'sizes vary');
 
+  const launched = fireworks.launched;
   document.hidden = true;
   document.events.visibilitychange();
-  assert.equal(snow.frame, 0, 'paused while the tab is hidden');
+  frames.length = 0; // the browser has stopped the frame
+  assert.equal(fireworks.frame, 0, 'paused while the tab is hidden');
   assert.equal(cancelled.length, 1);
   document.hidden = false;
+  document.events.visibilitychange();
+  assert.equal(frames.length, 1, 'the show resumes when the tab is back');
+  assert.equal(fireworks.launched, launched, 'hiding the tab launches nothing');
 
-  app.window.matchMedia = () => ({ matches: true });
+  const motion = app.window.matchMedia('(prefers-reduced-motion: reduce)');
+  motion.matches = true;
+  motion.events.change();
+  assert.equal(cancelled.length, 2, 'changing motion preference cancels the pending frame');
   frames.length = 0;
   document.events.visibilitychange();
-  assert.equal(frames.length, 0, 'no snow loop with reduced motion');
-  assert.equal(snow.frame, 0);
+  assert.equal(frames.length, 0, 'no loop with reduced motion');
+  assert.equal(fireworks.frame, 0);
+  assert.equal(fireworks.rockets.length + fireworks.sparks.length, 0, 'the sky is cleared');
+  motion.matches = false;
+  motion.events.change();
+  document.events.visibilitychange();
+  assert.equal(frames.length, 1, 'overlapping resume events schedule just one frame');
+});
+
+test('fireworks keep their place on rotation and limit large canvas sizes', () => {
+  const { window, fireworks, el } = booth();
+  const resize = (innerWidth, innerHeight) => {
+    Object.assign(window, { innerWidth, innerHeight, devicePixelRatio: 3 });
+    window.events.resize();
+  };
+  resize(390, 844);
+  assert.equal(el.fireworks.width, 780);
+  fireworks.rockets.push({ x: 195, y: 422, burstY: 211, vy: -300, color: '#fff', tail: [] });
+  fireworks.sparks.push({ x: 195, y: 422, ox: 195, oy: 211, vx: 0, vy: 0, age: 0, life: 1, r: 1, color: '#fff', tail: [40, 400] });
+  resize(844, 390);
+  const [rocket] = fireworks.rockets;
+  const [spark] = fireworks.sparks;
+  assert.ok(Math.abs(rocket.x - 422) < 1e-9 && Math.abs(rocket.y - 195) < 1e-9);
+  assert.ok(Math.abs(rocket.burstY - 211 * 390 / 844) < 1e-9, 'the burst height keeps its place');
+  assert.ok(Math.abs(spark.x - 422) < 1e-9 && Math.abs(spark.y - 195) < 1e-9);
+  assert.ok(Math.abs(spark.ox - 422) < 1e-9 && Math.abs(spark.oy - 211 * 390 / 844) < 1e-9);
+  resize(3840, 2160);
+  assert.ok(el.fireworks.width * el.fireworks.height < 2110000);
 });
 
 test('the progress lights: one brass light per cut, lit as each is taken', () => {
@@ -710,8 +950,8 @@ test('iOS pre-encodes and reuses photos across paper changes, refreshing for fil
   const files = await first.files;
   assert.equal(first.ready, true);
   assert.equal(files.length, 4);
-  el.resultBackgroundPicker.children[0].click(); // Evergreen
-  el.resultBackgroundPicker.children[2].click(); // Cream
+  el.resultBackgroundPicker.children[2].click(); // Burgundy
+  el.resultBackgroundPicker.children[4].click(); // Ivory
   await tick();
   assert.equal(state.photos, first);
   await el.downloadPhotosButton.click();
@@ -781,7 +1021,7 @@ test('English labels, exact picker options, no ribbon or retired names', () => {
   const { el } = booth();
   const labels = picker => picker.children.map(c => c.textContent);
   assert.deepEqual(labels(el.resultFilterPicker), ['Normal', 'Fujifilm', 'B/W']);
-  assert.deepEqual(labels(el.resultBackgroundPicker), ['Evergreen', 'Cranberry', 'Cream', 'Champagne Gold', 'Midnight Navy']);
+  assert.deepEqual(labels(el.resultBackgroundPicker), ['Midnight Navy', 'Champagne Gold', 'Burgundy', 'Emerald', 'Ivory']);
 });
 
 test('the result order is filter, background, retake, then save at the very bottom', () => {
@@ -901,13 +1141,16 @@ test('the camera is full width of the booth and the phrase sits under it', () =>
   assert.match(css, /\.is-cancel\s*\{[^}]*position: fixed;[^}]*bottom:/);
 });
 
-test('the walnut booth: wood frame, brass brackets, cranberry awning, fairy lights and a brass banner', () => {
+test('the walnut booth: wood frame, brass brackets, midnight navy awning, fairy lights and a brass banner', () => {
   assert.match(html, /<div class="walnut">\s*<div class="awning" aria-hidden="true"><\/div>/);
   assert.equal((html.match(/class="brass brass-/g) || []).length, 4);
   assert.match(html, /<div class="lights" aria-hidden="true"><i><\/i><i><\/i><i><\/i><i><\/i><\/div>/);
   assert.match(html, /<div class="banner">\s*<div id="progressDots"/);
   assert.match(css, /\.walnut-body \{[^}]*walnut/);
-  assert.match(css, /\.awning \{[^}]*cranberry/);
+  assert.match(css, /\.awning \{[^}]*var\(--fold\)/);
+  assert.match(css, /--awning: #1b2d52;/);
+  assert.match(css, /--fold: linear-gradient\(90deg, #0b1830, var\(--awning\)/);
+  assert.doesNotMatch(css, /cranberry|--action-a: #8e2236/);
   assert.match(css, /\.awning::after \{[\s\S]*radial-gradient\(ellipse/);
   assert.match(css, /\.banner \{[^}]*brass/);
   assert.doesNotMatch(css + html, /gilt|champagne-gilt|cream mat|\.mat\b/i);
@@ -1008,7 +1251,7 @@ test('Korean labels for filters, papers and poses', () => {
   const { el, poseName } = booth('', console, { storage: new Map(), english: false });
   const labels = picker => picker.children.map(c => c.textContent);
   assert.deepEqual(labels(el.resultFilterPicker), ['일반', '후지 필름', 'B/W']);
-  assert.deepEqual(labels(el.resultBackgroundPicker), ['에버그린', '크랜베리', '크림', '샴페인 골드', '미드나이트 네이비']);
+  assert.deepEqual(labels(el.resultBackgroundPicker), ['미드나이트 네이비', '샴페인 골드', '버건디', '에메랄드', '아이보리']);
   assert.equal(poseName(0), '꽃받침');
   assert.equal(poseName(15), '까꿍');
 });
@@ -1034,7 +1277,7 @@ test('switching language during countdown and after editing keeps the session', 
   el.langEn.click();
   assert.equal(state.shots, shots);
   assert.equal(state.stripBlob, stripBlob, 'fixed caption stays the same across languages');
-  assert.deepEqual([state.filter, state.background], ['fuji', 'cranberry']);
+  assert.deepEqual([state.filter, state.background], ['fuji', 'champagne']);
   assert.equal(el.stripCanvas['aria-label'], 'Photo strip, 4 cuts');
   assert.match(el.progressDots['aria-label'], /0 of 4 cuts taken/);
 });
@@ -1099,6 +1342,8 @@ test('the closed stage shows the Shoot button until the camera plays, and cancel
 test('the painting covers the whole screen edge to edge on desktop too: no blurred fill, no side bars', () => {
   assert.doesNotMatch(html + css + js, /backdrop-fill|backdropFill|blur\(28px\)/);
   assert.match(css, /\.backdrop-art \{[^}]*background-size: cover;[^}]*background-position: center 35%;/);
+  // Wide screens anchor near the top so the sign and painted fireworks survive the crop
+  assert.match(css, /@media \(min-aspect-ratio: 1\/1\) \{\s*\.backdrop-art \{ background-position: center 5%; \}/);
   assert.doesNotMatch(css, /background-size: auto 100%/);
 });
 

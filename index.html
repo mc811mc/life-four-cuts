@@ -10,15 +10,15 @@
 </head>
 <!-- The English text below is a default; app.js replaces everything marked with
      data-i18n (text) or data-i18n-label (aria-label) from its STRINGS table.
-     The page is painted by one AI-generated painterly Paris Christmas backdrop
+     The page is painted by one AI-generated painterly Hollywood New Year's Eve backdrop
      (assets/backdrop.js), set on the fixed layer by app.js. -->
 <body>
   <!-- Fixed behind everything. The painting covers the whole screen edge to edge. -->
   <div class="backdrop" aria-hidden="true">
     <div id="backdropArt" class="backdrop-art"></div>
     <div class="sparkles"></div>
-    <!-- Gentle falling snow, drawn by app.js; it sits under all the UI -->
-    <canvas id="snow" class="snow" aria-hidden="true"></canvas>
+    <!-- Fireworks over the painting, drawn by app.js; they sit under all the UI -->
+    <canvas id="fireworks" class="fireworks" aria-hidden="true"></canvas>
   </div>
 
   <!-- Transparent over the top of the painting: the name and the language toggle only -->
@@ -32,7 +32,7 @@
   </header>
 
   <main>
-    <!-- Booth: a dark walnut cafe frame with a cranberry awning and brass trim, around
+    <!-- Booth: a dark walnut cafe frame with a midnight navy awning and brass trim, around
          the camera. The closed stage is hidden behind red velvet curtains with the
          Shoot button on them. Hidden once the photos are taken; the result replaces it. -->
     <section id="booth" class="hero" aria-label="Photo booth" data-i18n-label="booth">
