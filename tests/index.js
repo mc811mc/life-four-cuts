@@ -1157,7 +1157,7 @@ test('the camera fills the painted opening, and the phrase sits under the booth'
 });
 
 test('the painted booth: the picture loads before the script and fills the booth, with the stage, plaque and diamonds in percent', () => {
-  assert.match(html, /<script src="assets\/backdrop\.js"><\/script>\s*<script src="assets\/booth\.js"><\/script>\s*<script src="app\.js"><\/script>/);
+  assert.match(html, /<script src="assets\/backdrop\.js(\?v=[^"]+)?"><\/script>\s*<script src="assets\/booth\.js(\?v=[^"]+)?"><\/script>\s*<script src="app\.js(\?v=[^"]+)?"><\/script>/);
   const picture = read('assets/booth.js');
   assert.match(picture, /^\/\/ Painted/);
   assert.match(picture, /window\.PHOTORIA_BOOTH =\s*"data:image\/webp;base64,/);
@@ -1370,6 +1370,16 @@ test('Korean labels for filters, papers and poses', () => {
   assert.deepEqual(labels(el.resultBackgroundPicker), ['미드나이트 네이비', '샴페인 골드', '버건디', '에메랄드', '아이보리']);
   assert.equal(poseName(0), '꽃받침');
   assert.equal(poseName(15), '까꿍');
+});
+
+test('every English pose phrase is title-cased', () => {
+  const { POSES } = booth();
+  assert.equal(POSES.length, 16);
+  for (const [english] of POSES) {
+    const titleCased = english.split(/([\s-])/).map(part =>
+      /[\s-]/.test(part) ? part : part.charAt(0).toUpperCase() + part.slice(1).toLowerCase()).join('');
+    assert.equal(english, titleCased);
+  }
 });
 
 test('switching language during countdown and after editing keeps the session', async () => {
