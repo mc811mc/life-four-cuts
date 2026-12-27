@@ -1225,9 +1225,9 @@ test('Instagram sits under the phrase: a text link with a gold glyph, no handle 
   assert.equal(link[1], 'https://www.instagram.com/minoooo_log/');
   assert.match(link[2], /<svg class="instagram-glyph"[^>]*aria-hidden="true"/);
   const visible = link[2].replace(/<svg[\s\S]*?<\/svg>/, '').replace(/<[^>]+>/g, '').trim();
-  assert.equal(visible, 'Follow along on Instagram');
+  assert.equal(visible, 'Follow for More');
   assert.doesNotMatch(visible, /minoooo|_log|@/);
-  assert.deepEqual([...booth().STRINGS.instagram], ['Follow along on Instagram', '인스타그램에서 팔로우하기']);
+  assert.deepEqual([...booth().STRINGS.instagram], ['Follow for More', '팔로우하고 더 보기']);
   // Below the phrase and the status, above Cancel (which is pinned while shooting)
   assert.ok(html.indexOf('id="poseGuide"') < html.indexOf('id="statusMessage"'));
   assert.ok(html.indexOf('id="statusMessage"') < html.indexOf('class="instagram"'));
@@ -1236,9 +1236,9 @@ test('Instagram sits under the phrase: a text link with a gold glyph, no handle 
   // The text follows the language, and the link keeps its target
   const en = booth();
   const node = app => app.document.querySelectorAll('[data-i18n]').find(n => n.dataset.i18n === 'instagram');
-  assert.equal(node(en).textContent, 'Follow along on Instagram');
+  assert.equal(node(en).textContent, 'Follow for More');
   const ko = booth('', console, { language: 'ko-KR', storage: new Map(), english: false });
-  assert.equal(node(ko).textContent, '인스타그램에서 팔로우하기');
+  assert.equal(node(ko).textContent, '팔로우하고 더 보기');
 });
 
 test('only a failed current strip encoding clears the cached promise', async () => {

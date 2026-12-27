@@ -59,8 +59,7 @@ reachable.
   language, or when the browser gives none. A choice made with "EN | 한국어" in the
   header is remembered in this browser (in local storage, if the browser allows it),
   and the next visit starts with it. Switching at any time keeps your photos.
-- **Instagram**: under the pose phrase, "Follow along on Instagram" (인스타그램에서
-  팔로우하기) opens the profile in a new tab. It is a plain link: the page makes no
+- **Instagram**: under the pose phrase, "Follow for More" (팔로우하고 더 보기) opens the profile in a new tab. It is a plain link: the page makes no
   request to Instagram, and the handle is not shown as text.
 - **New Year only**: one look, the painted Hollywood boulevard behind the booth.
 - **Backgrounds**, exactly five: Midnight Navy (미드나이트 네이비, the default),

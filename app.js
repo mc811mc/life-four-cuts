@@ -38,7 +38,7 @@ const STRINGS = {
   booth: ["Photo booth", "포토부스"],
   start: ["Shoot", "촬영"],
   cancel: ["Cancel", "취소"],
-  instagram: ["Follow along on Instagram", "인스타그램에서 팔로우하기"],
+  instagram: ["Follow for More", "팔로우하고 더 보기"],
   progress: ["{done} of {total} cuts taken", "{total}컷 중 {done}컷 촬영"],
   progressTaking: ["Taking cut {cut} of {total}", "{total}컷 중 {cut}번째 컷 촬영 중"],
 
