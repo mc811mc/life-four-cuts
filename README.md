@@ -48,11 +48,11 @@ reachable.
   (촬영) to start; Cancel stops a shoot in progress. The diamond lights on the banner
   show how far the shoot has got, and no status text is shown while shooting.
 - **Pose phrases**: 16 short poses, quoted under the camera only, in Korean and
-  English: 꽃받침 / Cup your cheeks, 브이 / Peace sign, 윙크 / Wink, 손 하트 / Heart
-  hands, 볼 하트 / Cheek heart, 메롱 / Tongue out, 뽀뽀 입술 / Kissy face, 쌍따봉 /
-  Two thumbs up, 웃긴 표정 / Silly face, 놀란 표정 / Surprised, 크게 웃기 / Big laugh,
-  토끼 귀 / Bunny ears, 고양이 발 / Cat paws, 손가락 하트 / Finger heart, 양쪽 브이 /
-  Double peace, 까꿍 / Peek-a-boo. Every shoot gets a new random set of four, with
+  English: 꽃받침 / Cup Your Cheeks, 브이 / Peace Sign, 윙크 / Wink, 손 하트 / Heart
+  hands, 볼 하트 / Cheek Heart, 메롱 / Tongue Out, 뽀뽀 입술 / Kissy Face, 쌍따봉 /
+  Two Thumbs Up, 웃긴 표정 / Silly Face, 놀란 표정 / Surprised, 크게 웃기 / Big Laugh,
+  토끼 귀 / Bunny Ears, 고양이 발 / Cat Paws, 손가락 하트 / Finger Heart, 양쪽 브이 /
+  Double Peace, 까꿍 / Peek-A-Boo. Every shoot gets a new random set of four, with
   no repeats.
 - **English and Korean**: the language follows the browser on a fresh load. Korean
   when the browser's first language is Korean (`ko`, `ko-KR`); English for any other

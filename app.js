@@ -103,22 +103,22 @@ const STRINGS = {
 
 // The pose phrases: [English, Korean]. Sixteen to choose from, four per shoot.
 const POSES = [
-  ["Cup your cheeks", "꽃받침"],
-  ["Peace sign", "브이"],
+  ["Cup Your Cheeks", "꽃받침"],
+  ["Peace Sign", "브이"],
   ["Wink", "윙크"],
-  ["Heart hands", "손 하트"],
-  ["Cheek heart", "볼 하트"],
-  ["Tongue out", "메롱"],
-  ["Kissy face", "뽀뽀 입술"],
-  ["Two thumbs up", "쌍따봉"],
-  ["Silly face", "웃긴 표정"],
+  ["Heart Hands", "손 하트"],
+  ["Cheek Heart", "볼 하트"],
+  ["Tongue Out", "메롱"],
+  ["Kissy Face", "뽀뽀 입술"],
+  ["Two Thumbs Up", "쌍따봉"],
+  ["Silly Face", "웃긴 표정"],
   ["Surprised", "놀란 표정"],
-  ["Big laugh", "크게 웃기"],
-  ["Bunny ears", "토끼 귀"],
-  ["Cat paws", "고양이 발"],
-  ["Finger heart", "손가락 하트"],
-  ["Double peace", "양쪽 브이"],
-  ["Peek-a-boo", "까꿍"],
+  ["Big Laugh", "크게 웃기"],
+  ["Bunny Ears", "토끼 귀"],
+  ["Cat Paws", "고양이 발"],
+  ["Finger Heart", "손가락 하트"],
+  ["Double Peace", "양쪽 브이"],
+  ["Peek-A-Boo", "까꿍"],
 ];
 
 function t(key, params = {}) {
